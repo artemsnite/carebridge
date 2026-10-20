@@ -1,0 +1,1562 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CareBridge API",
+    "version": "0.2.0",
+    "description": "Контракт между SPA и бэкендом.\n\nОбъём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.\n\nСоглашения (docs/architecture.md, раздел «Контракт API»):\n\n- префикс `/api/v1`, тело запросов и ответов — JSON;\n- идентификаторы — UUID;\n- даты и время — ISO 8601 в UTC (`2026-10-20T18:30:00Z`);\n- ошибки — RFC 7807 (`application/problem+json`), сообщения на русском;\n- сессия живёт в httpOnly-cookie, токенов в JavaScript нет;\n- права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).\n\nЭтот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Тот же домен, что и SPA: nginx проксирует /api в бэкенд"
+    }
+  ],
+  "tags": [
+    { "name": "auth", "description": "Регистрация, вход, почта, пароль (AUTH-01, AUTH-03)" },
+    { "name": "me", "description": "Профиль текущего пользователя (AUTH-05)" },
+    { "name": "circles", "description": "Круг заботы (CIRCLE-01)" },
+    { "name": "members", "description": "Участники и роли (CIRCLE-03, CIRCLE-05)" },
+    { "name": "invitations", "description": "Приглашения в круг (CIRCLE-02)" },
+    { "name": "consent", "description": "Согласие на обработку данных о здоровье (CIRCLE-08, LEGAL-01)" },
+    { "name": "sos", "description": "Тревожная кнопка (SOS-01, SOS-02)" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "register",
+        "summary": "Регистрация по email и паролю",
+        "description": "Создаёт пользователя, открывает сессию и отправляет письмо для подтверждения почты (AUTH-01). Пользователь может работать и до подтверждения; подтверждение нужно для приглашений и восстановления пароля.\n\nСогласие с политикой конфиденциальности и пользовательским соглашением принимается здесь (LEGAL-03): без `acceptedTerms: true` запрос отклоняется.\n\nДоступ: без сессии.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Пользователь создан, сессия открыта",
+            "headers": { "Set-Cookie": { "$ref": "#/components/headers/SetSessionCookie" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "409": {
+            "description": "Пользователь с таким email уже есть",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/email-taken",
+                  "title": "Email занят",
+                  "status": 409,
+                  "detail": "Пользователь с таким email уже зарегистрирован"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "login",
+        "summary": "Вход по email и паролю",
+        "description": "Доступ: без сессии. Число попыток ограничено (SEC-04).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Сессия открыта",
+            "headers": { "Set-Cookie": { "$ref": "#/components/headers/SetSessionCookie" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": {
+            "description": "Неверный email или пароль",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/bad-credentials",
+                  "title": "Не удалось войти",
+                  "status": 401,
+                  "detail": "Неверный email или пароль"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "logout",
+        "summary": "Выход: сессия закрывается, cookie сбрасывается",
+        "description": "Доступ: любой вошедший пользователь.",
+        "responses": {
+          "204": { "description": "Сессия закрыта" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "verifyEmail",
+        "summary": "Подтвердить почту по ссылке из письма",
+        "description": "Токен из письма одноразовый и живёт 24 часа (AUTH-01).\n\nДоступ: без сессии — по ссылке можно прийти из другого браузера.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Почта подтверждена" },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "404": {
+            "description": "Токен неизвестен",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/not-found",
+                  "title": "Ссылка недействительна",
+                  "status": 404,
+                  "detail": "Ссылка для подтверждения почты не найдена"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Токен истёк или уже использован",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/token-expired",
+                  "title": "Ссылка устарела",
+                  "status": 409,
+                  "detail": "Запросите новое письмо для подтверждения почты"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-email/resend": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "resendEmailVerification",
+        "summary": "Выслать письмо для подтверждения почты заново",
+        "description": "Доступ: вошедший пользователь с неподтверждённой почтой. Частота запросов ограничена.",
+        "responses": {
+          "202": { "description": "Письмо отправлено" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": {
+            "description": "Почта уже подтверждена",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/email-already-verified",
+                  "title": "Почта уже подтверждена",
+                  "status": 409,
+                  "detail": "Подтверждать почту второй раз не нужно"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "forgotPassword",
+        "summary": "Запросить ссылку для восстановления пароля",
+        "description": "Отправляет письмо со ссылкой (AUTH-03). Ответ всегда `202`, даже если такого email нет: иначе по ответу можно перебрать зарегистрированные адреса.\n\nДоступ: без сессии. Частота запросов ограничена.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ForgotPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "202": { "description": "Если такой пользователь есть, письмо отправлено" },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "resetPassword",
+        "summary": "Задать новый пароль по ссылке из письма",
+        "description": "Токен одноразовый и живёт 1 час. После смены пароля все сессии пользователя закрываются (AUTH-03).\n\nДоступ: без сессии.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResetPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Пароль изменён, можно входить" },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "404": {
+            "description": "Токен неизвестен",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/not-found",
+                  "title": "Ссылка недействительна",
+                  "status": 404,
+                  "detail": "Ссылка для смены пароля не найдена"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Токен истёк или уже использован",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/token-expired",
+                  "title": "Ссылка устарела",
+                  "status": 409,
+                  "detail": "Запросите новую ссылку для смены пароля"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": ["me"],
+        "operationId": "getMe",
+        "summary": "Профиль текущего пользователя",
+        "description": "Фронтенд вызывает этот метод при загрузке, чтобы понять, есть ли живая сессия.\n\nДоступ: любой вошедший пользователь.",
+        "responses": {
+          "200": {
+            "description": "Профиль",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "patch": {
+        "tags": ["me"],
+        "operationId": "updateMe",
+        "summary": "Изменить свой профиль",
+        "description": "Меняются только переданные поля (AUTH-05). Адрес нужен, чтобы в P1 считать, кто ближе к подопечному (SOS-04).\n\nДоступ: любой вошедший пользователь — только свой профиль.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Профиль обновлён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/me/photo": {
+      "put": {
+        "tags": ["me"],
+        "operationId": "uploadMyPhoto",
+        "summary": "Загрузить фото профиля",
+        "description": "JPEG или PNG до 5 МБ (AUTH-05). Файл кладётся в S3-совместимое хранилище, в профиле возвращается ссылка на 15 минут (SEC-06).\n\nДоступ: любой вошедший пользователь — только своё фото.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "$ref": "#/components/schemas/PhotoUpload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Фото загружено, в профиле новая ссылка",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "413": {
+            "description": "Файл больше 5 МБ",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/payload-too-large",
+                  "title": "Файл слишком большой",
+                  "status": 413,
+                  "detail": "Размер фото не должен превышать 5 МБ"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Неподдерживаемый формат файла",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/unsupported-media-type",
+                  "title": "Формат не поддерживается",
+                  "status": 415,
+                  "detail": "Подойдёт JPEG или PNG"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["me"],
+        "operationId": "deleteMyPhoto",
+        "summary": "Удалить фото профиля",
+        "description": "Доступ: любой вошедший пользователь — только своё фото.",
+        "responses": {
+          "204": { "description": "Фото удалено" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/circles": {
+      "get": {
+        "tags": ["circles"],
+        "operationId": "listCircles",
+        "summary": "Круги, в которых участвует пользователь",
+        "description": "В P0 у пользователя обычно один круг; переключение между несколькими — CIRCLE-04 (P1).\n\nДоступ: любой вошедший пользователь — видит только свои круги.",
+        "responses": {
+          "200": {
+            "description": "Список кругов с ролью пользователя в каждом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Circle" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["circles"],
+        "operationId": "createCircle",
+        "summary": "Создать круг заботы",
+        "description": "Создатель круга становится его владельцем (CIRCLE-01).\n\nДоступ: любой вошедший пользователь.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCircleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Круг создан",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Circle" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/circles/{circleId}": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["circles"],
+        "operationId": "getCircle",
+        "summary": "Круг по идентификатору",
+        "description": "Доступ: участники круга в любой роли. Чужой круг — `404`, чтобы по ответу нельзя было проверить, существует ли он.",
+        "responses": {
+          "200": {
+            "description": "Круг",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Circle" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["circles"],
+        "operationId": "updateCircle",
+        "summary": "Изменить название круга, имя подопечного или часовой пояс",
+        "description": "Доступ: владелец круга.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateCircleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Круг обновлён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Circle" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/members": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["members"],
+        "operationId": "listCircleMembers",
+        "summary": "Участники круга и их роли",
+        "description": "Доступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Список участников",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/CircleMember" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/members/{userId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/UserId" }
+      ],
+      "patch": {
+        "tags": ["members"],
+        "operationId": "updateCircleMemberRole",
+        "summary": "Сменить роль участника",
+        "description": "Роль владельца так не выдаётся: передача прав — отдельная операция `transferCircleOwnership` (CIRCLE-03).\n\nДоступ: владелец круга.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateMemberRoleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Роль изменена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CircleMember" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Нельзя сменить роль владельца",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/owner-role-immutable",
+                  "title": "Так роль владельца не меняется",
+                  "status": 409,
+                  "detail": "Сначала передайте права владельца другому участнику"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["members"],
+        "operationId": "removeCircleMember",
+        "summary": "Исключить участника из круга",
+        "description": "Владелец исключает любого участника, кроме себя. Любой участник может так выйти из круга сам, указав свой `userId` (CIRCLE-03).\n\nДоступ: владелец круга или сам участник.",
+        "responses": {
+          "204": { "description": "Участник исключён" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Владелец не может выйти из круга или исключить себя",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/owner-cannot-leave",
+                  "title": "Круг останется без владельца",
+                  "status": 409,
+                  "detail": "Сначала передайте права владельца другому участнику"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/circles/{circleId}/owner": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "put": {
+        "tags": ["members"],
+        "operationId": "transferCircleOwnership",
+        "summary": "Передать права владельца другому участнику",
+        "description": "Новый владелец получает роль `OWNER`, прежний становится родственником (`RELATIVE`). В круге всегда ровно один владелец (CIRCLE-03).\n\nДоступ: владелец круга.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TransferOwnershipRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Права переданы, в ответе — обновлённый список участников",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/CircleMember" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": {
+            "description": "Круг не найден или такого участника в нём нет",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/not-found",
+                  "title": "Не найдено",
+                  "status": 404,
+                  "detail": "Участник не найден в этом круге"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/circles/{circleId}/invitations": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["invitations"],
+        "operationId": "listInvitations",
+        "summary": "Приглашения круга",
+        "description": "Доступ: владелец круга.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Оставить только приглашения в этом состоянии",
+            "schema": { "$ref": "#/components/schemas/InvitationStatus" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список приглашений, сначала новые",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Invitation" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["invitations"],
+        "operationId": "createInvitation",
+        "summary": "Пригласить человека в круг",
+        "description": "Создаёт приглашение с выбранной ролью; ссылка действует 7 дней (CIRCLE-02). Если передан `email`, письмо со ссылкой уходит на него; без `email` владелец копирует ссылку и передаёт её сам (например, в мессенджере).\n\nСсылку фронтенд собирает из `token`: `https://<домен>/invite/<token>`.\n\nРоль `OWNER` в приглашении недопустима — владелец в круге один (CIRCLE-03).\n\nДоступ: владелец круга.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateInvitationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Приглашение создано",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Invitation" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Этот человек уже в круге или приглашение на этот email уже активно",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/already-invited",
+                  "title": "Приглашение уже есть",
+                  "status": 409,
+                  "detail": "Активное приглашение на этот email уже создано"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/circles/{circleId}/invitations/{invitationId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        {
+          "name": "invitationId",
+          "in": "path",
+          "required": true,
+          "description": "Идентификатор приглашения",
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "delete": {
+        "tags": ["invitations"],
+        "operationId": "revokeInvitation",
+        "summary": "Отозвать приглашение",
+        "description": "Ссылка перестаёт работать сразу (CIRCLE-02).\n\nДоступ: владелец круга.",
+        "responses": {
+          "204": { "description": "Приглашение отозвано" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Приглашение уже принято или отозвано",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/invitation-not-pending",
+                  "title": "Нечего отзывать",
+                  "status": 409,
+                  "detail": "Приглашение уже принято"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invitations/{token}": {
+      "parameters": [{ "$ref": "#/components/parameters/InvitationToken" }],
+      "get": {
+        "tags": ["invitations"],
+        "operationId": "getInvitationPreview",
+        "summary": "Что это за приглашение",
+        "description": "Нужно, чтобы на странице по ссылке показать, в какой круг и в какой роли приглашают, ещё до входа. Отдаёт только это — ни идентификаторов, ни контактов участников.\n\nДоступ: без сессии, по знанию токена.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Данные приглашения",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitationPreview" }
+              }
+            }
+          },
+          "404": {
+            "description": "Приглашение не найдено, отозвано или истекло",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/not-found",
+                  "title": "Ссылка недействительна",
+                  "status": 404,
+                  "detail": "Приглашение не найдено или срок действия ссылки истёк"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invitations/{token}/accept": {
+      "parameters": [{ "$ref": "#/components/parameters/InvitationToken" }],
+      "post": {
+        "tags": ["invitations"],
+        "operationId": "acceptInvitation",
+        "summary": "Принять приглашение и войти в круг",
+        "description": "Пользователь становится участником круга в роли из приглашения (CIRCLE-02). Если приглашение было на конкретный email, принять его может только пользователь с этим email.\n\nДоступ: вошедший пользователь. Если сессии нет, фронтенд сначала ведёт на регистрацию или вход, а потом повторяет этот запрос.",
+        "responses": {
+          "200": {
+            "description": "Приглашение принято, в ответе — круг с ролью пользователя",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Circle" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": {
+            "description": "Приглашение выписано на другой email",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/invitation-other-email",
+                  "title": "Приглашение не для этого аккаунта",
+                  "status": 403,
+                  "detail": "Войдите под тем адресом, на который пришло приглашение"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Приглашение не найдено, отозвано или истекло",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/not-found",
+                  "title": "Ссылка недействительна",
+                  "status": 404,
+                  "detail": "Приглашение не найдено или срок действия ссылки истёк"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Пользователь уже участник этого круга",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/already-member",
+                  "title": "Вы уже в круге",
+                  "status": 409,
+                  "detail": "Повторно принимать приглашение не нужно"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/circles/{circleId}/consent": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["consent"],
+        "operationId": "getConsent",
+        "summary": "Согласие подопечного на обработку данных о здоровье",
+        "description": "Данные о здоровье — специальная категория ПДн (152-ФЗ, ст. 10), поэтому согласие фиксируется и хранится (CIRCLE-08, LEGAL-01). Пока согласия нет — `404`; фронтенд по этому признаку показывает предупреждение в круге.\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Согласие зафиксировано",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Consent" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "Согласие ещё не зафиксировано или отозвано",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/consent-missing",
+                  "title": "Согласие не зафиксировано",
+                  "status": 404,
+                  "detail": "Данные о здоровье нельзя обрабатывать без согласия подопечного"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["consent"],
+        "operationId": "recordConsent",
+        "summary": "Зафиксировать согласие",
+        "description": "Запись о том, кто и когда дал согласие и каким способом (CIRCLE-08). Повторный вызов перезаписывает запись; все изменения попадают в журнал аудита (CIRCLE-07).\n\nСкан бумажного согласия прикладывается с P1, когда появится загрузка документов (PROFILE-04); пока способ и дату вносят руками.\n\nДоступ: владелец круга.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordConsentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Согласие зафиксировано",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Consent" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["consent"],
+        "operationId": "revokeConsent",
+        "summary": "Отозвать согласие",
+        "description": "Согласие можно отозвать (152-ФЗ). Запись остаётся в истории с датой отзыва, а круг снова считается кругом без согласия.\n\nДоступ: владелец круга.",
+        "responses": {
+          "204": { "description": "Согласие отозвано" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/sos": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["sos"],
+        "operationId": "listSosAlerts",
+        "summary": "Тревоги круга, сначала новые",
+        "description": "В MVP экран тревоги обновляется опросом этого метода не реже раза в 2 с (SOS-05); с P1 появится поток событий SSE.\n\nДоступ: участники круга в любой роли.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Оставить только тревоги в этом состоянии",
+            "schema": { "$ref": "#/components/schemas/SosStatus" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список тревог",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/SosAlert" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["sos"],
+        "operationId": "createSosAlert",
+        "summary": "Поднять тревогу",
+        "description": "Создаёт тревогу и запускает оповещение круга (SOS-02). В первом спринте — заглушка: запись сохраняется, рассылка появится позже.\n\nОперация идемпотентна: повторный запрос с тем же `Idempotency-Key` возвращает ту же тревогу, чтобы двойное нажатие кнопки не создало две.\n\nДоступ: участники круга в любой роли.",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSosAlertRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Тревога создана",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SosAlert" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID",
+        "description": "Сессия Spring Security в httpOnly-cookie (Secure, SameSite=Lax). Браузер присылает её сам, читать из JavaScript нельзя."
+      }
+    },
+    "headers": {
+      "SetSessionCookie": {
+        "description": "Cookie сессии: httpOnly, Secure, SameSite=Lax",
+        "schema": { "type": "string" },
+        "example": "JSESSIONID=9f1c...; Path=/; HttpOnly; Secure; SameSite=Lax"
+      }
+    },
+    "parameters": {
+      "CircleId": {
+        "name": "circleId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор круга",
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "UserId": {
+        "name": "userId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор пользователя — участника круга",
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "InvitationToken": {
+        "name": "token",
+        "in": "path",
+        "required": true,
+        "description": "Токен из ссылки-приглашения",
+        "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Ключ, который фронтенд генерирует один раз на нажатие кнопки (UUID). Повтор с тем же ключом не создаёт вторую тревогу.",
+        "schema": { "type": "string", "format": "uuid" }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Нет сессии или она истекла",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/unauthorized",
+              "title": "Нужен вход",
+              "status": 401,
+              "detail": "Войдите, чтобы продолжить"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Роль пользователя в круге не даёт такого права (CIRCLE-05)",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/forbidden",
+              "title": "Нет доступа",
+              "status": 403,
+              "detail": "Это действие доступно только владельцу круга"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Объект не найден. Запрос к чужому кругу тоже получает `404`, а не `403`: иначе по ответу можно узнать, что такой круг существует",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/not-found",
+              "title": "Не найдено",
+              "status": 404,
+              "detail": "Круг не найден"
+            }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "Данные запроса не прошли проверку",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ValidationProblem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/validation-failed",
+              "title": "Проверьте поля",
+              "status": 400,
+              "detail": "Некоторые поля заполнены неверно",
+              "errors": [{ "field": "password", "message": "Пароль короче 8 символов" }]
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Слишком много запросов: сработало ограничение частоты (SEC-04)",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/too-many-requests",
+              "title": "Слишком много попыток",
+              "status": 429,
+              "detail": "Попробуйте ещё раз через несколько минут"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password", "name", "acceptedTerms"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "example": "anna@example.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Хранится хэшем Argon2id, в ответах не возвращается никогда"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Анна Петрова"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Часовой пояс пользователя в формате IANA (AUTH-05). Если не передан, берётся Europe/Moscow.",
+            "default": "Europe/Moscow",
+            "example": "Europe/Moscow"
+          },
+          "acceptedTerms": {
+            "type": "boolean",
+            "description": "Принятие политики конфиденциальности и пользовательского соглашения (LEGAL-03). Допустимо только `true`; дата принятия сохраняется.",
+            "example": true
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "anna@example.com" },
+          "password": { "type": "string", "format": "password" }
+        }
+      },
+      "TokenRequest": {
+        "type": "object",
+        "description": "Токен из ссылки в письме",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string", "minLength": 20, "maxLength": 128 }
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "anna@example.com" }
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "required": ["token", "password"],
+        "properties": {
+          "token": { "type": "string", "minLength": 20, "maxLength": 128 },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Новый пароль"
+          }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "description": "Поля профиля, которые нужно изменить; остальные остаются как были",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Анна Петрова" },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "description": "Телефон цифрами, можно с ведущим «+»",
+            "example": "+79161234567"
+          },
+          "timeZone": { "type": "string", "example": "Europe/Moscow" },
+          "address": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Адрес нужен, чтобы в P1 понимать, кто ближе к подопечному (SOS-04)",
+            "example": "Москва, ул. Профсоюзная, 1"
+          }
+        }
+      },
+      "PhotoUpload": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "JPEG или PNG до 5 МБ"
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": ["id", "email", "emailVerified", "name", "timeZone", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email", "example": "anna@example.com" },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Подтверждена ли почта (AUTH-01)",
+            "example": false
+          },
+          "name": { "type": "string", "example": "Анна Петрова" },
+          "phone": { "type": "string", "example": "+79161234567" },
+          "timeZone": { "type": "string", "example": "Europe/Moscow" },
+          "address": { "type": "string", "example": "Москва, ул. Профсоюзная, 1" },
+          "photoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Подписанная ссылка на фото, действует 15 минут (SEC-06). Поля нет, если фото не загружено."
+          },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" }
+        }
+      },
+      "CreateCircleRequest": {
+        "type": "object",
+        "required": ["name", "careRecipientName"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Как круг называется у семьи",
+            "example": "Бабушка Зоя"
+          },
+          "careRecipientName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Имя подопечного (PROFILE-01; остальные поля профиля добавятся позже)",
+            "example": "Зоя Ивановна"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Часовой пояс подопечного: в нём задаётся расписание приёма лекарств (MED-03). Если не передан, берётся пояс создателя круга.",
+            "example": "Europe/Moscow"
+          }
+        }
+      },
+      "UpdateCircleRequest": {
+        "type": "object",
+        "description": "Поля круга, которые нужно изменить",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Бабушка Зоя" },
+          "careRecipientName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Зоя Ивановна"
+          },
+          "timeZone": { "type": "string", "example": "Europe/Moscow" }
+        }
+      },
+      "Circle": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "careRecipientName",
+          "timeZone",
+          "role",
+          "consentRecorded",
+          "createdAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Бабушка Зоя" },
+          "careRecipientName": { "type": "string", "example": "Зоя Ивановна" },
+          "timeZone": { "type": "string", "example": "Europe/Moscow" },
+          "role": { "$ref": "#/components/schemas/CircleRole" },
+          "consentRecorded": {
+            "type": "boolean",
+            "description": "Зафиксировано ли согласие подопечного (CIRCLE-08). Пока `false`, интерфейс показывает предупреждение.",
+            "example": true
+          },
+          "membersCount": { "type": "integer", "format": "int32", "minimum": 1, "example": 3 },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" }
+        }
+      },
+      "CircleRole": {
+        "type": "string",
+        "description": "Роль пользователя в круге: владелец, родственник, сиделка, подопечный. Наблюдатель (OBSERVER) появится в P2. Что доступно каждой роли — в описании операций (CIRCLE-05).",
+        "enum": ["OWNER", "RELATIVE", "CAREGIVER", "RECIPIENT"],
+        "example": "OWNER"
+      },
+      "InvitableRole": {
+        "type": "string",
+        "description": "Роль, которую можно выдать в приглашении: владельца в круге только один, поэтому `OWNER` здесь нет (CIRCLE-02, CIRCLE-03)",
+        "enum": ["RELATIVE", "CAREGIVER", "RECIPIENT"],
+        "example": "RELATIVE"
+      },
+      "CircleMember": {
+        "type": "object",
+        "required": ["userId", "name", "email", "role", "joinedAt"],
+        "properties": {
+          "userId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Анна Петрова" },
+          "email": { "type": "string", "format": "email", "example": "anna@example.com" },
+          "phone": { "type": "string", "example": "+79161234567" },
+          "photoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Подписанная ссылка на фото, действует 15 минут"
+          },
+          "role": { "$ref": "#/components/schemas/CircleRole" },
+          "joinedAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" }
+        }
+      },
+      "UpdateMemberRoleRequest": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {
+          "role": { "$ref": "#/components/schemas/InvitableRole" }
+        }
+      },
+      "TransferOwnershipRequest": {
+        "type": "object",
+        "required": ["userId"],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Участник круга, который станет владельцем"
+          }
+        }
+      },
+      "CreateInvitationRequest": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {
+          "role": { "$ref": "#/components/schemas/InvitableRole" },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Если передан, на этот адрес уйдёт письмо со ссылкой, и принять приглашение сможет только он. Без него получается ссылка «для кого угодно, у кого она есть».",
+            "example": "boris@example.com"
+          }
+        }
+      },
+      "Invitation": {
+        "type": "object",
+        "required": ["id", "circleId", "role", "status", "token", "expiresAt", "createdBy", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "circleId": { "type": "string", "format": "uuid" },
+          "role": { "$ref": "#/components/schemas/InvitableRole" },
+          "status": { "$ref": "#/components/schemas/InvitationStatus" },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Кому выписано приглашение; поля нет у ссылки без адресата",
+            "example": "boris@example.com"
+          },
+          "token": {
+            "type": "string",
+            "description": "Часть ссылки-приглашения: `https://<домен>/invite/<token>`. Знание токена даёт право войти в круг, поэтому отдаётся только владельцу круга.",
+            "example": "b7f1c3a9d2e84f5ab6c0d1e2f3a4b5c6"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Ссылка действует 7 дней с момента создания (CIRCLE-02)",
+            "example": "2026-10-27T18:30:00Z"
+          },
+          "createdBy": { "$ref": "#/components/schemas/UserRef" },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда приглашение приняли; у ожидающего приглашения поля нет"
+          }
+        }
+      },
+      "InvitationStatus": {
+        "type": "string",
+        "description": "PENDING — ждёт; ACCEPTED — принято; REVOKED — отозвано владельцем; EXPIRED — истёк срок в 7 дней.",
+        "enum": ["PENDING", "ACCEPTED", "REVOKED", "EXPIRED"],
+        "example": "PENDING"
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "description": "Что показать на странице по ссылке-приглашению до входа. Только самое необходимое: по токену не должны утекать данные круга.",
+        "required": ["circleName", "careRecipientName", "role", "invitedBy", "expiresAt"],
+        "properties": {
+          "circleName": { "type": "string", "example": "Бабушка Зоя" },
+          "careRecipientName": { "type": "string", "example": "Зоя Ивановна" },
+          "role": { "$ref": "#/components/schemas/InvitableRole" },
+          "invitedBy": {
+            "type": "string",
+            "description": "Имя того, кто приглашает",
+            "example": "Анна Петрова"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Адрес, на который выписано приглашение; поля нет у ссылки без адресата",
+            "example": "boris@example.com"
+          },
+          "expiresAt": { "type": "string", "format": "date-time", "example": "2026-10-27T18:30:00Z" }
+        }
+      },
+      "RecordConsentRequest": {
+        "type": "object",
+        "required": ["grantedBy", "method", "grantedAt"],
+        "properties": {
+          "grantedBy": { "$ref": "#/components/schemas/ConsentGrantedBy" },
+          "method": { "$ref": "#/components/schemas/ConsentMethod" },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда согласие было дано (дата подписи на бумаге или подтверждения в приложении)",
+            "example": "2026-10-20T18:30:00Z"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Чем подтверждается: например, «бумажное согласие от 20.10.2026, хранится у Анны»",
+            "example": "Бумажное согласие подписано 20.10.2026, хранится у Анны"
+          }
+        }
+      },
+      "Consent": {
+        "type": "object",
+        "required": ["circleId", "grantedBy", "method", "grantedAt", "recordedBy", "recordedAt"],
+        "properties": {
+          "circleId": { "type": "string", "format": "uuid" },
+          "grantedBy": { "$ref": "#/components/schemas/ConsentGrantedBy" },
+          "method": { "$ref": "#/components/schemas/ConsentMethod" },
+          "grantedAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" },
+          "note": {
+            "type": "string",
+            "example": "Бумажное согласие подписано 20.10.2026, хранится у Анны"
+          },
+          "recordedBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто внёс запись о согласии"
+          },
+          "recordedAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:35:00Z" },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда согласие отозвали; у действующего согласия поля нет"
+          }
+        }
+      },
+      "ConsentGrantedBy": {
+        "type": "string",
+        "description": "Кто дал согласие: сам подопечный или его законный представитель (LEGAL-01).",
+        "enum": ["CARE_RECIPIENT", "LEGAL_REPRESENTATIVE"],
+        "example": "CARE_RECIPIENT"
+      },
+      "ConsentMethod": {
+        "type": "string",
+        "description": "Как зафиксировано: SIGNED_PAPER — подписано на бумаге; IN_APP — подопечный подтвердил в приложении.",
+        "enum": ["SIGNED_PAPER", "IN_APP"],
+        "example": "SIGNED_PAPER"
+      },
+      "CreateSosAlertRequest": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Необязательная приписка к тревоге",
+            "example": "Упала в коридоре"
+          }
+        }
+      },
+      "SosAlert": {
+        "type": "object",
+        "required": ["id", "circleId", "status", "createdBy", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "circleId": { "type": "string", "format": "uuid" },
+          "status": { "$ref": "#/components/schemas/SosStatus" },
+          "comment": { "type": "string", "example": "Упала в коридоре" },
+          "createdBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто поднял тревогу"
+          },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда тревогу закрыли (SOS-07); у активной тревоги поля нет"
+          }
+        }
+      },
+      "SosStatus": {
+        "type": "string",
+        "description": "ACTIVE — тревога идёт; RESOLVED — закрыта; CANCELLED — отменена в первые 10 секунд (SOS-01).",
+        "enum": ["ACTIVE", "RESOLVED", "CANCELLED"],
+        "example": "ACTIVE"
+      },
+      "UserRef": {
+        "type": "object",
+        "description": "Короткая ссылка на пользователя для показа в списках",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Анна Петрова" }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Ошибка в формате RFC 7807 (`application/problem+json`)",
+        "required": ["title", "status"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "description": "Идентификатор типа ошибки",
+            "example": "https://carebridge.ru/problems/not-found"
+          },
+          "title": {
+            "type": "string",
+            "description": "Короткое описание на русском, его можно показать пользователю",
+            "example": "Не найдено"
+          },
+          "status": { "type": "integer", "format": "int32", "example": 404 },
+          "detail": {
+            "type": "string",
+            "description": "Подробность про этот конкретный случай",
+            "example": "Круг не найден"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Путь запроса, на котором возникла ошибка",
+            "example": "/api/v1/circles/0b6f1a3c-3f1e-4c7a-9a1b-6d2f9c8e7a11/sos"
+          }
+        }
+      },
+      "ValidationProblem": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Problem" },
+          {
+            "type": "object",
+            "properties": {
+              "errors": {
+                "type": "array",
+                "description": "Ошибки по полям от Bean Validation",
+                "items": { "$ref": "#/components/schemas/FieldError" }
+              }
+            }
+          }
+        ]
+      },
+      "FieldError": {
+        "type": "object",
+        "required": ["field", "message"],
+        "properties": {
+          "field": { "type": "string", "example": "password" },
+          "message": { "type": "string", "example": "Пароль короче 8 символов" }
+        }
+      }
+    }
+  },
+  "security": [{ "sessionCookie": [] }]
+}
