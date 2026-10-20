@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Токены темы в формате shadcn/ui: цвета задаём здесь, в компонентах — только классы. */
+@theme {
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.21 0.01 258);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.21 0.01 258);
+  --color-primary: oklch(0.55 0.14 220);
+  --color-primary-foreground: oklch(0.99 0 0);
+  --color-secondary: oklch(0.96 0.01 240);
+  --color-secondary-foreground: oklch(0.21 0.01 258);
+  --color-muted: oklch(0.96 0.01 240);
+  --color-muted-foreground: oklch(0.52 0.02 257);
+  --color-accent: oklch(0.96 0.01 240);
+  --color-accent-foreground: oklch(0.21 0.01 258);
+  --color-destructive: oklch(0.58 0.22 27);
+  --color-destructive-foreground: oklch(0.99 0 0);
+  --color-border: oklch(0.92 0.01 255);
+  --color-input: oklch(0.92 0.01 255);
+  --color-ring: oklch(0.55 0.14 220);
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
