@@ -19,8 +19,10 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
+  queryOptions as queryOptionsBuilder,
   useMutation,
-  useQuery
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -34,7 +36,9 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -87,54 +91,136 @@ export const getMe = (
 
 
 
-export const getGetMeMutationKey = () => ['getMe'] as const;
-
-export const getGetMeMutationOptions = <TError = UnauthorizedResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMe>>, TError,void, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof getMe>>, TError,void, TContext> => {
-
-const mutationKey = getGetMeMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getGetMeQueryKey = () => {
+    return [
+    `/me`
+    ] as const;
+    }
 
 
+export const getGetMeQueryOptions = <TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getMe>>, void> = () => {
 
-
-          return  getMe()
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({ signal }) => getMe(signal);
 
 
 
 
 
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
-
-    export type GetMeMutationResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
-
-    export type GetMeMutationError = UnauthorizedResponse
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
+export type GetMeQueryError = UnauthorizedResponse
 
 
-    /**
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Профиль текущего пользователя
  */
-export const useGetMe = <TError = UnauthorizedResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMe>>, TError,void, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof getMe>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getGetMeMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetMeSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({ signal }) => getMe(signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetMeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
+export type GetMeSuspenseQueryError = UnauthorizedResponse
+
+
+export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Профиль текущего пользователя
+ */
+
+export function useGetMeSuspense<TData = Awaited<ReturnType<typeof getMe>>, TError = UnauthorizedResponse>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMeSuspenseQueryOptions(options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Меняются только переданные поля (AUTH-05). Адрес нужен, чтобы в P1 считать, кто ближе к подопечному (SOS-04).
  *
  * Доступ: любой вошедший пользователь — только свой профиль.
@@ -157,81 +243,54 @@ export const updateMe = (
 
 
 
-export const getUpdateMeQueryKey = (updateProfileRequest?: UpdateProfileRequest,) => {
-    return [
-    'PATCH', `/me`, updateProfileRequest
-    ] as const;
-    }
+export const getUpdateMeMutationKey = () => ['updateMe'] as const;
 
+export const getUpdateMeMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMe>>, TError,UpdateMeMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof updateMe>>, TError,UpdateMeMutationVariables, TContext> => {
 
-export const getUpdateMeQueryOptions = <TData = Awaited<ReturnType<typeof updateMe>>, TError = ValidationFailedResponse | UnauthorizedResponse>(updateProfileRequest: UpdateProfileRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getUpdateMeQueryKey(updateProfileRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof updateMe>>> = ({ signal }) => updateMe(updateProfileRequest, signal);
+const mutationKey = getUpdateMeMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMe>>, UpdateMeMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type UpdateMeQueryResult = NonNullable<Awaited<ReturnType<typeof updateMe>>>
-export type UpdateMeQueryError = ValidationFailedResponse | UnauthorizedResponse
+          return  updateMe(data,)
+        }
 
 
-export function useUpdateMe<TData = Awaited<ReturnType<typeof updateMe>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
- updateProfileRequest: UpdateProfileRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updateMe>>,
-          TError,
-          Awaited<ReturnType<typeof updateMe>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUpdateMe<TData = Awaited<ReturnType<typeof updateMe>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
- updateProfileRequest: UpdateProfileRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updateMe>>,
-          TError,
-          Awaited<ReturnType<typeof updateMe>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUpdateMe<TData = Awaited<ReturnType<typeof updateMe>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
- updateProfileRequest: UpdateProfileRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMeMutationResult = NonNullable<Awaited<ReturnType<typeof updateMe>>>
+    export type UpdateMeMutationBody = UpdateProfileRequest
+    export type UpdateMeMutationError = ValidationFailedResponse | UnauthorizedResponse
+    export type UpdateMeMutationVariables = {data: UpdateProfileRequest}
+
+    /**
  * @summary Изменить свой профиль
  */
-
-export function useUpdateMe<TData = Awaited<ReturnType<typeof updateMe>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
- updateProfileRequest: UpdateProfileRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateMe>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getUpdateMeQueryOptions(updateProfileRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useUpdateMe = <TError = ValidationFailedResponse | UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMe>>, TError,UpdateMeMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMe>>,
+        TError,
+        UpdateMeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMeMutationOptions(options), queryClient);
+    }
+    /**
  * JPEG или PNG до 5 МБ (AUTH-05). Файл кладётся в S3-совместимое хранилище, в профиле возвращается ссылка на 15 минут (SEC-06).
  *
  * Доступ: любой вошедший пользователь — только своё фото.
@@ -256,81 +315,54 @@ formData.append(`file`, photoUpload.file);
 
 
 
-export const getUploadMyPhotoQueryKey = (photoUpload?: PhotoUpload,) => {
-    return [
-    'PUT', `/me/photo`, photoUpload
-    ] as const;
-    }
+export const getUploadMyPhotoMutationKey = () => ['uploadMyPhoto'] as const;
 
+export const getUploadMyPhotoMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError,UploadMyPhotoMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError,UploadMyPhotoMutationVariables, TContext> => {
 
-export const getUploadMyPhotoQueryOptions = <TData = Awaited<ReturnType<typeof uploadMyPhoto>>, TError = ValidationFailedResponse | UnauthorizedResponse | Problem>(photoUpload: PhotoUpload, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getUploadMyPhotoQueryKey(photoUpload);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof uploadMyPhoto>>> = ({ signal }) => uploadMyPhoto(photoUpload, signal);
+const mutationKey = getUploadMyPhotoMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadMyPhoto>>, UploadMyPhotoMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type UploadMyPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof uploadMyPhoto>>>
-export type UploadMyPhotoQueryError = ValidationFailedResponse | UnauthorizedResponse | Problem
+          return  uploadMyPhoto(data,)
+        }
 
 
-export function useUploadMyPhoto<TData = Awaited<ReturnType<typeof uploadMyPhoto>>, TError = ValidationFailedResponse | UnauthorizedResponse | Problem>(
- photoUpload: PhotoUpload, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof uploadMyPhoto>>,
-          TError,
-          Awaited<ReturnType<typeof uploadMyPhoto>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUploadMyPhoto<TData = Awaited<ReturnType<typeof uploadMyPhoto>>, TError = ValidationFailedResponse | UnauthorizedResponse | Problem>(
- photoUpload: PhotoUpload, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof uploadMyPhoto>>,
-          TError,
-          Awaited<ReturnType<typeof uploadMyPhoto>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUploadMyPhoto<TData = Awaited<ReturnType<typeof uploadMyPhoto>>, TError = ValidationFailedResponse | UnauthorizedResponse | Problem>(
- photoUpload: PhotoUpload, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadMyPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadMyPhoto>>>
+    export type UploadMyPhotoMutationBody = PhotoUpload
+    export type UploadMyPhotoMutationError = ValidationFailedResponse | UnauthorizedResponse | Problem
+    export type UploadMyPhotoMutationVariables = {data: PhotoUpload}
+
+    /**
  * @summary Загрузить фото профиля
  */
-
-export function useUploadMyPhoto<TData = Awaited<ReturnType<typeof uploadMyPhoto>>, TError = ValidationFailedResponse | UnauthorizedResponse | Problem>(
- photoUpload: PhotoUpload, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getUploadMyPhotoQueryOptions(photoUpload,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useUploadMyPhoto = <TError = ValidationFailedResponse | UnauthorizedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadMyPhoto>>, TError,UploadMyPhotoMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadMyPhoto>>,
+        TError,
+        UploadMyPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadMyPhotoMutationOptions(options), queryClient);
+    }
+    /**
  * Доступ: любой вошедший пользователь — только своё фото.
  * @summary Удалить фото профиля
  */
@@ -349,77 +381,50 @@ export const deleteMyPhoto = (
 
 
 
-export const getDeleteMyPhotoQueryKey = () => {
-    return [
-    'DELETE', `/me/photo`
-    ] as const;
-    }
+export const getDeleteMyPhotoMutationKey = () => ['deleteMyPhoto'] as const;
 
+export const getDeleteMyPhotoMutationOptions = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError,void, TContext> => {
 
-export const getDeleteMyPhotoQueryOptions = <TData = Awaited<ReturnType<typeof deleteMyPhoto>>, TError = UnauthorizedResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getDeleteMyPhotoQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof deleteMyPhoto>>> = ({ signal }) => deleteMyPhoto(signal);
+const mutationKey = getDeleteMyPhotoMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type DeleteMyPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof deleteMyPhoto>>>
-export type DeleteMyPhotoQueryError = UnauthorizedResponse
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyPhoto>>, void> = () => {
 
 
-export function useDeleteMyPhoto<TData = Awaited<ReturnType<typeof deleteMyPhoto>>, TError = UnauthorizedResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof deleteMyPhoto>>,
-          TError,
-          Awaited<ReturnType<typeof deleteMyPhoto>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDeleteMyPhoto<TData = Awaited<ReturnType<typeof deleteMyPhoto>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof deleteMyPhoto>>,
-          TError,
-          Awaited<ReturnType<typeof deleteMyPhoto>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDeleteMyPhoto<TData = Awaited<ReturnType<typeof deleteMyPhoto>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+          return  deleteMyPhoto()
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyPhoto>>>
+
+    export type DeleteMyPhotoMutationError = UnauthorizedResponse
+
+
+    /**
  * @summary Удалить фото профиля
  */
-
-export function useDeleteMyPhoto<TData = Awaited<ReturnType<typeof deleteMyPhoto>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getDeleteMyPhotoQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useDeleteMyPhoto = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyPhoto>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyPhoto>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteMyPhotoMutationOptions(options), queryClient);
+    }

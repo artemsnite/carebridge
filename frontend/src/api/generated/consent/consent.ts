@@ -19,8 +19,10 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
+  queryOptions as queryOptionsBuilder,
   useMutation,
-  useQuery
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -34,7 +36,9 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -88,54 +92,136 @@ export const getConsent = (
 
 
 
-export const getGetConsentMutationKey = () => ['getConsent'] as const;
-
-export const getGetConsentMutationOptions = <TError = UnauthorizedResponse | Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getConsent>>, TError,GetConsentMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof getConsent>>, TError,GetConsentMutationVariables, TContext> => {
-
-const mutationKey = getGetConsentMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getGetConsentQueryKey = (circleId: string,) => {
+    return [
+    `/circles/${circleId}/consent`
+    ] as const;
+    }
 
 
+export const getGetConsentQueryOptions = <TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConsentQueryKey(circleId);
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getConsent>>, GetConsentMutationVariables> = (props) => {
-          const {circleId} = props ?? {};
 
-          return  getConsent(circleId,)
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConsent>>> = ({ signal }) => getConsent(circleId, signal);
 
 
 
 
 
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
+export type GetConsentQueryResult = NonNullable<Awaited<ReturnType<typeof getConsent>>>
+export type GetConsentQueryError = UnauthorizedResponse | Problem
 
-    export type GetConsentMutationResult = NonNullable<Awaited<ReturnType<typeof getConsent>>>
 
-    export type GetConsentMutationError = UnauthorizedResponse | Problem
-    export type GetConsentMutationVariables = {circleId: string}
-
-    /**
+export function useGetConsent<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConsent>>,
+          TError,
+          Awaited<ReturnType<typeof getConsent>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetConsent<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConsent>>,
+          TError,
+          Awaited<ReturnType<typeof getConsent>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetConsent<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Согласие подопечного на обработку данных о здоровье
  */
-export const useGetConsent = <TError = UnauthorizedResponse | Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getConsent>>, TError,GetConsentMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof getConsent>>,
-        TError,
-        GetConsentMutationVariables,
-        TContext
-      > => {
-      return useMutation(getGetConsentMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useGetConsent<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetConsentQueryOptions(circleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetConsentSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConsentQueryKey(circleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConsent>>> = ({ signal }) => getConsent(circleId, signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetConsentSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getConsent>>>
+export type GetConsentSuspenseQueryError = UnauthorizedResponse | Problem
+
+
+export function useGetConsentSuspense<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetConsentSuspense<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetConsentSuspense<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Согласие подопечного на обработку данных о здоровье
+ */
+
+export function useGetConsentSuspense<TData = Awaited<ReturnType<typeof getConsent>>, TError = UnauthorizedResponse | Problem>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getConsent>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetConsentSuspenseQueryOptions(circleId,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Запись о том, кто и когда дал согласие и каким способом (CIRCLE-08). Повторный вызов перезаписывает запись; все изменения попадают в журнал аудита (CIRCLE-07).
  *
  * Скан бумажного согласия прикладывается с P1, когда появится загрузка документов (PROFILE-04); пока способ и дату вносят руками.
@@ -161,87 +247,54 @@ export const recordConsent = (
 
 
 
-export const getRecordConsentQueryKey = (circleId: string,
-    recordConsentRequest?: RecordConsentRequest,) => {
-    return [
-    'PUT', `/circles/${circleId}/consent`, recordConsentRequest
-    ] as const;
-    }
+export const getRecordConsentMutationKey = () => ['recordConsent'] as const;
 
+export const getRecordConsentMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordConsent>>, TError,RecordConsentMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof recordConsent>>, TError,RecordConsentMutationVariables, TContext> => {
 
-export const getRecordConsentQueryOptions = <TData = Awaited<ReturnType<typeof recordConsent>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(circleId: string,
-    recordConsentRequest: RecordConsentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRecordConsentQueryKey(circleId,recordConsentRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof recordConsent>>> = ({ signal }) => recordConsent(circleId,recordConsentRequest, signal);
+const mutationKey = getRecordConsentMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordConsent>>, RecordConsentMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RecordConsentQueryResult = NonNullable<Awaited<ReturnType<typeof recordConsent>>>
-export type RecordConsentQueryError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+          return  recordConsent(circleId,data,)
+        }
 
 
-export function useRecordConsent<TData = Awaited<ReturnType<typeof recordConsent>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string,
-    recordConsentRequest: RecordConsentRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof recordConsent>>,
-          TError,
-          Awaited<ReturnType<typeof recordConsent>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRecordConsent<TData = Awaited<ReturnType<typeof recordConsent>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string,
-    recordConsentRequest: RecordConsentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof recordConsent>>,
-          TError,
-          Awaited<ReturnType<typeof recordConsent>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRecordConsent<TData = Awaited<ReturnType<typeof recordConsent>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string,
-    recordConsentRequest: RecordConsentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordConsentMutationResult = NonNullable<Awaited<ReturnType<typeof recordConsent>>>
+    export type RecordConsentMutationBody = RecordConsentRequest
+    export type RecordConsentMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RecordConsentMutationVariables = {circleId: string;data: RecordConsentRequest}
+
+    /**
  * @summary Зафиксировать согласие
  */
-
-export function useRecordConsent<TData = Awaited<ReturnType<typeof recordConsent>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string,
-    recordConsentRequest: RecordConsentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recordConsent>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRecordConsentQueryOptions(circleId,recordConsentRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useRecordConsent = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordConsent>>, TError,RecordConsentMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordConsent>>,
+        TError,
+        RecordConsentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordConsentMutationOptions(options), queryClient);
+    }
+    /**
  * Согласие можно отозвать (152-ФЗ). Запись остаётся в истории с датой отзыва, а круг снова считается кругом без согласия.
  *
  * Доступ: владелец круга.
@@ -262,77 +315,50 @@ export const revokeConsent = (
 
 
 
-export const getRevokeConsentQueryKey = (circleId: string,) => {
-    return [
-    'DELETE', `/circles/${circleId}/consent`
-    ] as const;
-    }
+export const getRevokeConsentMutationKey = () => ['revokeConsent'] as const;
 
+export const getRevokeConsentMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeConsent>>, TError,RevokeConsentMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof revokeConsent>>, TError,RevokeConsentMutationVariables, TContext> => {
 
-export const getRevokeConsentQueryOptions = <TData = Awaited<ReturnType<typeof revokeConsent>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRevokeConsentQueryKey(circleId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof revokeConsent>>> = ({ signal }) => revokeConsent(circleId, signal);
+const mutationKey = getRevokeConsentMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeConsent>>, RevokeConsentMutationVariables> = (props) => {
+          const {circleId} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RevokeConsentQueryResult = NonNullable<Awaited<ReturnType<typeof revokeConsent>>>
-export type RevokeConsentQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+          return  revokeConsent(circleId,)
+        }
 
 
-export function useRevokeConsent<TData = Awaited<ReturnType<typeof revokeConsent>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revokeConsent>>,
-          TError,
-          Awaited<ReturnType<typeof revokeConsent>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevokeConsent<TData = Awaited<ReturnType<typeof revokeConsent>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revokeConsent>>,
-          TError,
-          Awaited<ReturnType<typeof revokeConsent>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevokeConsent<TData = Awaited<ReturnType<typeof revokeConsent>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeConsentMutationResult = NonNullable<Awaited<ReturnType<typeof revokeConsent>>>
+
+    export type RevokeConsentMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+    export type RevokeConsentMutationVariables = {circleId: string}
+
+    /**
  * @summary Отозвать согласие
  */
-
-export function useRevokeConsent<TData = Awaited<ReturnType<typeof revokeConsent>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
- circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeConsent>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRevokeConsentQueryOptions(circleId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useRevokeConsent = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeConsent>>, TError,RevokeConsentMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeConsent>>,
+        TError,
+        RevokeConsentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeConsentMutationOptions(options), queryClient);
+    }

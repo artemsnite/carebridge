@@ -41,7 +41,7 @@ export const getRecordConsentResponseMock = (overrideResponse: Partial<Extract<C
 
 
 export const getGetConsentMockHandler = (overrideResponse?: Consent | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Consent> | Consent), options?: RequestHandlerOptions) => {
-  return http.get('*/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -53,7 +53,7 @@ export const getGetConsentMockHandler = (overrideResponse?: Consent | ((info: Pa
 }
 
 export const getRecordConsentMockHandler = (overrideResponse?: Consent | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<Consent> | Consent), options?: RequestHandlerOptions) => {
-  return http.put('*/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+  return http.put('/api/v1/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -65,7 +65,7 @@ export const getRecordConsentMockHandler = (overrideResponse?: Consent | ((info:
 }
 
 export const getRevokeConsentMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  return http.delete('/api/v1/circles/:circleId/consent', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

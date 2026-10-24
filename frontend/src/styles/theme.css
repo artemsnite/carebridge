@@ -1,0 +1,81 @@
+/* Связка токенов с Tailwind v4 и shadcn/ui. Значения живут в tokens/*.css, здесь — только имена утилит.
+   Тёмная тема — class="dark" на <html>; режим для пожилых — class="cb-elder" на корне этого режима. */
+@custom-variant dark (&:is(.dark *));
+@custom-variant elder (&:is(.cb-elder *));
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+
+  /* Контракт shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Семантика тетради → bg-page, text-ink, border-rule, bg-marker, text-stamp … */
+  --color-page: var(--surface-page);
+  --color-sheet: var(--surface-sheet);
+  --color-band: var(--surface-band);
+  --color-ink: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-pencil: var(--text-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-margin: var(--rule-margin);
+  --color-stamp: var(--done);
+  --color-marker: var(--attention-mark);
+  --color-marker-text: var(--attention-text);
+  --color-clay: var(--missed);
+  --color-sos: var(--sos-bg);
+  --color-sos-deep: var(--sos-deep);
+
+  /* Скругления намеренно мелкие: дефолтные rounded-xl/2xl от shadcn тоже сводим к 4px */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+
+  /* Шкала текста */
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
+
+  /* Бумага плоская: тени shadcn выключены */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+
+  /* Зоны нажатия → min-h-touch, size-touch-elder, w-margin-col … */
+  --spacing-touch: var(--touch-min);
+  --spacing-touch-comfort: var(--touch-comfort);
+  --spacing-touch-elder: var(--touch-elder);
+  --spacing-margin-col: var(--margin-col);
+}

@@ -41,7 +41,7 @@ export const getLoginResponseMock = (overrideResponse: Partial<Extract<UserProfi
 
 
 export const getRegisterMockHandler = (overrideResponse?: UserProfile | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UserProfile> | UserProfile), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/register', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/register', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -53,7 +53,7 @@ export const getRegisterMockHandler = (overrideResponse?: UserProfile | ((info: 
 }
 
 export const getLoginMockHandler = (overrideResponse?: UserProfile | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UserProfile> | UserProfile), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/login', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -65,7 +65,7 @@ export const getLoginMockHandler = (overrideResponse?: UserProfile | ((info: Par
 }
 
 export const getLogoutMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/logout', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/logout', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -75,7 +75,7 @@ export const getLogoutMockHandler = (overrideResponse?: void | ((info: Parameter
 }
 
 export const getVerifyEmailMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/verify-email', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/verify-email', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -85,7 +85,7 @@ export const getVerifyEmailMockHandler = (overrideResponse?: void | ((info: Para
 }
 
 export const getResendEmailVerificationMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/verify-email/resend', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/verify-email/resend', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -95,7 +95,7 @@ export const getResendEmailVerificationMockHandler = (overrideResponse?: void | 
 }
 
 export const getForgotPasswordMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/forgot-password', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/forgot-password', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -105,7 +105,7 @@ export const getForgotPasswordMockHandler = (overrideResponse?: void | ((info: P
 }
 
 export const getResetPasswordMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/auth/reset-password', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/auth/reset-password', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

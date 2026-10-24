@@ -41,7 +41,7 @@ export const getCreateSosAlertResponseMock = (overrideResponse: Partial<Extract<
 
 
 export const getListSosAlertsMockHandler = (overrideResponse?: SosAlert[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SosAlert[]> | SosAlert[]), options?: RequestHandlerOptions) => {
-  return http.get('*/circles/:circleId/sos', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles/:circleId/sos', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -53,7 +53,7 @@ export const getListSosAlertsMockHandler = (overrideResponse?: SosAlert[] | ((in
 }
 
 export const getCreateSosAlertMockHandler = (overrideResponse?: SosAlert | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SosAlert> | SosAlert), options?: RequestHandlerOptions) => {
-  return http.post('*/circles/:circleId/sos', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/circles/:circleId/sos', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

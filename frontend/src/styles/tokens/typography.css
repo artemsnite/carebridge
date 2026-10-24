@@ -1,0 +1,65 @@
+/* Literata (serif) пишет запись — заголовки, время, показатели, заметки.
+   Golos Text (sans) ведёт интерфейс — подписи, кнопки, основной текст.
+   Везде rem, чтобы уважать системное масштабирование шрифта на Android. */
+:root {
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-sans: "Golos Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Шкала (px при 100%): 13 · 15 · 17 · 20 · 24 · 32 · 44 · 60 */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.75rem;
+  --text-4xl: 3.75rem;
+
+  /* Режим для пожилых (px при 100%): 22 · 26 · 32 · 44 · 96 */
+  --elder-text-sm: 1.375rem;
+  --elder-text-base: 1.625rem;
+  --elder-text-lg: 2rem;
+  --elder-text-xl: 2.75rem;
+  --elder-text-clock: 6rem;
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+
+  --tracking-tight: -0.015em;
+
+  /* Роли */
+  --type-page-title-size: var(--text-2xl);
+  --type-page-title-leading: var(--leading-tight);
+  --type-page-title-weight: var(--weight-semibold);
+  --type-lead-size: var(--text-lg);
+  --type-lead-leading: 1.4;
+  --type-lead-weight: var(--weight-regular);
+  --type-entry-size: var(--text-lg);
+  --type-entry-leading: var(--leading-snug);
+  --type-entry-weight: var(--weight-semibold);
+  --type-time-size: var(--text-lg);
+  --type-time-leading: 1;
+  --type-time-weight: var(--weight-semibold);
+  --type-body-size: var(--text-base);
+  --type-body-leading: var(--leading-normal);
+  --type-body-weight: var(--weight-regular);
+  --type-label-size: var(--text-base);
+  --type-label-leading: var(--leading-snug);
+  --type-label-weight: var(--weight-semibold);
+  --type-meta-size: var(--text-sm);
+  --type-meta-leading: var(--leading-snug);
+  --type-meta-weight: var(--weight-regular);
+  --type-eyebrow-size: var(--text-sm);
+  --type-eyebrow-leading: 1.3;
+  --type-eyebrow-weight: var(--weight-semibold);
+  --type-reading-size: var(--text-3xl);
+  --type-reading-leading: 1;
+  --type-reading-weight: var(--weight-medium);
+}
