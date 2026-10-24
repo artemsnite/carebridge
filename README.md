@@ -39,7 +39,7 @@ docker compose up --build
 - [Пользовательские сценарии](docs/user-stories.md)
 - [Процесс разработки](docs/process.md)
 - [Принятые решения](docs/decisions.md)
-- [Ближайший спринт](docs/sprint-1.md)
+- [Ближайший спринт](docs/sprints/sprint-1.md)
 
 ## Как вносить изменения
 
