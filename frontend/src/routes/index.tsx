@@ -1,16 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+/** Главная — это тетрадь круга. Куда именно вести, решает `/circles` (а без входа — `/login`). */
 export const Route = createFileRoute('/')({
-  component: HomePage,
+  beforeLoad: () => {
+    throw redirect({ to: '/circles', replace: true })
+  },
 })
-
-function HomePage() {
-  return (
-    <main className="mx-auto flex max-w-xl flex-col gap-2 p-6">
-      <h1 className="text-2xl font-semibold">CareBridge</h1>
-      <p className="text-muted-foreground">
-        Каркас приложения. Экраны появляются по мере выполнения спринтов.
-      </p>
-    </main>
-  )
-}
