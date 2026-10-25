@@ -1,0 +1,117 @@
+package ru.mipt.carebridge.exception;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import ru.mipt.carebridge.dto.FieldErrorResponse;
+import ru.mipt.carebridge.dto.ProblemResponse;
+
+import java.util.List;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<ProblemResponse> handleEmailAlreadyRegistered(
+            EmailAlreadyRegisteredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/email-taken",
+                "Email занят",
+                exception.getMessage(),
+                request,
+                null
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ProblemResponse> handleValidation(
+            MethodArgumentNotValidException exception,
+            HttpServletRequest request
+    ) {
+        List<FieldErrorResponse> errors =
+                exception.getBindingResult()
+                        .getFieldErrors()
+                        .stream()
+                        .map(error -> new FieldErrorResponse(
+                                error.getField(),
+                                error.getDefaultMessage() == null
+                                        ? "Некорректное значение"
+                                        : error.getDefaultMessage()
+                        ))
+                        .toList();
+
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/validation-failed",
+                "Проверьте поля",
+                "Некоторые поля заполнены неверно",
+                request,
+                errors
+        );
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ProblemResponse> handleUnreadableBody(
+            HttpMessageNotReadableException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/validation-failed",
+                "Проверьте поля",
+                "Тело запроса отсутствует или содержит некорректный JSON",
+                request,
+                List.of()
+        );
+    }
+
+    private ResponseEntity<ProblemResponse> problem(
+            HttpStatus status,
+            String type,
+            String title,
+            String detail,
+            HttpServletRequest request,
+            List<FieldErrorResponse> errors
+    ) {
+        ProblemResponse body = new ProblemResponse(
+                type,
+                title,
+                status.value(),
+                detail,
+                request.getRequestURI(),
+                errors
+        );
+
+        return ResponseEntity
+                .status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ProblemResponse> handleIllegalArgument(
+            IllegalArgumentException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/validation-failed",
+                "Проверьте поля",
+                exception.getMessage(),
+                request,
+                List.of(new FieldErrorResponse(
+                        "timeZone",
+                        "Укажите существующий часовой пояс IANA"
+                ))
+        );
+    }
+}
