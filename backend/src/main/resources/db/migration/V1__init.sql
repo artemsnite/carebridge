@@ -5,7 +5,8 @@ CREATE TABLE users (
     name VARCHAR(100) NOT NULL,
     time_zone VARCHAR(100) NOT NULL DEFAULT 'Europe/Moscow',
     accepted_terms_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    email_verified BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE TABLE circles (
@@ -39,9 +40,13 @@ CREATE TABLE circle_members (
     joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     PRIMARY KEY (circle_id, user_id),
-    FOREIGN KEY (circle_id) REFERENCES circles(id),
+    FOREIGN KEY (circle_id) REFERENCES circles(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
+
+CREATE UNIQUE INDEX circle_members_one_owner ON circle_members (circle_id) WHERE role = 'OWNER';
+CREATE INDEX circle_members_user_idx ON circle_members (user_id);
+
 
 CREATE TABLE sos_alerts (
     id UUID PRIMARY KEY,
@@ -50,7 +55,12 @@ CREATE TABLE sos_alerts (
     status sos_status NOT NULL DEFAULT 'ACTIVE',
     comment VARCHAR(500),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolved_at TIMESTAMPTZ,
+    idempotency_key UUID NOT NULL,
 
-    FOREIGN KEY (circle_id) REFERENCES circles(id),
+    CONSTRAINT sos_alerts_idempotency UNIQUE (circle_id, idempotency_key),
+    FOREIGN KEY (circle_id) REFERENCES circles(id) ON DELETE CASCADE,
     FOREIGN KEY (created_by) REFERENCES users(id)
 );
+
+CREATE INDEX sos_alerts_circle_created_idx ON sos_alerts (circle_id, created_at DESC);
