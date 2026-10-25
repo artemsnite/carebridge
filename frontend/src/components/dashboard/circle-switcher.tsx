@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { Circle } from '@/api/generated/model'
 import { IconButton } from '@/components/core'
 import { ArrowDown01SharpIcon } from '@/components/icons/bulk/arrow-down-01-sharp'
+import { Edit01Icon } from '@/components/icons/bulk/edit-01'
 import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
 import { Tick02Icon } from '@/components/icons/bulk/tick-02'
 import { cn } from '@/lib/utils'
-import {Edit01Icon} from "@/components/icons/bulk/edit-01";
 
 const item =
   'flex min-h-13 w-full items-center gap-2 py-2 pr-3.5 pl-2.5 text-left text-ink hover:bg-band focus-visible:outline-offset-1'
