@@ -1,0 +1,213 @@
+/* Формы «Тетради».
+   Тетрадная форма — поля вписаны в линованный лист с розовым полем: подпись на одной линейке,
+   значение на следующей, ровно две линейки (2 × --line-pitch) на поле. Подсказка и ошибка — справа
+   от подписи, никогда не под полем, чтобы ритм не ломался. Кнопки и галочки — под листом, не на линейках.
+   Поле в рамке (cb-field) — для показаний, диалогов, строк и полос вроде «Пригласить». */
+@layer components {
+  .cb-nb {
+    display: grid;
+    /* 2 колонки по 240–380px; на телефоне сами схлопываются в одну */
+    grid-template-columns: repeat(auto-fit, minmax(240px, 380px));
+    column-gap: 40px;
+    margin: 0;
+    padding: 0 var(--gutter) var(--line-pitch) calc(var(--gutter) + 40px);
+    border: 0;
+    background-color: var(--surface-sheet);
+    background-image:
+      /* линия поля: gutter + 20px от края, 1.5px */
+      linear-gradient(
+        90deg,
+        transparent calc(var(--gutter) + 20px),
+        var(--rule-margin) calc(var(--gutter) + 20px),
+        var(--rule-margin) calc(var(--gutter) + 21.5px),
+        transparent calc(var(--gutter) + 21.5px)
+      ),
+      /* линейка — нижний пиксель каждого шага */
+      linear-gradient(
+        transparent calc(var(--line-pitch) - 1px),
+        var(--rule) calc(var(--line-pitch) - 1px)
+      );
+    background-size:
+      100% 100%,
+      100% var(--line-pitch);
+  }
+
+  .cb-nb--1 {
+    grid-template-columns: minmax(0, 380px);
+  }
+
+  .cb-nb__field {
+    min-width: 0;
+  }
+
+  /* Длинные значения (адрес, заметки) — на обе колонки */
+  .cb-nb__field--wide {
+    grid-column: 1 / -1;
+    max-width: 800px;
+  }
+
+  .cb-nb__field--disabled {
+    opacity: 0.55;
+  }
+
+  /* Линейка подписи */
+  .cb-nb__slot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    height: var(--line-pitch);
+    padding-bottom: 7px;
+  }
+
+  .cb-nb__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--text-1);
+    white-space: nowrap;
+  }
+
+  /* Подсказка не переносится, а обрезается — поле остаётся в две линейки */
+  .cb-nb__hint {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-xs);
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cb-nb__field--error .cb-nb__hint {
+    font-weight: var(--weight-semibold);
+    color: var(--missed);
+  }
+
+  /* Линейка значения: без рамки, при фокусе линия становится синей, при ошибке — глиной */
+  .cb-nb__control {
+    display: flex;
+    align-items: flex-end;
+    height: var(--line-pitch);
+  }
+
+  .cb-nb__control:focus-within {
+    box-shadow: inset 0 -2px 0 var(--action);
+  }
+
+  .cb-nb__field--error .cb-nb__control {
+    box-shadow: inset 0 -2px 0 var(--missed);
+  }
+
+  .cb-nb__input {
+    flex: 1;
+    min-width: 0;
+    height: var(--line-pitch);
+    padding: 12px 0 6px;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--type-body-size);
+    color: var(--text-1);
+    appearance: none;
+  }
+
+  .cb-nb__input::placeholder {
+    color: var(--text-3);
+  }
+
+  select.cb-nb__input {
+    cursor: pointer;
+  }
+
+  /* Поле в рамке: рамка 2px чернилами, подпись всегда над полем */
+  .cb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .cb-field__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--text-1);
+  }
+
+  .cb-field__hint {
+    font-size: var(--type-meta-size);
+    line-height: var(--leading-snug);
+    color: var(--text-2);
+  }
+
+  .cb-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: var(--type-meta-size);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--missed);
+  }
+
+  .cb-field__control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sheet);
+    transition:
+      border-color var(--dur-fast),
+      box-shadow var(--dur-fast);
+  }
+
+  .cb-field__control:focus-within {
+    border-color: var(--action);
+    box-shadow: 0 0 0 3px var(--action-tint);
+  }
+
+  .cb-field--error .cb-field__control {
+    border-color: var(--missed);
+  }
+
+  .cb-field--disabled .cb-field__control {
+    background: var(--surface-band);
+    opacity: 0.7;
+  }
+
+  .cb-field__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: var(--type-body-size);
+    color: var(--text-1);
+    appearance: none;
+  }
+
+  .cb-field__input::placeholder {
+    color: var(--text-3);
+  }
+
+  .cb-field__input--lg {
+    min-height: 64px;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .cb-field__adorn {
+    padding: 0 14px 0 0;
+    font-size: var(--type-meta-size);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+}

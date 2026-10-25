@@ -9,6 +9,7 @@
     "includes": [
       "**",
       "!src/api/generated",
+      "!src/components/icons/bulk",
       "!src/routeTree.gen.ts",
       "!public/mockServiceWorker.js",
       "!dist"

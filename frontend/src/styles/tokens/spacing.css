@@ -15,6 +15,7 @@
   --gutter: 20px;
   --gutter-tablet: 40px;
   --margin-col: 88px; /* колонка времени слева от линии поля */
+  --line-pitch: 40px; /* тетрадная форма: шаг одной линейки */
   --grid-cell: 20px; /* клетка */
   --row-pad: 14px;
   --section-gap: 32px;
