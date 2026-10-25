@@ -3,6 +3,7 @@ package ru.mipt.carebridge.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -10,7 +11,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import ru.mipt.carebridge.dto.RegisterRequest;
 import ru.mipt.carebridge.dto.UserProfileResponse;
@@ -48,12 +52,20 @@ public class AuthController {
                 List.of(new SimpleGrantedAuthority("ROLE_USER"))
         );
 
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        SecurityContext context =
+                SecurityContextHolder.createEmptyContext();
+
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
 
-        securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        securityContextRepository.saveContext(
+                context,
+                httpRequest,
+                httpResponse
+        );
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(UserProfileResponse.from(user));
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(UserProfileResponse.from(user));
     }
 }

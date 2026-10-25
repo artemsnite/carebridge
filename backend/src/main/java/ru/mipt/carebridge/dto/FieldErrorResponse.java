@@ -1,4 +1,7 @@
 package ru.mipt.carebridge.dto;
 
-public record FieldErrorResponse(String field, String message) {
+public record FieldErrorResponse(
+        String field,
+        String message
+) {
 }

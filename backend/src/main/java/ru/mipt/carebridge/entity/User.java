@@ -13,6 +13,7 @@ import java.util.UUID;
 public class User {
 
     @Id
+    @Column(name = "id", nullable = false)
     private UUID id;
 
     @Column(name = "email", nullable = false, unique = true, length = 255)
@@ -36,7 +37,8 @@ public class User {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    public User() {}
+    public User() {
+    }
 
     public UUID getId() {
         return id;

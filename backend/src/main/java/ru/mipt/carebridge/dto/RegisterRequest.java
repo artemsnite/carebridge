@@ -8,23 +8,31 @@ import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
 
-    @NotBlank
-    @Email
-    @Size(max = 255)
+    @NotBlank(message = "Укажите email")
+    @Email(message = "Укажите корректный email")
+    @Size(max = 255, message = "Email не должен превышать 255 символов")
     private String email;
 
-    @NotBlank
-    @Size(min = 8, max = 128)
+    @NotBlank(message = "Укажите пароль")
+    @Size(
+            min = 8,
+            max = 128,
+            message = "Пароль должен содержать от 8 до 128 символов"
+    )
     private String password;
 
-    @NotBlank
-    @Size(min = 1, max = 100)
+    @NotBlank(message = "Укажите имя")
+    @Size(
+            min = 1,
+            max = 100,
+            message = "Имя не должно превышать 100 символов"
+    )
     private String name;
 
     private String timeZone = "Europe/Moscow";
 
-    @NotNull
-    @AssertTrue
+    @NotNull(message = "Необходимо подтвердить согласие с условиями")
+    @AssertTrue(message = "Необходимо принять условия")
     private Boolean acceptedTerms;
 
     public String getEmail() {

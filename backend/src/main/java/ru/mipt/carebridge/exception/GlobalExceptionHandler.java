@@ -1,6 +1,7 @@
 package ru.mipt.carebridge.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,7 @@ public class GlobalExceptionHandler {
                 "Email занят",
                 exception.getMessage(),
                 request,
-                null
+                List.of()
         );
     }
 
@@ -74,6 +75,24 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(InvalidTimeZoneException.class)
+    public ResponseEntity<ProblemResponse> handleInvalidTimeZone(
+            InvalidTimeZoneException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/validation-failed",
+                "Проверьте поля",
+                exception.getMessage(),
+                request,
+                List.of(new FieldErrorResponse(
+                        "timeZone",
+                        "Укажите существующий часовой пояс IANA"
+                ))
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,
@@ -95,23 +114,5 @@ public class GlobalExceptionHandler {
                 .status(status)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ProblemResponse> handleIllegalArgument(
-            IllegalArgumentException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.BAD_REQUEST,
-                "https://carebridge.ru/problems/validation-failed",
-                "Проверьте поля",
-                exception.getMessage(),
-                request,
-                List.of(new FieldErrorResponse(
-                        "timeZone",
-                        "Укажите существующий часовой пояс IANA"
-                ))
-        );
     }
 }

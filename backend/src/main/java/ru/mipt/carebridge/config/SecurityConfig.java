@@ -6,9 +6,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Каркас настроек доступа. Сессия лежит в httpOnly-cookie (SPA и API на одном домене через nginx),
@@ -17,22 +17,37 @@ import org.springframework.security.web.SecurityFilterChain;
  * <p>Сейчас открыты только служебные адреса и спецификация API; правила по разделам добавляются
  * вместе с самими эндпоинтами.
  */
+
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll().anyRequest().authenticated())
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                )
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .build();
     }
 
-    /** Argon2id с параметрами по умолчанию Spring Security (SEC-02). Требует BouncyCastle. */
+    /**
+     * Argon2id для хеширования паролей (SEC-02).
+     * Для работы может потребоваться BouncyCastle.
+     */
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
