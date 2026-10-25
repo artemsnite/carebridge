@@ -1,7 +1,8 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
+import { LoadingIcon } from '@/components/icons/bulk/loading'
+import type { BulkIcon } from '@/lib/create-bulk-icon'
 import { cn } from '@/lib/utils'
-import { Icon } from './icon'
 
 /** Классы кнопки — можно повесить и на <Link>, чтобы ссылка выглядела как кнопка. */
 export const buttonVariants = cva('cb-btn', {
@@ -36,9 +37,9 @@ export const buttonVariants = cva('cb-btn', {
 })
 
 export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
-  /** Имя иконки Material Symbols слева от текста */
-  icon?: string
-  iconRight?: string
+  /** Иконка Hugeicons слева от текста: icon={PlusSignIcon} */
+  icon?: BulkIcon
+  iconRight?: BulkIcon
   loading?: boolean
 }
 
@@ -47,8 +48,8 @@ export function Button({
   variant,
   size,
   block,
-  icon,
-  iconRight,
+  icon: LeadingIcon,
+  iconRight: TrailingIcon,
   loading = false,
   disabled = false,
   type = 'button',
@@ -67,12 +68,12 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Icon name="sync" size={iconSize} className="cb-btn__spin" />
+        <LoadingIcon size={iconSize} className="cb-icon cb-btn__spin" />
       ) : (
-        icon && <Icon name={icon} size={iconSize} />
+        LeadingIcon && <LeadingIcon size={iconSize} className="cb-icon" />
       )}
       {children && <span>{children}</span>}
-      {iconRight && !loading && <Icon name={iconRight} size={iconSize} />}
+      {TrailingIcon && !loading && <TrailingIcon size={iconSize} className="cb-icon" />}
     </button>
   )
 }

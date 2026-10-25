@@ -23,6 +23,7 @@ pnpm format       # то же с исправлением
 pnpm test         # Vitest
 pnpm test:e2e     # Playwright (сначала pnpm exec playwright install)
 pnpm api          # генерация клиента и моков из OpenAPI
+pnpm icons <Bulk> # генерация иконок из экспорта Hugeicons, см. «Иконки»
 ```
 
 `VITE_API_PROXY` меняет адрес бэкенда для `pnpm dev`.
@@ -34,6 +35,61 @@ pnpm api          # генерация клиента и моков из OpenAPI
 ней фиксируется в первом спринте (см. `orval.config.ts` и `docs/sprints/sprint-1.md`).
 Транспорт настроен в одном месте — `src/api/http-client.ts` (cookie-сессия, `withCredentials`).
 
+## Иконки
+
+Набор — [Hugeicons](https://hugeicons.com) Pro, стиль Bulk: двухтоновые, сетка 24×24. Каждая иконка —
+отдельный компонент в `src/components/icons/bulk/<имя>.ts`, сгенерированный из SVG; руками эти
+файлы не правим.
+
+### Как подключить
+
+Иконку импортируют из её собственного файла. Общего `index.ts` нет намеренно: в dev Vite грузил бы
+все ~3 700 модулей, а так в сборку попадают только используемые иконки.
+
+```tsx
+import { Home01Icon } from '@/components/icons/bulk/home-01'
+
+<Home01Icon />                                  // 24px, цвет — currentColor
+<Home01Icon size={20} className="text-pencil" /> // цвет и размер как у текста рядом
+<Home01Icon solid />                            // второй слой без прозрачности
+<Home01Icon secondaryOpacity={0.6} />           // своя прозрачность второго слоя
+<Home01Icon aria-label="Главная" />             // без подписи иконка скрыта от скринридеров
+```
+
+- **Имя файла** — имя иконки в Hugeicons в kebab-case: `calendar-03`, `arrow-down-01-sharp`.
+  **Компонент** — то же в PascalCase с `Icon` на конце: `Calendar03Icon`, `ArrowDown01SharpIcon`.
+- Если одно имя есть в разных категориях Hugeicons, к нему добавлена категория:
+  `angle-mathematics`, `angle-smiley-emojis`.
+- Найти иконку: `ls src/components/icons/bulk | grep calendar`.
+- Прозрачность второго слоя можно задать целой ветке интерфейса: `[--icon-secondary-opacity:0.6]`.
+
+В компоненты дизайн-системы иконку передают как компонент, а не строкой:
+
+```tsx
+import { CloudIcon } from '@/components/icons/bulk/cloud'
+import { PencilIcon } from '@/components/icons/bulk/pencil'
+import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
+
+<Button icon={PlusSignIcon}>Пригласить</Button>
+<IconButton icon={PencilIcon} label="Настройки круга" />
+<Stamp icon={CloudIcon}>Сохранено</Stamp>
+```
+
+Тип такой иконки — `BulkIcon` из `@/lib/create-bulk-icon`.
+
+### Как обновить набор
+
+Распакуйте экспорт Hugeicons «Bulk» (папка с категориями и SVG внутри) и запустите:
+
+```bash
+pnpm icons ~/Downloads/Bulk
+```
+
+Скрипт `scripts/generate-bulk-icons.mjs` целиком пересоздаёт `src/components/icons/bulk/`: цвета
+заменяет на `currentColor` (второй слой сохраняет прозрачность), белые подложки убирает,
+`clipPath` во весь viewBox разворачивает. Компоненты строит `createBulkIcon` из
+`src/lib/create-bulk-icon.tsx`. Biome эту папку не проверяет — код в ней сгенерирован.
+
 ## Структура
 
 ```
@@ -43,7 +99,11 @@ src/
   routeTree.gen.ts      генерируется плагином, править не нужно
   api/http-client.ts    axios-инстанс и мутатор для orval
   components/ui/        компоненты shadcn/ui (pnpm dlx shadcn@latest add ...)
+  components/icons/bulk/ иконки Hugeicons, генерируются pnpm icons
   lib/utils.ts          cn() для классов
+  lib/create-bulk-icon.tsx фабрика компонентов-иконок
   styles/globals.css    Tailwind и токены темы
+scripts/
+  generate-bulk-icons.mjs генерация иконок из SVG
 e2e/                    тесты Playwright
 ```

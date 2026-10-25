@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ReactNode } from 'react'
+import type { BulkIcon } from '@/lib/create-bulk-icon'
 import { cn } from '@/lib/utils'
-import { Icon } from './icon'
 
 const stampVariants = cva('cb-stamp', {
   variants: {
@@ -32,17 +32,18 @@ const stampVariants = cva('cb-stamp', {
 export interface StampProps extends VariantProps<typeof stampVariants> {
   /** Подробность после слова: «08:12 · мама» */
   meta?: ReactNode
-  icon?: string
+  /** Иконка Hugeicons перед словом, например «нет связи» у сохранённой отметки */
+  icon?: BulkIcon
   className?: string
   /** Одно-два слова с заглавной: «Принято» */
   children: ReactNode
 }
 
 /** Двойная рамка резиновой печати — запись о подтверждённом факте. Только для того, что уже случилось. */
-export function Stamp({ tone, size, fresh, meta, icon, className, children }: StampProps) {
+export function Stamp({ tone, size, fresh, meta, icon: Icon, className, children }: StampProps) {
   return (
     <span className={cn(stampVariants({ tone, size, fresh }), className)}>
-      {icon && <Icon name={icon} size={size === 'lg' ? 24 : 16} />}
+      {Icon && <Icon size={size === 'lg' ? 24 : 16} className="cb-icon" />}
       <span>{children}</span>
       {meta && <span className="cb-stamp__meta">{meta}</span>}
     </span>

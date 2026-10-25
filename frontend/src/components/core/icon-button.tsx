@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react'
+import type { BulkIcon } from '@/lib/create-bulk-icon'
 import { cn } from '@/lib/utils'
-import { Icon } from './icon'
 
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
-  /** Имя иконки Material Symbols */
-  icon: string
+  /** Иконка Hugeicons: icon={PencilIcon} */
+  icon: BulkIcon
   /** Обязательное доступное имя: «Уведомления», «Назад» */
   label: string
   outline?: boolean
@@ -15,7 +15,7 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
 
 /** Квадратная кнопка 48×48 с одной иконкой — для шапки и редких действий. */
 export function IconButton({
-  icon,
+  icon: Icon,
   label,
   outline = false,
   count,
@@ -32,7 +32,7 @@ export function IconButton({
       title={label}
       {...props}
     >
-      <Icon name={icon} size={iconSize} />
+      <Icon size={iconSize} className="cb-icon" />
       {count ? (
         <span className="cb-iconbtn__count" aria-hidden="true">
           {count}
