@@ -43,7 +43,7 @@ export const getTransferCircleOwnershipResponseMock = (): CircleMember[] => (Arr
 
 
 export const getListCircleMembersMockHandler = (overrideResponse?: CircleMember[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CircleMember[]> | CircleMember[]), options?: RequestHandlerOptions) => {
-  return http.get('*/circles/:circleId/members', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles/:circleId/members', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,7 +55,7 @@ export const getListCircleMembersMockHandler = (overrideResponse?: CircleMember[
 }
 
 export const getUpdateCircleMemberRoleMockHandler = (overrideResponse?: CircleMember | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<CircleMember> | CircleMember), options?: RequestHandlerOptions) => {
-  return http.patch('*/circles/:circleId/members/:userId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+  return http.patch('/api/v1/circles/:circleId/members/:userId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -67,7 +67,7 @@ export const getUpdateCircleMemberRoleMockHandler = (overrideResponse?: CircleMe
 }
 
 export const getRemoveCircleMemberMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/circles/:circleId/members/:userId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  return http.delete('/api/v1/circles/:circleId/members/:userId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -77,7 +77,7 @@ export const getRemoveCircleMemberMockHandler = (overrideResponse?: void | ((inf
 }
 
 export const getTransferCircleOwnershipMockHandler = (overrideResponse?: CircleMember[] | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<CircleMember[]> | CircleMember[]), options?: RequestHandlerOptions) => {
-  return http.put('*/circles/:circleId/owner', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+  return http.put('/api/v1/circles/:circleId/owner', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

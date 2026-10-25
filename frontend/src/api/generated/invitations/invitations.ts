@@ -19,8 +19,10 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
+  queryOptions as queryOptionsBuilder,
   useMutation,
-  useQuery
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -34,7 +36,9 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -91,54 +95,147 @@ export const listInvitations = (
 
 
 
-export const getListInvitationsMutationKey = () => ['listInvitations'] as const;
-
-export const getListInvitationsMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listInvitations>>, TError,ListInvitationsMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof listInvitations>>, TError,ListInvitationsMutationVariables, TContext> => {
-
-const mutationKey = getListInvitationsMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getListInvitationsQueryKey = (circleId: string,
+    params?: ListInvitationsParams,) => {
+    return [
+    `/circles/${circleId}/invitations`, ...(params ? [params] : [])
+    ] as const;
+    }
 
 
+export const getListInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvitationsQueryKey(circleId,params);
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof listInvitations>>, ListInvitationsMutationVariables> = (props) => {
-          const {circleId,params} = props ?? {};
 
-          return  listInvitations(circleId,params,)
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvitations>>> = ({ signal }) => listInvitations(circleId,params, signal);
 
 
 
 
 
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
+export type ListInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listInvitations>>>
+export type ListInvitationsQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
 
-    export type ListInvitationsMutationResult = NonNullable<Awaited<ReturnType<typeof listInvitations>>>
 
-    export type ListInvitationsMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
-    export type ListInvitationsMutationVariables = {circleId: string;params?: ListInvitationsParams}
-
-    /**
+export function useListInvitations<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params: undefined |  ListInvitationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitations>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvitations<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitations>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvitations<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Приглашения круга
  */
-export const useListInvitations = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listInvitations>>, TError,ListInvitationsMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof listInvitations>>,
-        TError,
-        ListInvitationsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getListInvitationsMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useListInvitations<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInvitationsQueryOptions(circleId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListInvitationsSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvitationsQueryKey(circleId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvitations>>> = ({ signal }) => listInvitations(circleId,params, signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type ListInvitationsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listInvitations>>>
+export type ListInvitationsSuspenseQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useListInvitationsSuspense<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params: undefined |  ListInvitationsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvitationsSuspense<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvitationsSuspense<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Приглашения круга
+ */
+
+export function useListInvitationsSuspense<TData = Awaited<ReturnType<typeof listInvitations>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListInvitationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listInvitations>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInvitationsSuspenseQueryOptions(circleId,params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Создаёт приглашение с выбранной ролью; ссылка действует 7 дней (CIRCLE-02). Если передан `email`, письмо со ссылкой уходит на него; без `email` владелец копирует ссылку и передаёт её сам (например, в мессенджере).
  *
  * Ссылку фронтенд собирает из `token`: `https://<домен>/invite/<token>`.
@@ -166,87 +263,54 @@ export const createInvitation = (
 
 
 
-export const getCreateInvitationQueryKey = (circleId: string,
-    createInvitationRequest?: CreateInvitationRequest,) => {
-    return [
-    'POST', `/circles/${circleId}/invitations`, createInvitationRequest
-    ] as const;
-    }
+export const getCreateInvitationMutationKey = () => ['createInvitation'] as const;
 
+export const getCreateInvitationMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvitation>>, TError,CreateInvitationMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof createInvitation>>, TError,CreateInvitationMutationVariables, TContext> => {
 
-export const getCreateInvitationQueryOptions = <TData = Awaited<ReturnType<typeof createInvitation>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(circleId: string,
-    createInvitationRequest: CreateInvitationRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreateInvitationQueryKey(circleId,createInvitationRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createInvitation>>> = ({ signal }) => createInvitation(circleId,createInvitationRequest, signal);
+const mutationKey = getCreateInvitationMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInvitation>>, CreateInvitationMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CreateInvitationQueryResult = NonNullable<Awaited<ReturnType<typeof createInvitation>>>
-export type CreateInvitationQueryError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+          return  createInvitation(circleId,data,)
+        }
 
 
-export function useCreateInvitation<TData = Awaited<ReturnType<typeof createInvitation>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    createInvitationRequest: CreateInvitationRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof createInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCreateInvitation<TData = Awaited<ReturnType<typeof createInvitation>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    createInvitationRequest: CreateInvitationRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof createInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCreateInvitation<TData = Awaited<ReturnType<typeof createInvitation>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    createInvitationRequest: CreateInvitationRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof createInvitation>>>
+    export type CreateInvitationMutationBody = CreateInvitationRequest
+    export type CreateInvitationMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+    export type CreateInvitationMutationVariables = {circleId: string;data: CreateInvitationRequest}
+
+    /**
  * @summary Пригласить человека в круг
  */
-
-export function useCreateInvitation<TData = Awaited<ReturnType<typeof createInvitation>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    createInvitationRequest: CreateInvitationRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCreateInvitationQueryOptions(circleId,createInvitationRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useCreateInvitation = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvitation>>, TError,CreateInvitationMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createInvitation>>,
+        TError,
+        CreateInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateInvitationMutationOptions(options), queryClient);
+    }
+    /**
  * Ссылка перестаёт работать сразу (CIRCLE-02).
  *
  * Доступ: владелец круга.
@@ -268,87 +332,54 @@ export const revokeInvitation = (
 
 
 
-export const getRevokeInvitationQueryKey = (circleId: string,
-    invitationId: string,) => {
-    return [
-    'DELETE', `/circles/${circleId}/invitations/${invitationId}`
-    ] as const;
-    }
+export const getRevokeInvitationMutationKey = () => ['revokeInvitation'] as const;
 
+export const getRevokeInvitationMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError,RevokeInvitationMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError,RevokeInvitationMutationVariables, TContext> => {
 
-export const getRevokeInvitationQueryOptions = <TData = Awaited<ReturnType<typeof revokeInvitation>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(circleId: string,
-    invitationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRevokeInvitationQueryKey(circleId,invitationId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof revokeInvitation>>> = ({ signal }) => revokeInvitation(circleId,invitationId, signal);
+const mutationKey = getRevokeInvitationMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeInvitation>>, RevokeInvitationMutationVariables> = (props) => {
+          const {circleId,invitationId} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && invitationId !== null && invitationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RevokeInvitationQueryResult = NonNullable<Awaited<ReturnType<typeof revokeInvitation>>>
-export type RevokeInvitationQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+          return  revokeInvitation(circleId,invitationId,)
+        }
 
 
-export function useRevokeInvitation<TData = Awaited<ReturnType<typeof revokeInvitation>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    invitationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revokeInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof revokeInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevokeInvitation<TData = Awaited<ReturnType<typeof revokeInvitation>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    invitationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revokeInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof revokeInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevokeInvitation<TData = Awaited<ReturnType<typeof revokeInvitation>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    invitationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof revokeInvitation>>>
+
+    export type RevokeInvitationMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+    export type RevokeInvitationMutationVariables = {circleId: string;invitationId: string}
+
+    /**
  * @summary Отозвать приглашение
  */
-
-export function useRevokeInvitation<TData = Awaited<ReturnType<typeof revokeInvitation>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    invitationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRevokeInvitationQueryOptions(circleId,invitationId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useRevokeInvitation = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeInvitation>>, TError,RevokeInvitationMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeInvitation>>,
+        TError,
+        RevokeInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeInvitationMutationOptions(options), queryClient);
+    }
+    /**
  * Нужно, чтобы на странице по ссылке показать, в какой круг и в какой роли приглашают, ещё до входа. Отдаёт только это — ни идентификаторов, ни контактов участников.
  *
  * Доступ: без сессии, по знанию токена.
@@ -369,54 +400,136 @@ export const getInvitationPreview = (
 
 
 
-export const getGetInvitationPreviewMutationKey = () => ['getInvitationPreview'] as const;
-
-export const getGetInvitationPreviewMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError,GetInvitationPreviewMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError,GetInvitationPreviewMutationVariables, TContext> => {
-
-const mutationKey = getGetInvitationPreviewMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getGetInvitationPreviewQueryKey = (token: string,) => {
+    return [
+    `/invitations/${token}`
+    ] as const;
+    }
 
 
+export const getGetInvitationPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInvitationPreviewQueryKey(token);
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getInvitationPreview>>, GetInvitationPreviewMutationVariables> = (props) => {
-          const {token} = props ?? {};
 
-          return  getInvitationPreview(token,)
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvitationPreview>>> = ({ signal }) => getInvitationPreview(token, signal);
 
 
 
 
 
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
+export type GetInvitationPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getInvitationPreview>>>
+export type GetInvitationPreviewQueryError = Problem
 
-    export type GetInvitationPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof getInvitationPreview>>>
 
-    export type GetInvitationPreviewMutationError = Problem
-    export type GetInvitationPreviewMutationVariables = {token: string}
-
-    /**
+export function useGetInvitationPreview<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvitationPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getInvitationPreview>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvitationPreview<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvitationPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getInvitationPreview>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvitationPreview<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Что это за приглашение
  */
-export const useGetInvitationPreview = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError,GetInvitationPreviewMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof getInvitationPreview>>,
-        TError,
-        GetInvitationPreviewMutationVariables,
-        TContext
-      > => {
-      return useMutation(getGetInvitationPreviewMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useGetInvitationPreview<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInvitationPreviewQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetInvitationPreviewSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(token: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInvitationPreviewQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvitationPreview>>> = ({ signal }) => getInvitationPreview(token, signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetInvitationPreviewSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getInvitationPreview>>>
+export type GetInvitationPreviewSuspenseQueryError = Problem
+
+
+export function useGetInvitationPreviewSuspense<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvitationPreviewSuspense<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvitationPreviewSuspense<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Что это за приглашение
+ */
+
+export function useGetInvitationPreviewSuspense<TData = Awaited<ReturnType<typeof getInvitationPreview>>, TError = Problem>(
+ token: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getInvitationPreview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInvitationPreviewSuspenseQueryOptions(token,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Пользователь становится участником круга в роли из приглашения (CIRCLE-02). Если приглашение было на конкретный email, принять его может только пользователь с этим email.
  *
  * Доступ: вошедший пользователь. Если сессии нет, фронтенд сначала ведёт на регистрацию или вход, а потом повторяет этот запрос.
@@ -437,77 +550,50 @@ export const acceptInvitation = (
 
 
 
-export const getAcceptInvitationQueryKey = (token: string,) => {
-    return [
-    'POST', `/invitations/${token}/accept`
-    ] as const;
-    }
+export const getAcceptInvitationMutationKey = () => ['acceptInvitation'] as const;
 
+export const getAcceptInvitationMutationOptions = <TError = UnauthorizedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError,AcceptInvitationMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError,AcceptInvitationMutationVariables, TContext> => {
 
-export const getAcceptInvitationQueryOptions = <TData = Awaited<ReturnType<typeof acceptInvitation>>, TError = UnauthorizedResponse | Problem>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getAcceptInvitationQueryKey(token);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof acceptInvitation>>> = ({ signal }) => acceptInvitation(token, signal);
+const mutationKey = getAcceptInvitationMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptInvitation>>, AcceptInvitationMutationVariables> = (props) => {
+          const {token} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type AcceptInvitationQueryResult = NonNullable<Awaited<ReturnType<typeof acceptInvitation>>>
-export type AcceptInvitationQueryError = UnauthorizedResponse | Problem
+          return  acceptInvitation(token,)
+        }
 
 
-export function useAcceptInvitation<TData = Awaited<ReturnType<typeof acceptInvitation>>, TError = UnauthorizedResponse | Problem>(
- token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof acceptInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof acceptInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAcceptInvitation<TData = Awaited<ReturnType<typeof acceptInvitation>>, TError = UnauthorizedResponse | Problem>(
- token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof acceptInvitation>>,
-          TError,
-          Awaited<ReturnType<typeof acceptInvitation>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAcceptInvitation<TData = Awaited<ReturnType<typeof acceptInvitation>>, TError = UnauthorizedResponse | Problem>(
- token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof acceptInvitation>>>
+
+    export type AcceptInvitationMutationError = UnauthorizedResponse | Problem
+    export type AcceptInvitationMutationVariables = {token: string}
+
+    /**
  * @summary Принять приглашение и войти в круг
  */
-
-export function useAcceptInvitation<TData = Awaited<ReturnType<typeof acceptInvitation>>, TError = UnauthorizedResponse | Problem>(
- token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getAcceptInvitationQueryOptions(token,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useAcceptInvitation = <TError = UnauthorizedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptInvitation>>, TError,AcceptInvitationMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptInvitation>>,
+        TError,
+        AcceptInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptInvitationMutationOptions(options), queryClient);
+    }

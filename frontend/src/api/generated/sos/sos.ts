@@ -19,8 +19,10 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
+  queryOptions as queryOptionsBuilder,
   useMutation,
-  useQuery
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -34,7 +36,9 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -89,54 +93,147 @@ export const listSosAlerts = (
 
 
 
-export const getListSosAlertsMutationKey = () => ['listSosAlerts'] as const;
-
-export const getListSosAlertsMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError,ListSosAlertsMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError,ListSosAlertsMutationVariables, TContext> => {
-
-const mutationKey = getListSosAlertsMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getListSosAlertsQueryKey = (circleId: string,
+    params?: ListSosAlertsParams,) => {
+    return [
+    `/circles/${circleId}/sos`, ...(params ? [params] : [])
+    ] as const;
+    }
 
 
+export const getListSosAlertsQueryOptions = <TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSosAlertsQueryKey(circleId,params);
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof listSosAlerts>>, ListSosAlertsMutationVariables> = (props) => {
-          const {circleId,params} = props ?? {};
 
-          return  listSosAlerts(circleId,params,)
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSosAlerts>>> = ({ signal }) => listSosAlerts(circleId,params, signal);
 
 
 
 
 
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
+export type ListSosAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof listSosAlerts>>>
+export type ListSosAlertsQueryError = UnauthorizedResponse | NotFoundResponse
 
-    export type ListSosAlertsMutationResult = NonNullable<Awaited<ReturnType<typeof listSosAlerts>>>
 
-    export type ListSosAlertsMutationError = UnauthorizedResponse | NotFoundResponse
-    export type ListSosAlertsMutationVariables = {circleId: string;params?: ListSosAlertsParams}
-
-    /**
+export function useListSosAlerts<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params: undefined |  ListSosAlertsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSosAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listSosAlerts>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSosAlerts<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSosAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listSosAlerts>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSosAlerts<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Тревоги круга, сначала новые
  */
-export const useListSosAlerts = <TError = UnauthorizedResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError,ListSosAlertsMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof listSosAlerts>>,
-        TError,
-        ListSosAlertsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getListSosAlertsMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useListSosAlerts<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSosAlertsQueryOptions(circleId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListSosAlertsSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSosAlertsQueryKey(circleId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSosAlerts>>> = ({ signal }) => listSosAlerts(circleId,params, signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type ListSosAlertsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listSosAlerts>>>
+export type ListSosAlertsSuspenseQueryError = UnauthorizedResponse | NotFoundResponse
+
+
+export function useListSosAlertsSuspense<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params: undefined |  ListSosAlertsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSosAlertsSuspense<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSosAlertsSuspense<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тревоги круга, сначала новые
+ */
+
+export function useListSosAlertsSuspense<TData = Awaited<ReturnType<typeof listSosAlerts>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string,
+    params?: ListSosAlertsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSosAlerts>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSosAlertsSuspenseQueryOptions(circleId,params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Создаёт тревогу и запускает оповещение круга (SOS-02). В первом спринте — заглушка: запись сохраняется, рассылка появится позже.
  *
  * Операция идемпотентна: повторный запрос с тем же `Idempotency-Key` возвращает ту же тревогу, чтобы двойное нажатие кнопки не создало две.
@@ -162,83 +259,50 @@ export const createSosAlert = (
 
 
 
-export const getCreateSosAlertQueryKey = (circleId: string,
-    createSosAlertRequest?: CreateSosAlertRequest,) => {
-    return [
-    'POST', `/circles/${circleId}/sos`, createSosAlertRequest
-    ] as const;
-    }
+export const getCreateSosAlertMutationKey = () => ['createSosAlert'] as const;
 
+export const getCreateSosAlertMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSosAlert>>, TError,CreateSosAlertMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof createSosAlert>>, TError,CreateSosAlertMutationVariables, TContext> => {
 
-export const getCreateSosAlertQueryOptions = <TData = Awaited<ReturnType<typeof createSosAlert>>, TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse>(circleId: string,
-    createSosAlertRequest?: CreateSosAlertRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCreateSosAlertQueryKey(circleId,createSosAlertRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof createSosAlert>>> = ({ signal }) => createSosAlert(circleId,createSosAlertRequest, signal);
+const mutationKey = getCreateSosAlertMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSosAlert>>, CreateSosAlertMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CreateSosAlertQueryResult = NonNullable<Awaited<ReturnType<typeof createSosAlert>>>
-export type CreateSosAlertQueryError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse
+          return  createSosAlert(circleId,data,)
+        }
 
 
-export function useCreateSosAlert<TData = Awaited<ReturnType<typeof createSosAlert>>, TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse>(
- circleId: string,
-    createSosAlertRequest: undefined |  CreateSosAlertRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createSosAlert>>,
-          TError,
-          Awaited<ReturnType<typeof createSosAlert>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCreateSosAlert<TData = Awaited<ReturnType<typeof createSosAlert>>, TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse>(
- circleId: string,
-    createSosAlertRequest?: CreateSosAlertRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof createSosAlert>>,
-          TError,
-          Awaited<ReturnType<typeof createSosAlert>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCreateSosAlert<TData = Awaited<ReturnType<typeof createSosAlert>>, TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse>(
- circleId: string,
-    createSosAlertRequest?: CreateSosAlertRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createSosAlert>>>
+    export type CreateSosAlertMutationBody = CreateSosAlertRequest | undefined
+    export type CreateSosAlertMutationError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse
+    export type CreateSosAlertMutationVariables = {circleId: string;data?: CreateSosAlertRequest}
+
+    /**
  * @summary Поднять тревогу
  */
-
-export function useCreateSosAlert<TData = Awaited<ReturnType<typeof createSosAlert>>, TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse>(
- circleId: string,
-    createSosAlertRequest?: CreateSosAlertRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof createSosAlert>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCreateSosAlertQueryOptions(circleId,createSosAlertRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useCreateSosAlert = <TError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSosAlert>>, TError,CreateSosAlertMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSosAlert>>,
+        TError,
+        CreateSosAlertMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSosAlertMutationOptions(options), queryClient);
+    }

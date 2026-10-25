@@ -23,10 +23,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+/**
+ * В dev, пока нет бэкенда, API отвечают моки orval через MSW. Выключаются VITE_API_MOCKS=off.
+ * Ждём запуска воркера до первого рендера, иначе первые запросы уйдут мимо моков в прокси.
+ */
+async function enableMocks() {
+  if (!import.meta.env.DEV || import.meta.env.VITE_API_MOCKS === 'off') {
+    return
+  }
+  const { worker } = await import('./mocks/browser')
+  await worker.start({ onUnhandledFrame: 'bypass' })
+}
+
 const rootElement = document.getElementById('root')
 if (!rootElement) {
   throw new Error('Не найден элемент #root')
 }
+
+await enableMocks()
 
 createRoot(rootElement).render(
   <StrictMode>

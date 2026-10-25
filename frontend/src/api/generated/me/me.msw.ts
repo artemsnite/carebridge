@@ -43,7 +43,7 @@ export const getUploadMyPhotoResponseMock = (overrideResponse: Partial<Extract<U
 
 
 export const getGetMeMockHandler = (overrideResponse?: UserProfile | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UserProfile> | UserProfile), options?: RequestHandlerOptions) => {
-  return http.get('*/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,7 +55,7 @@ export const getGetMeMockHandler = (overrideResponse?: UserProfile | ((info: Par
 }
 
 export const getUpdateMeMockHandler = (overrideResponse?: UserProfile | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<UserProfile> | UserProfile), options?: RequestHandlerOptions) => {
-  return http.patch('*/me', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+  return http.patch('/api/v1/me', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -67,7 +67,7 @@ export const getUpdateMeMockHandler = (overrideResponse?: UserProfile | ((info: 
 }
 
 export const getUploadMyPhotoMockHandler = (overrideResponse?: UserProfile | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<UserProfile> | UserProfile), options?: RequestHandlerOptions) => {
-  return http.put('*/me/photo', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+  return http.put('/api/v1/me/photo', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -79,7 +79,7 @@ export const getUploadMyPhotoMockHandler = (overrideResponse?: UserProfile | ((i
 }
 
 export const getDeleteMyPhotoMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/me/photo', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  return http.delete('/api/v1/me/photo', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

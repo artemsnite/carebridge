@@ -1,0 +1,183 @@
+/* Цвета «Тетради»: бумага, линовка, шариковая ручка, фиолетовая печать, жёлтый маркер.
+   Правило: громкий цвет один — сигнальный красный, и он значит только SOS. Всё в oklch. */
+
+/* ── Палитра ── */
+:root {
+  /* Бумага */
+  --paper-0: oklch(0.99 0.006 90);
+  --paper-50: oklch(0.978 0.01 89);
+  --paper-100: oklch(0.962 0.014 88);
+  --paper-200: oklch(0.932 0.018 86);
+  --paper-300: oklch(0.885 0.02 84);
+
+  /* Чернила — сине-чёрная шариковая ручка */
+  --ink-900: oklch(0.22 0.035 265);
+  --ink-800: oklch(0.3 0.035 264);
+  --ink-700: oklch(0.38 0.03 262);
+  --ink-600: oklch(0.45 0.025 260);
+  --ink-500: oklch(0.5 0.02 258);
+  --ink-400: oklch(0.62 0.018 255);
+
+  /* Линовка и розовое поле школьной тетради */
+  --rule-100: oklch(0.89 0.022 240);
+  --rule-200: oklch(0.84 0.03 240);
+  --rule-400: oklch(0.7 0.035 245);
+  --margin-rose: oklch(0.76 0.085 12);
+
+  /* Синяя ручка — единственный цвет действия */
+  --blue-50: oklch(0.955 0.025 265);
+  --blue-100: oklch(0.91 0.045 265);
+  --blue-300: oklch(0.74 0.11 265);
+  --blue-500: oklch(0.52 0.16 265);
+  --blue-600: oklch(0.44 0.165 266);
+  --blue-700: oklch(0.37 0.145 267);
+  --blue-800: oklch(0.3 0.11 268);
+
+  /* Печать — «Принято», сделано */
+  --stamp-100: oklch(0.93 0.035 295);
+  --stamp-300: oklch(0.78 0.09 293);
+  --stamp-600: oklch(0.45 0.13 292);
+  --stamp-700: oklch(0.39 0.12 292);
+
+  /* Маркер — «ждёт внимания», никогда не опасность */
+  --marker-200: oklch(0.945 0.11 103);
+  --marker-300: oklch(0.92 0.14 102);
+  --marker-600: oklch(0.52 0.1 90);
+  --marker-700: oklch(0.45 0.09 85);
+
+  /* Глина — пропущено, ошибка, удаление */
+  --clay-100: oklch(0.93 0.035 40);
+  --clay-300: oklch(0.78 0.09 40);
+  --clay-600: oklch(0.49 0.13 36);
+  --clay-700: oklch(0.42 0.12 34);
+
+  /* Сигнал — только SOS */
+  --signal-100: oklch(0.93 0.05 27);
+  --signal-300: oklch(0.78 0.14 27);
+  --signal-500: oklch(0.6 0.22 29);
+  --signal-600: oklch(0.545 0.215 28);
+  --signal-700: oklch(0.47 0.19 27);
+  --signal-800: oklch(0.39 0.15 26);
+  --signal-900: oklch(0.3 0.11 25);
+}
+
+/* ── Семантика: дневная тетрадь ── */
+:root {
+  --surface-page: var(--paper-100);
+  --surface-sheet: var(--paper-0);
+  --surface-band: var(--paper-200);
+  --surface-inverse: var(--ink-900);
+  --surface-overlay: oklch(0.22 0.035 265 / 0.45);
+
+  --text-1: var(--ink-900);
+  --text-2: var(--ink-700);
+  --text-3: var(--ink-500);
+  --text-inverse: var(--paper-50);
+  --text-link: var(--blue-600);
+
+  --rule: var(--rule-200);
+  --rule-faint: var(--rule-100);
+  --rule-strong: var(--rule-400);
+  --rule-margin: var(--margin-rose);
+  --grid-line: oklch(0.84 0.03 240 / 0.55);
+
+  --control-border: var(--ink-500);
+  --control-border-strong: var(--ink-900);
+
+  --action: var(--blue-600);
+  --action-hover: var(--blue-700);
+  --action-press: var(--blue-800);
+  --action-tint: var(--blue-50);
+  --on-action: var(--paper-0);
+  --focus-ring: var(--blue-500);
+
+  --done: var(--stamp-600);
+  --done-tint: var(--stamp-100);
+  --attention-mark: var(--marker-300);
+  --attention-text: var(--marker-700);
+  --missed: var(--clay-600);
+  --missed-tint: var(--clay-100);
+
+  --offline-bg: var(--ink-900);
+  --offline-fg: var(--paper-50);
+
+  --sos-bg: var(--signal-600);
+  --sos-deep: var(--signal-800);
+  --sos-fg: oklch(1 0 0);
+  --sos-rule: oklch(1 0 0 / 0.32);
+  --sos-press: var(--signal-700);
+}
+
+/* ── Ночная тетрадь: глубокая синяя страница, кремовые буквы. Красный SOS не меняется. ── */
+.dark {
+  --surface-page: oklch(0.205 0.022 262);
+  --surface-sheet: oklch(0.235 0.024 262);
+  --surface-band: oklch(0.27 0.026 262);
+  --surface-inverse: var(--paper-100);
+  --surface-overlay: oklch(0.1 0.02 262 / 0.62);
+
+  --text-1: oklch(0.945 0.014 88);
+  --text-2: oklch(0.82 0.018 88);
+  --text-3: oklch(0.7 0.02 255);
+  --text-inverse: var(--ink-900);
+  --text-link: var(--blue-300);
+
+  --rule: oklch(0.34 0.026 255);
+  --rule-faint: oklch(0.29 0.024 258);
+  --rule-strong: oklch(0.48 0.03 252);
+  --rule-margin: oklch(0.52 0.08 12);
+  --grid-line: oklch(0.36 0.026 255 / 0.6);
+
+  --control-border: oklch(0.62 0.02 255);
+  --control-border-strong: oklch(0.945 0.014 88);
+
+  --action: oklch(0.8 0.095 265);
+  --action-hover: oklch(0.86 0.07 265);
+  --action-press: oklch(0.74 0.11 265);
+  --action-tint: oklch(0.3 0.05 265);
+  --on-action: oklch(0.2 0.04 266);
+  --focus-ring: var(--blue-300);
+
+  --done: oklch(0.8 0.09 293);
+  --done-tint: oklch(0.31 0.05 292);
+  --attention-mark: oklch(0.5 0.1 95);
+  --attention-text: oklch(0.86 0.12 98);
+  --missed: oklch(0.78 0.09 40);
+  --missed-tint: oklch(0.31 0.05 36);
+
+  --offline-bg: var(--paper-100);
+  --offline-fg: var(--ink-900);
+
+  --sos-deep: var(--signal-900);
+}
+
+/* ── Контракт shadcn/ui ──
+   Объявлен и на :root, и на .dark: var() вычисляется там, где объявлено, поэтому без
+   повторного объявления вложенный .dark-блок унаследовал бы дневные значения. */
+:root,
+.dark {
+  --background: var(--surface-page);
+  --foreground: var(--text-1);
+  --card: var(--surface-sheet);
+  --card-foreground: var(--text-1);
+  --popover: var(--surface-sheet);
+  --popover-foreground: var(--text-1);
+  --primary: var(--action);
+  --primary-foreground: var(--on-action);
+  --secondary: var(--surface-band);
+  --secondary-foreground: var(--text-1);
+  --muted: var(--surface-band);
+  --muted-foreground: var(--text-2);
+  --accent: var(--action-tint);
+  --accent-foreground: var(--blue-700);
+  --destructive: var(--missed);
+  --destructive-foreground: oklch(1 0 0);
+  --border: var(--rule);
+  --input: var(--control-border);
+  --ring: var(--focus-ring);
+}
+
+.dark {
+  --accent-foreground: var(--blue-100);
+  --destructive: var(--clay-600);
+}

@@ -47,7 +47,7 @@ export const getAcceptInvitationResponseMock = (overrideResponse: Partial<Extrac
 
 
 export const getListInvitationsMockHandler = (overrideResponse?: Invitation[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Invitation[]> | Invitation[]), options?: RequestHandlerOptions) => {
-  return http.get('*/circles/:circleId/invitations', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles/:circleId/invitations', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -59,7 +59,7 @@ export const getListInvitationsMockHandler = (overrideResponse?: Invitation[] | 
 }
 
 export const getCreateInvitationMockHandler = (overrideResponse?: Invitation | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<Invitation> | Invitation), options?: RequestHandlerOptions) => {
-  return http.post('*/circles/:circleId/invitations', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/circles/:circleId/invitations', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -71,7 +71,7 @@ export const getCreateInvitationMockHandler = (overrideResponse?: Invitation | (
 }
 
 export const getRevokeInvitationMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/circles/:circleId/invitations/:invitationId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  return http.delete('/api/v1/circles/:circleId/invitations/:invitationId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -81,7 +81,7 @@ export const getRevokeInvitationMockHandler = (overrideResponse?: void | ((info:
 }
 
 export const getGetInvitationPreviewMockHandler = (overrideResponse?: InvitationPreview | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<InvitationPreview> | InvitationPreview), options?: RequestHandlerOptions) => {
-  return http.get('*/invitations/:token', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/invitations/:token', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -93,7 +93,7 @@ export const getGetInvitationPreviewMockHandler = (overrideResponse?: Invitation
 }
 
 export const getAcceptInvitationMockHandler = (overrideResponse?: Circle | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<Circle> | Circle), options?: RequestHandlerOptions) => {
-  return http.post('*/invitations/:token/accept', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/invitations/:token/accept', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

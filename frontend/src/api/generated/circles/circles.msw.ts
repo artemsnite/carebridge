@@ -45,7 +45,7 @@ export const getUpdateCircleResponseMock = (overrideResponse: Partial<Extract<Ci
 
 
 export const getListCirclesMockHandler = (overrideResponse?: Circle[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Circle[]> | Circle[]), options?: RequestHandlerOptions) => {
-  return http.get('*/circles', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -57,7 +57,7 @@ export const getListCirclesMockHandler = (overrideResponse?: Circle[] | ((info: 
 }
 
 export const getCreateCircleMockHandler = (overrideResponse?: Circle | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<Circle> | Circle), options?: RequestHandlerOptions) => {
-  return http.post('*/circles', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+  return http.post('/api/v1/circles', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -69,7 +69,7 @@ export const getCreateCircleMockHandler = (overrideResponse?: Circle | ((info: P
 }
 
 export const getGetCircleMockHandler = (overrideResponse?: Circle | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Circle> | Circle), options?: RequestHandlerOptions) => {
-  return http.get('*/circles/:circleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('/api/v1/circles/:circleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -81,7 +81,7 @@ export const getGetCircleMockHandler = (overrideResponse?: Circle | ((info: Para
 }
 
 export const getUpdateCircleMockHandler = (overrideResponse?: Circle | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<Circle> | Circle), options?: RequestHandlerOptions) => {
-  return http.patch('*/circles/:circleId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+  return http.patch('/api/v1/circles/:circleId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

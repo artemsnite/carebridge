@@ -17,16 +17,22 @@ export default defineConfig({
       httpClient: 'axios',
       clean: true,
       mock: {
-        generators: [{ type: 'msw', useExamples: true }],
+        // baseUrl как у axios (src/api/http-client.ts): без него хендлеры вида */circles/:id
+        // перехватывают в браузере и исходники Vite — /src/api/generated/circles/circles.ts
+        generators: [{ type: 'msw', useExamples: true, baseUrl: '/api/v1' }],
+        // index.msw.ts со всеми get<Тег>Mock() — его собирает src/mocks/handlers.ts
+        indexMockFiles: true,
       },
       override: {
         mutator: {
           path: './src/api/http-client.ts',
           name: 'httpClient',
         },
+        // GET → useQuery (+ Suspense-вариант для useMe), остальные методы → useMutation.
+        // Глобальные useQuery/useMutation: true здесь не ставим: они меняют местами
+        // хуки (POST /auth/login превращался в query, GET /me — в мутацию).
         query: {
-          useQuery: true,
-          useMutation: true,
+          useSuspenseQuery: true,
         },
       },
     },

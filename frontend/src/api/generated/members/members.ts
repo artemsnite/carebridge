@@ -19,8 +19,10 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
+  queryOptions as queryOptionsBuilder,
   useMutation,
-  useQuery
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -34,7 +36,9 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -87,54 +91,136 @@ export const listCircleMembers = (
 
 
 
-export const getListCircleMembersMutationKey = () => ['listCircleMembers'] as const;
-
-export const getListCircleMembersMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError,ListCircleMembersMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError,ListCircleMembersMutationVariables, TContext> => {
-
-const mutationKey = getListCircleMembersMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+export const getListCircleMembersQueryKey = (circleId: string,) => {
+    return [
+    `/circles/${circleId}/members`
+    ] as const;
+    }
 
 
+export const getListCircleMembersQueryOptions = <TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCircleMembersQueryKey(circleId);
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof listCircleMembers>>, ListCircleMembersMutationVariables> = (props) => {
-          const {circleId} = props ?? {};
 
-          return  listCircleMembers(circleId,)
-        }
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCircleMembers>>> = ({ signal }) => listCircleMembers(circleId, signal);
 
 
 
 
 
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
 
-  return  { mutationFn, ...mutationOptions }}
+export type ListCircleMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listCircleMembers>>>
+export type ListCircleMembersQueryError = UnauthorizedResponse | NotFoundResponse
 
-    export type ListCircleMembersMutationResult = NonNullable<Awaited<ReturnType<typeof listCircleMembers>>>
 
-    export type ListCircleMembersMutationError = UnauthorizedResponse | NotFoundResponse
-    export type ListCircleMembersMutationVariables = {circleId: string}
-
-    /**
+export function useListCircleMembers<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCircleMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listCircleMembers>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCircleMembers<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCircleMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listCircleMembers>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCircleMembers<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
  * @summary Участники круга и их роли
  */
-export const useListCircleMembers = <TError = UnauthorizedResponse | NotFoundResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError,ListCircleMembersMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof listCircleMembers>>,
-        TError,
-        ListCircleMembersMutationVariables,
-        TContext
-      > => {
-      return useMutation(getListCircleMembersMutationOptions(options), queryClient);
-    }
-    /**
+
+export function useListCircleMembers<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCircleMembersQueryOptions(circleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListCircleMembersSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCircleMembersQueryKey(circleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCircleMembers>>> = ({ signal }) => listCircleMembers(circleId, signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type ListCircleMembersSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listCircleMembers>>>
+export type ListCircleMembersSuspenseQueryError = UnauthorizedResponse | NotFoundResponse
+
+
+export function useListCircleMembersSuspense<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCircleMembersSuspense<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCircleMembersSuspense<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Участники круга и их роли
+ */
+
+export function useListCircleMembersSuspense<TData = Awaited<ReturnType<typeof listCircleMembers>>, TError = UnauthorizedResponse | NotFoundResponse>(
+ circleId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCircleMembers>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCircleMembersSuspenseQueryOptions(circleId,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Роль владельца так не выдаётся: передача прав — отдельная операция `transferCircleOwnership` (CIRCLE-03).
  *
  * Доступ: владелец круга.
@@ -159,93 +245,54 @@ export const updateCircleMemberRole = (
 
 
 
-export const getUpdateCircleMemberRoleQueryKey = (circleId: string,
-    userId: string,
-    updateMemberRoleRequest?: UpdateMemberRoleRequest,) => {
-    return [
-    'PATCH', `/circles/${circleId}/members/${userId}`, updateMemberRoleRequest
-    ] as const;
-    }
+export const getUpdateCircleMemberRoleMutationKey = () => ['updateCircleMemberRole'] as const;
 
+export const getUpdateCircleMemberRoleMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError,UpdateCircleMemberRoleMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError,UpdateCircleMemberRoleMutationVariables, TContext> => {
 
-export const getUpdateCircleMemberRoleQueryOptions = <TData = Awaited<ReturnType<typeof updateCircleMemberRole>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(circleId: string,
-    userId: string,
-    updateMemberRoleRequest: UpdateMemberRoleRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getUpdateCircleMemberRoleQueryKey(circleId,userId,updateMemberRoleRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof updateCircleMemberRole>>> = ({ signal }) => updateCircleMemberRole(circleId,userId,updateMemberRoleRequest, signal);
+const mutationKey = getUpdateCircleMemberRoleMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCircleMemberRole>>, UpdateCircleMemberRoleMutationVariables> = (props) => {
+          const {circleId,userId,data} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type UpdateCircleMemberRoleQueryResult = NonNullable<Awaited<ReturnType<typeof updateCircleMemberRole>>>
-export type UpdateCircleMemberRoleQueryError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+          return  updateCircleMemberRole(circleId,userId,data,)
+        }
 
 
-export function useUpdateCircleMemberRole<TData = Awaited<ReturnType<typeof updateCircleMemberRole>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string,
-    updateMemberRoleRequest: UpdateMemberRoleRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updateCircleMemberRole>>,
-          TError,
-          Awaited<ReturnType<typeof updateCircleMemberRole>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUpdateCircleMemberRole<TData = Awaited<ReturnType<typeof updateCircleMemberRole>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string,
-    updateMemberRoleRequest: UpdateMemberRoleRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof updateCircleMemberRole>>,
-          TError,
-          Awaited<ReturnType<typeof updateCircleMemberRole>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUpdateCircleMemberRole<TData = Awaited<ReturnType<typeof updateCircleMemberRole>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string,
-    updateMemberRoleRequest: UpdateMemberRoleRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCircleMemberRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateCircleMemberRole>>>
+    export type UpdateCircleMemberRoleMutationBody = UpdateMemberRoleRequest
+    export type UpdateCircleMemberRoleMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+    export type UpdateCircleMemberRoleMutationVariables = {circleId: string;userId: string;data: UpdateMemberRoleRequest}
+
+    /**
  * @summary Сменить роль участника
  */
-
-export function useUpdateCircleMemberRole<TData = Awaited<ReturnType<typeof updateCircleMemberRole>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string,
-    updateMemberRoleRequest: UpdateMemberRoleRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getUpdateCircleMemberRoleQueryOptions(circleId,userId,updateMemberRoleRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useUpdateCircleMemberRole = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCircleMemberRole>>, TError,UpdateCircleMemberRoleMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCircleMemberRole>>,
+        TError,
+        UpdateCircleMemberRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCircleMemberRoleMutationOptions(options), queryClient);
+    }
+    /**
  * Владелец исключает любого участника, кроме себя. Любой участник может так выйти из круга сам, указав свой `userId` (CIRCLE-03).
  *
  * Доступ: владелец круга или сам участник.
@@ -267,87 +314,54 @@ export const removeCircleMember = (
 
 
 
-export const getRemoveCircleMemberQueryKey = (circleId: string,
-    userId: string,) => {
-    return [
-    'DELETE', `/circles/${circleId}/members/${userId}`
-    ] as const;
-    }
+export const getRemoveCircleMemberMutationKey = () => ['removeCircleMember'] as const;
 
+export const getRemoveCircleMemberMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError,RemoveCircleMemberMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError,RemoveCircleMemberMutationVariables, TContext> => {
 
-export const getRemoveCircleMemberQueryOptions = <TData = Awaited<ReturnType<typeof removeCircleMember>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(circleId: string,
-    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRemoveCircleMemberQueryKey(circleId,userId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof removeCircleMember>>> = ({ signal }) => removeCircleMember(circleId,userId, signal);
+const mutationKey = getRemoveCircleMemberMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeCircleMember>>, RemoveCircleMemberMutationVariables> = (props) => {
+          const {circleId,userId} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RemoveCircleMemberQueryResult = NonNullable<Awaited<ReturnType<typeof removeCircleMember>>>
-export type RemoveCircleMemberQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+          return  removeCircleMember(circleId,userId,)
+        }
 
 
-export function useRemoveCircleMember<TData = Awaited<ReturnType<typeof removeCircleMember>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof removeCircleMember>>,
-          TError,
-          Awaited<ReturnType<typeof removeCircleMember>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRemoveCircleMember<TData = Awaited<ReturnType<typeof removeCircleMember>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof removeCircleMember>>,
-          TError,
-          Awaited<ReturnType<typeof removeCircleMember>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRemoveCircleMember<TData = Awaited<ReturnType<typeof removeCircleMember>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveCircleMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeCircleMember>>>
+
+    export type RemoveCircleMemberMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem
+    export type RemoveCircleMemberMutationVariables = {circleId: string;userId: string}
+
+    /**
  * @summary Исключить участника из круга
  */
-
-export function useRemoveCircleMember<TData = Awaited<ReturnType<typeof removeCircleMember>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem>(
- circleId: string,
-    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRemoveCircleMemberQueryOptions(circleId,userId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useRemoveCircleMember = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCircleMember>>, TError,RemoveCircleMemberMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeCircleMember>>,
+        TError,
+        RemoveCircleMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveCircleMemberMutationOptions(options), queryClient);
+    }
+    /**
  * Новый владелец получает роль `OWNER`, прежний становится родственником (`RELATIVE`). В круге всегда ровно один владелец (CIRCLE-03).
  *
  * Доступ: владелец круга.
@@ -371,83 +385,50 @@ export const transferCircleOwnership = (
 
 
 
-export const getTransferCircleOwnershipQueryKey = (circleId: string,
-    transferOwnershipRequest?: TransferOwnershipRequest,) => {
-    return [
-    'PUT', `/circles/${circleId}/owner`, transferOwnershipRequest
-    ] as const;
-    }
+export const getTransferCircleOwnershipMutationKey = () => ['transferCircleOwnership'] as const;
 
+export const getTransferCircleOwnershipMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError,TransferCircleOwnershipMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError,TransferCircleOwnershipMutationVariables, TContext> => {
 
-export const getTransferCircleOwnershipQueryOptions = <TData = Awaited<ReturnType<typeof transferCircleOwnership>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem>(circleId: string,
-    transferOwnershipRequest: TransferOwnershipRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getTransferCircleOwnershipQueryKey(circleId,transferOwnershipRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof transferCircleOwnership>>> = ({ signal }) => transferCircleOwnership(circleId,transferOwnershipRequest, signal);
+const mutationKey = getTransferCircleOwnershipMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transferCircleOwnership>>, TransferCircleOwnershipMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type TransferCircleOwnershipQueryResult = NonNullable<Awaited<ReturnType<typeof transferCircleOwnership>>>
-export type TransferCircleOwnershipQueryError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem
+          return  transferCircleOwnership(circleId,data,)
+        }
 
 
-export function useTransferCircleOwnership<TData = Awaited<ReturnType<typeof transferCircleOwnership>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem>(
- circleId: string,
-    transferOwnershipRequest: TransferOwnershipRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof transferCircleOwnership>>,
-          TError,
-          Awaited<ReturnType<typeof transferCircleOwnership>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useTransferCircleOwnership<TData = Awaited<ReturnType<typeof transferCircleOwnership>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem>(
- circleId: string,
-    transferOwnershipRequest: TransferOwnershipRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof transferCircleOwnership>>,
-          TError,
-          Awaited<ReturnType<typeof transferCircleOwnership>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useTransferCircleOwnership<TData = Awaited<ReturnType<typeof transferCircleOwnership>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem>(
- circleId: string,
-    transferOwnershipRequest: TransferOwnershipRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransferCircleOwnershipMutationResult = NonNullable<Awaited<ReturnType<typeof transferCircleOwnership>>>
+    export type TransferCircleOwnershipMutationBody = TransferOwnershipRequest
+    export type TransferCircleOwnershipMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem
+    export type TransferCircleOwnershipMutationVariables = {circleId: string;data: TransferOwnershipRequest}
+
+    /**
  * @summary Передать права владельца другому участнику
  */
-
-export function useTransferCircleOwnership<TData = Awaited<ReturnType<typeof transferCircleOwnership>>, TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem>(
- circleId: string,
-    transferOwnershipRequest: TransferOwnershipRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getTransferCircleOwnershipQueryOptions(circleId,transferOwnershipRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useTransferCircleOwnership = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferCircleOwnership>>, TError,TransferCircleOwnershipMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transferCircleOwnership>>,
+        TError,
+        TransferCircleOwnershipMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTransferCircleOwnershipMutationOptions(options), queryClient);
+    }

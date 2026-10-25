@@ -19,18 +19,13 @@
  * OpenAPI spec version: 0.2.0
  */
 import {
-  useQuery
+  useMutation
 } from '@tanstack/react-query';
 import type {
-  DataTag,
-  DefinedInitialDataOptions,
-  DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
-  QueryFunction,
-  QueryKey,
-  UndefinedInitialDataOptions,
-  UseQueryOptions,
-  UseQueryResult
+  UseMutationOptions,
+  UseMutationResult
 } from '@tanstack/react-query';
 
 import type {
@@ -50,21 +45,6 @@ import { httpClient } from '../../http-client';
 
 
 
-
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
-  const result = { queryKey } as T & { queryKey: K };
-  for (const key of Object.keys(query)) {
-    // The explicit queryKey always wins, matching the previous
-    // `{ ...query, queryKey }` spread where it was set last.
-    if (key === 'queryKey') continue;
-    Object.defineProperty(result, key, {
-      enumerable: true,
-      configurable: true,
-      get: () => (query as Record<string, unknown>)[key],
-    });
-  }
-  return result;
-};
 
 /**
  * Создаёт пользователя, открывает сессию и отправляет письмо для подтверждения почты (AUTH-01). Пользователь может работать и до подтверждения; подтверждение нужно для приглашений и восстановления пароля.
@@ -91,81 +71,54 @@ export const register = (
 
 
 
-export const getRegisterQueryKey = (registerRequest?: RegisterRequest,) => {
-    return [
-    'POST', `/auth/register`, registerRequest
-    ] as const;
-    }
+export const getRegisterMutationKey = () => ['register'] as const;
 
+export const getRegisterMutationOptions = <TError = ValidationFailedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext> => {
 
-export const getRegisterQueryOptions = <TData = Awaited<ReturnType<typeof register>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(registerRequest: RegisterRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRegisterQueryKey(registerRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof register>>> = ({ signal }) => register(registerRequest, signal);
+const mutationKey = getRegisterMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof register>>, RegisterMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RegisterQueryResult = NonNullable<Awaited<ReturnType<typeof register>>>
-export type RegisterQueryError = ValidationFailedResponse | Problem | TooManyRequestsResponse
+          return  register(data,)
+        }
 
 
-export function useRegister<TData = Awaited<ReturnType<typeof register>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- registerRequest: RegisterRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof register>>,
-          TError,
-          Awaited<ReturnType<typeof register>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRegister<TData = Awaited<ReturnType<typeof register>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- registerRequest: RegisterRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof register>>,
-          TError,
-          Awaited<ReturnType<typeof register>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRegister<TData = Awaited<ReturnType<typeof register>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- registerRequest: RegisterRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
+    export type RegisterMutationBody = RegisterRequest
+    export type RegisterMutationError = ValidationFailedResponse | Problem | TooManyRequestsResponse
+    export type RegisterMutationVariables = {data: RegisterRequest}
+
+    /**
  * @summary Регистрация по email и паролю
  */
-
-export function useRegister<TData = Awaited<ReturnType<typeof register>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- registerRequest: RegisterRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof register>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRegisterQueryOptions(registerRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useRegister = <TError = ValidationFailedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof register>>,
+        TError,
+        RegisterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterMutationOptions(options), queryClient);
+    }
+    /**
  * Доступ: без сессии. Число попыток ограничено (SEC-04).
  * @summary Вход по email и паролю
  */
@@ -186,81 +139,54 @@ export const login = (
 
 
 
-export const getLoginQueryKey = (loginRequest?: LoginRequest,) => {
-    return [
-    'POST', `/auth/login`, loginRequest
-    ] as const;
-    }
+export const getLoginMutationKey = () => ['login'] as const;
 
+export const getLoginMutationOptions = <TError = ValidationFailedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
 
-export const getLoginQueryOptions = <TData = Awaited<ReturnType<typeof login>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(loginRequest: LoginRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getLoginQueryKey(loginRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof login>>> = ({ signal }) => login(loginRequest, signal);
+const mutationKey = getLoginMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, LoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type LoginQueryResult = NonNullable<Awaited<ReturnType<typeof login>>>
-export type LoginQueryError = ValidationFailedResponse | Problem | TooManyRequestsResponse
+          return  login(data,)
+        }
 
 
-export function useLogin<TData = Awaited<ReturnType<typeof login>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- loginRequest: LoginRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof login>>,
-          TError,
-          Awaited<ReturnType<typeof login>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogin<TData = Awaited<ReturnType<typeof login>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- loginRequest: LoginRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof login>>,
-          TError,
-          Awaited<ReturnType<typeof login>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogin<TData = Awaited<ReturnType<typeof login>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- loginRequest: LoginRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
+    export type LoginMutationBody = LoginRequest
+    export type LoginMutationError = ValidationFailedResponse | Problem | TooManyRequestsResponse
+    export type LoginMutationVariables = {data: LoginRequest}
+
+    /**
  * @summary Вход по email и паролю
  */
-
-export function useLogin<TData = Awaited<ReturnType<typeof login>>, TError = ValidationFailedResponse | Problem | TooManyRequestsResponse>(
- loginRequest: LoginRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof login>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getLoginQueryOptions(loginRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useLogin = <TError = ValidationFailedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof login>>,
+        TError,
+        LoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginMutationOptions(options), queryClient);
+    }
+    /**
  * Доступ: любой вошедший пользователь.
  * @summary Выход: сессия закрывается, cookie сбрасывается
  */
@@ -279,81 +205,54 @@ export const logout = (
 
 
 
-export const getLogoutQueryKey = () => {
-    return [
-    'POST', `/auth/logout`
-    ] as const;
-    }
+export const getLogoutMutationKey = () => ['logout'] as const;
 
+export const getLogoutMutationOptions = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext> => {
 
-export const getLogoutQueryOptions = <TData = Awaited<ReturnType<typeof logout>>, TError = UnauthorizedResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getLogoutQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof logout>>> = ({ signal }) => logout(signal);
+const mutationKey = getLogoutMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type LogoutQueryResult = NonNullable<Awaited<ReturnType<typeof logout>>>
-export type LogoutQueryError = UnauthorizedResponse
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logout>>, void> = () => {
 
 
-export function useLogout<TData = Awaited<ReturnType<typeof logout>>, TError = UnauthorizedResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof logout>>,
-          TError,
-          Awaited<ReturnType<typeof logout>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogout<TData = Awaited<ReturnType<typeof logout>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof logout>>,
-          TError,
-          Awaited<ReturnType<typeof logout>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogout<TData = Awaited<ReturnType<typeof logout>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+          return  logout()
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
+
+    export type LogoutMutationError = UnauthorizedResponse
+
+
+    /**
  * @summary Выход: сессия закрывается, cookie сбрасывается
  */
-
-export function useLogout<TData = Awaited<ReturnType<typeof logout>>, TError = UnauthorizedResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logout>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getLogoutQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useLogout = <TError = UnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutMutationOptions(options), queryClient);
+    }
+    /**
  * Токен из письма одноразовый и живёт 24 часа (AUTH-01).
  *
  * Доступ: без сессии — по ссылке можно прийти из другого браузера.
@@ -376,81 +275,54 @@ export const verifyEmail = (
 
 
 
-export const getVerifyEmailQueryKey = (tokenRequest?: TokenRequest,) => {
-    return [
-    'POST', `/auth/verify-email`, tokenRequest
-    ] as const;
-    }
+export const getVerifyEmailMutationKey = () => ['verifyEmail'] as const;
 
+export const getVerifyEmailMutationOptions = <TError = ValidationFailedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyEmail>>, TError,VerifyEmailMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof verifyEmail>>, TError,VerifyEmailMutationVariables, TContext> => {
 
-export const getVerifyEmailQueryOptions = <TData = Awaited<ReturnType<typeof verifyEmail>>, TError = ValidationFailedResponse | Problem>(tokenRequest: TokenRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getVerifyEmailQueryKey(tokenRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof verifyEmail>>> = ({ signal }) => verifyEmail(tokenRequest, signal);
+const mutationKey = getVerifyEmailMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyEmail>>, VerifyEmailMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type VerifyEmailQueryResult = NonNullable<Awaited<ReturnType<typeof verifyEmail>>>
-export type VerifyEmailQueryError = ValidationFailedResponse | Problem
+          return  verifyEmail(data,)
+        }
 
 
-export function useVerifyEmail<TData = Awaited<ReturnType<typeof verifyEmail>>, TError = ValidationFailedResponse | Problem>(
- tokenRequest: TokenRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof verifyEmail>>,
-          TError,
-          Awaited<ReturnType<typeof verifyEmail>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useVerifyEmail<TData = Awaited<ReturnType<typeof verifyEmail>>, TError = ValidationFailedResponse | Problem>(
- tokenRequest: TokenRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof verifyEmail>>,
-          TError,
-          Awaited<ReturnType<typeof verifyEmail>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useVerifyEmail<TData = Awaited<ReturnType<typeof verifyEmail>>, TError = ValidationFailedResponse | Problem>(
- tokenRequest: TokenRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyEmailMutationResult = NonNullable<Awaited<ReturnType<typeof verifyEmail>>>
+    export type VerifyEmailMutationBody = TokenRequest
+    export type VerifyEmailMutationError = ValidationFailedResponse | Problem
+    export type VerifyEmailMutationVariables = {data: TokenRequest}
+
+    /**
  * @summary Подтвердить почту по ссылке из письма
  */
-
-export function useVerifyEmail<TData = Awaited<ReturnType<typeof verifyEmail>>, TError = ValidationFailedResponse | Problem>(
- tokenRequest: TokenRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifyEmail>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getVerifyEmailQueryOptions(tokenRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useVerifyEmail = <TError = ValidationFailedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyEmail>>, TError,VerifyEmailMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyEmail>>,
+        TError,
+        VerifyEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyEmailMutationOptions(options), queryClient);
+    }
+    /**
  * Доступ: вошедший пользователь с неподтверждённой почтой. Частота запросов ограничена.
  * @summary Выслать письмо для подтверждения почты заново
  */
@@ -469,81 +341,54 @@ export const resendEmailVerification = (
 
 
 
-export const getResendEmailVerificationQueryKey = () => {
-    return [
-    'POST', `/auth/verify-email/resend`
-    ] as const;
-    }
+export const getResendEmailVerificationMutationKey = () => ['resendEmailVerification'] as const;
 
+export const getResendEmailVerificationMutationOptions = <TError = UnauthorizedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError,void, TContext> => {
 
-export const getResendEmailVerificationQueryOptions = <TData = Awaited<ReturnType<typeof resendEmailVerification>>, TError = UnauthorizedResponse | Problem | TooManyRequestsResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getResendEmailVerificationQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof resendEmailVerification>>> = ({ signal }) => resendEmailVerification(signal);
+const mutationKey = getResendEmailVerificationMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ResendEmailVerificationQueryResult = NonNullable<Awaited<ReturnType<typeof resendEmailVerification>>>
-export type ResendEmailVerificationQueryError = UnauthorizedResponse | Problem | TooManyRequestsResponse
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendEmailVerification>>, void> = () => {
 
 
-export function useResendEmailVerification<TData = Awaited<ReturnType<typeof resendEmailVerification>>, TError = UnauthorizedResponse | Problem | TooManyRequestsResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof resendEmailVerification>>,
-          TError,
-          Awaited<ReturnType<typeof resendEmailVerification>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useResendEmailVerification<TData = Awaited<ReturnType<typeof resendEmailVerification>>, TError = UnauthorizedResponse | Problem | TooManyRequestsResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof resendEmailVerification>>,
-          TError,
-          Awaited<ReturnType<typeof resendEmailVerification>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useResendEmailVerification<TData = Awaited<ReturnType<typeof resendEmailVerification>>, TError = UnauthorizedResponse | Problem | TooManyRequestsResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+          return  resendEmailVerification()
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendEmailVerificationMutationResult = NonNullable<Awaited<ReturnType<typeof resendEmailVerification>>>
+
+    export type ResendEmailVerificationMutationError = UnauthorizedResponse | Problem | TooManyRequestsResponse
+
+
+    /**
  * @summary Выслать письмо для подтверждения почты заново
  */
-
-export function useResendEmailVerification<TData = Awaited<ReturnType<typeof resendEmailVerification>>, TError = UnauthorizedResponse | Problem | TooManyRequestsResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getResendEmailVerificationQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useResendEmailVerification = <TError = UnauthorizedResponse | Problem | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendEmailVerification>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resendEmailVerification>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResendEmailVerificationMutationOptions(options), queryClient);
+    }
+    /**
  * Отправляет письмо со ссылкой (AUTH-03). Ответ всегда `202`, даже если такого email нет: иначе по ответу можно перебрать зарегистрированные адреса.
  *
  * Доступ: без сессии. Частота запросов ограничена.
@@ -566,81 +411,54 @@ export const forgotPassword = (
 
 
 
-export const getForgotPasswordQueryKey = (forgotPasswordRequest?: ForgotPasswordRequest,) => {
-    return [
-    'POST', `/auth/forgot-password`, forgotPasswordRequest
-    ] as const;
-    }
+export const getForgotPasswordMutationKey = () => ['forgotPassword'] as const;
 
+export const getForgotPasswordMutationOptions = <TError = ValidationFailedResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext> => {
 
-export const getForgotPasswordQueryOptions = <TData = Awaited<ReturnType<typeof forgotPassword>>, TError = ValidationFailedResponse | TooManyRequestsResponse>(forgotPasswordRequest: ForgotPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getForgotPasswordQueryKey(forgotPasswordRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof forgotPassword>>> = ({ signal }) => forgotPassword(forgotPasswordRequest, signal);
+const mutationKey = getForgotPasswordMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof forgotPassword>>, ForgotPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ForgotPasswordQueryResult = NonNullable<Awaited<ReturnType<typeof forgotPassword>>>
-export type ForgotPasswordQueryError = ValidationFailedResponse | TooManyRequestsResponse
+          return  forgotPassword(data,)
+        }
 
 
-export function useForgotPassword<TData = Awaited<ReturnType<typeof forgotPassword>>, TError = ValidationFailedResponse | TooManyRequestsResponse>(
- forgotPasswordRequest: ForgotPasswordRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof forgotPassword>>,
-          TError,
-          Awaited<ReturnType<typeof forgotPassword>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useForgotPassword<TData = Awaited<ReturnType<typeof forgotPassword>>, TError = ValidationFailedResponse | TooManyRequestsResponse>(
- forgotPasswordRequest: ForgotPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof forgotPassword>>,
-          TError,
-          Awaited<ReturnType<typeof forgotPassword>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useForgotPassword<TData = Awaited<ReturnType<typeof forgotPassword>>, TError = ValidationFailedResponse | TooManyRequestsResponse>(
- forgotPasswordRequest: ForgotPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof forgotPassword>>>
+    export type ForgotPasswordMutationBody = ForgotPasswordRequest
+    export type ForgotPasswordMutationError = ValidationFailedResponse | TooManyRequestsResponse
+    export type ForgotPasswordMutationVariables = {data: ForgotPasswordRequest}
+
+    /**
  * @summary Запросить ссылку для восстановления пароля
  */
-
-export function useForgotPassword<TData = Awaited<ReturnType<typeof forgotPassword>>, TError = ValidationFailedResponse | TooManyRequestsResponse>(
- forgotPasswordRequest: ForgotPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof forgotPassword>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getForgotPasswordQueryOptions(forgotPasswordRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
+export const useForgotPassword = <TError = ValidationFailedResponse | TooManyRequestsResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof forgotPassword>>,
+        TError,
+        ForgotPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getForgotPasswordMutationOptions(options), queryClient);
+    }
+    /**
  * Токен одноразовый и живёт 1 час. После смены пароля все сессии пользователя закрываются (AUTH-03).
  *
  * Доступ: без сессии.
@@ -663,77 +481,50 @@ export const resetPassword = (
 
 
 
-export const getResetPasswordQueryKey = (resetPasswordRequest?: ResetPasswordRequest,) => {
-    return [
-    'POST', `/auth/reset-password`, resetPasswordRequest
-    ] as const;
-    }
+export const getResetPasswordMutationKey = () => ['resetPassword'] as const;
 
+export const getResetPasswordMutationOptions = <TError = ValidationFailedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPassword>>, TError,ResetPasswordMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof resetPassword>>, TError,ResetPasswordMutationVariables, TContext> => {
 
-export const getResetPasswordQueryOptions = <TData = Awaited<ReturnType<typeof resetPassword>>, TError = ValidationFailedResponse | Problem>(resetPasswordRequest: ResetPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getResetPasswordQueryKey(resetPasswordRequest);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof resetPassword>>> = ({ signal }) => resetPassword(resetPasswordRequest, signal);
+const mutationKey = getResetPasswordMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetPassword>>, ResetPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ResetPasswordQueryResult = NonNullable<Awaited<ReturnType<typeof resetPassword>>>
-export type ResetPasswordQueryError = ValidationFailedResponse | Problem
+          return  resetPassword(data,)
+        }
 
 
-export function useResetPassword<TData = Awaited<ReturnType<typeof resetPassword>>, TError = ValidationFailedResponse | Problem>(
- resetPasswordRequest: ResetPasswordRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof resetPassword>>,
-          TError,
-          Awaited<ReturnType<typeof resetPassword>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useResetPassword<TData = Awaited<ReturnType<typeof resetPassword>>, TError = ValidationFailedResponse | Problem>(
- resetPasswordRequest: ResetPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof resetPassword>>,
-          TError,
-          Awaited<ReturnType<typeof resetPassword>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useResetPassword<TData = Awaited<ReturnType<typeof resetPassword>>, TError = ValidationFailedResponse | Problem>(
- resetPasswordRequest: ResetPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetPassword>>>
+    export type ResetPasswordMutationBody = ResetPasswordRequest
+    export type ResetPasswordMutationError = ValidationFailedResponse | Problem
+    export type ResetPasswordMutationVariables = {data: ResetPasswordRequest}
+
+    /**
  * @summary Задать новый пароль по ссылке из письма
  */
-
-export function useResetPassword<TData = Awaited<ReturnType<typeof resetPassword>>, TError = ValidationFailedResponse | Problem>(
- resetPasswordRequest: ResetPasswordRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resetPassword>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getResetPasswordQueryOptions(resetPasswordRequest,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useResetPassword = <TError = ValidationFailedResponse | Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPassword>>, TError,ResetPasswordMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetPassword>>,
+        TError,
+        ResetPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetPasswordMutationOptions(options), queryClient);
+    }
