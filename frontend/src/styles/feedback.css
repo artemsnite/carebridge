@@ -1,0 +1,61 @@
+/* Обратная связь «Тетради». */
+@layer components {
+  /* Подложка диалога. В дизайн-системе absolute (макеты внутри рамки телефона), в приложении — fixed */
+  .cb-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-sheet);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: var(--surface-overlay);
+    animation: cb-fade var(--dur-base) var(--ease-out);
+  }
+
+  .cb-overlay--center {
+    align-items: center;
+    padding: var(--gutter);
+  }
+
+  /* Лист снизу (телефон) или по центру (компьютер): верхняя кромка 3px чернилами, без теней */
+  .cb-dialog {
+    width: 100%;
+    max-width: var(--content-max);
+    padding: 20px var(--gutter) 24px;
+    border-top: var(--border-heavy) solid var(--text-1);
+    background: var(--surface-sheet);
+    color: var(--text-1);
+    animation: cb-sheet var(--dur-slow) var(--ease-sheet);
+  }
+
+  .cb-overlay--center .cb-dialog {
+    border: 2px solid var(--text-1);
+    border-top-width: var(--border-heavy);
+    animation: cb-rise var(--dur-base) var(--ease-out);
+  }
+
+  .cb-dialog__title {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .cb-dialog__text {
+    margin-top: 8px;
+    font-size: var(--type-body-size);
+    color: var(--text-2);
+  }
+
+  .cb-dialog__body {
+    margin-top: 16px;
+  }
+
+  .cb-dialog__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--touch-gap);
+    margin-top: 20px;
+  }
+}

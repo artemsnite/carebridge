@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BrandSection } from '@/components/design-system/brand-section'
 import { ColorsSection } from '@/components/design-system/colors-section'
+import { FormsSection } from '@/components/design-system/forms-section'
 
 export const Route = createFileRoute('/design/')({
   component: DesignSystemPage,
@@ -18,6 +19,7 @@ function DesignSystemPage() {
       </header>
       <BrandSection />
       <ColorsSection />
+      <FormsSection />
     </main>
   )
 }

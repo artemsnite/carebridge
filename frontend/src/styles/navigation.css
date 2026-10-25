@@ -1,0 +1,22 @@
+/* Навигация «Тетради». */
+@layer components {
+  /* Раздел открывается подписью с заглавной, линией до края и, если нужно, подчёркнутым действием */
+  .cb-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--touch-min);
+    margin-top: var(--section-gap);
+    padding: 0 var(--gutter);
+  }
+
+  .cb-section__line {
+    flex: 1;
+    height: 1px;
+    background: var(--rule-strong);
+  }
+
+  .cb-section .cb-btn--quiet {
+    margin-right: -10px;
+  }
+}
