@@ -47,7 +47,6 @@ CREATE TABLE circle_members (
 CREATE UNIQUE INDEX circle_members_one_owner ON circle_members (circle_id) WHERE role = 'OWNER';
 CREATE INDEX circle_members_user_idx ON circle_members (user_id);
 
-
 CREATE TABLE sos_alerts (
     id UUID PRIMARY KEY,
     circle_id UUID NOT NULL,
