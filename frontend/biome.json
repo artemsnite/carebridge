@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!src/api/generated", "!src/routeTree.gen.ts", "!dist"]
+    "includes": [
+      "**",
+      "!src/api/generated",
+      "!src/routeTree.gen.ts",
+      "!public/mockServiceWorker.js",
+      "!dist"
+    ]
   },
   "formatter": {
     "enabled": true,
