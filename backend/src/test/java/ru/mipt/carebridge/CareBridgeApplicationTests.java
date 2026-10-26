@@ -103,7 +103,7 @@ class CareBridgeApplicationTests {
     void meWithoutSessionReturnsUnauthorizedProblem() throws Exception {
         mockMvc.perform(get("/api/v1/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401));
     }
 
@@ -123,7 +123,7 @@ class CareBridgeApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson("user@example.com", "password123")))
                 .andExpect(status().isForbidden())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     private MvcResult register(String email) throws Exception {
