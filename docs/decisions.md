@@ -55,3 +55,9 @@
 
 ## ADR-014. PWA не в P0
 **Статус:** предложено, нужно подтвердить с ментором. Ментор советует обычное веб-приложение. PWA и офлайн (COMP-03–05, iOS Web Push) — с P1.
+
+## ADR-015. CSRF-защита для cookie-сессий
+**Статус:** принято.
+**Контекст:** браузер отправляет сессионную cookie автоматически, поэтому API с cookie-сессиями должен защищать изменяющие состояние запросы от CSRF.
+**Решение:** CSRF включён. Spring Security выдаёт `XSRF-TOKEN` в доступной JavaScript cookie, а клиент отправляет его в заголовке `X-XSRF-TOKEN` (стандартные имена Axios). Используется `CookieCsrfTokenRepository.withHttpOnlyFalse()` и `CsrfTokenRequestAttributeHandler` с отключённым request attribute name, чтобы токен создавался немедленно в Spring Security 6.
+**Отвергнуто:** отключение CSRF — сессия хранится в cookie и используется SPA, поэтому это создало бы лишний риск.

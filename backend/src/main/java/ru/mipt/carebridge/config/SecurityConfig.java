@@ -2,10 +2,25 @@ package ru.mipt.carebridge.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletResponse;
+import ru.mipt.carebridge.dto.ProblemResponse;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Каркас настроек доступа. Сессия лежит в httpOnly-cookie (SPA и API на одном домене через nginx),
@@ -14,24 +29,117 @@ import org.springframework.security.web.SecurityFilterChain;
  * <p>Сейчас открыты только служебные адреса и спецификация API; правила по разделам добавляются
  * вместе с самими эндпоинтами.
  */
+
 @Configuration
 public class SecurityConfig {
 
+    private final ObjectMapper objectMapper;
+
+    public SecurityConfig(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
+        var csrfTokenRequestHandler = new CsrfTokenRequestAttributeHandler();
+        csrfTokenRequestHandler.setCsrfRequestAttributeName(null);
+
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                )
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(
+                                CookieCsrfTokenRepository.withHttpOnlyFalse()
+                        )
+                        .csrfTokenRequestHandler(csrfTokenRequestHandler)
+                )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(authenticationEntryPoint())
+                        .accessDeniedHandler(accessDeniedHandler())
+                )
+                .logout(logout -> logout
+                        .logoutUrl("/api/v1/auth/logout")
+                        .logoutSuccessHandler((request, response, authentication) ->
+                                response.setStatus(HttpServletResponse.SC_NO_CONTENT)
+                        )
+                )
                 .build();
     }
 
-    /** Argon2id с параметрами по умолчанию Spring Security (SEC-02). Требует BouncyCastle. */
+    private AuthenticationEntryPoint authenticationEntryPoint() {
+        return (request, response, exception) -> writeProblem(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                "https://carebridge.ru/problems/unauthorized",
+                "Требуется авторизация",
+                "Войдите в систему",
+                request.getRequestURI()
+        );
+    }
+
+    private AccessDeniedHandler accessDeniedHandler() {
+        return (request, response, exception) -> writeProblem(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                "https://carebridge.ru/problems/forbidden",
+                "Доступ запрещён",
+                "У вас нет прав для выполнения этой операции",
+                request.getRequestURI()
+        );
+    }
+
+    private void writeProblem(
+            HttpServletResponse response,
+            int status,
+            String type,
+            String title,
+            String detail,
+            String instance
+    ) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+    response.getWriter().write(
+                objectMapper.writeValueAsString(
+                        new ProblemResponse(
+                                type,
+                                title,
+                                status,
+                                detail,
+                                instance,
+                                List.of()
+                        )
+                )
+        );
+    }
+
+    /**
+     * Argon2id для хеширования паролей (SEC-02).
+     * Для работы может потребоваться BouncyCastle.
+     */
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
     }
 }
