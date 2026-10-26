@@ -3,13 +3,24 @@ package ru.mipt.carebridge.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import ru.mipt.carebridge.dto.ProblemResponse;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Каркас настроек доступа. Сессия лежит в httpOnly-cookie (SPA и API на одном домене через nginx),
@@ -22,9 +33,18 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 public class SecurityConfig {
 
+    private final ObjectMapper objectMapper;
+
+    public SecurityConfig(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http)
             throws Exception {
+        var csrfTokenRequestHandler = new CsrfTokenRequestAttributeHandler();
+        csrfTokenRequestHandler.setCsrfRequestAttributeName(null);
+
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
@@ -42,6 +62,16 @@ public class SecurityConfig {
                 )
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(
+                                CookieCsrfTokenRepository.withHttpOnlyFalse()
+                        )
+                        .csrfTokenRequestHandler(csrfTokenRequestHandler)
+                )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(authenticationEntryPoint())
+                        .accessDeniedHandler(accessDeniedHandler())
+                )
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) ->
@@ -49,6 +79,53 @@ public class SecurityConfig {
                         )
                 )
                 .build();
+    }
+
+    private AuthenticationEntryPoint authenticationEntryPoint() {
+        return (request, response, exception) -> writeProblem(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                "https://carebridge.ru/problems/unauthorized",
+                "Требуется авторизация",
+                "Войдите в систему",
+                request.getRequestURI()
+        );
+    }
+
+    private AccessDeniedHandler accessDeniedHandler() {
+        return (request, response, exception) -> writeProblem(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                "https://carebridge.ru/problems/forbidden",
+                "Доступ запрещён",
+                "У вас нет прав для выполнения этой операции",
+                request.getRequestURI()
+        );
+    }
+
+    private void writeProblem(
+            HttpServletResponse response,
+            int status,
+            String type,
+            String title,
+            String detail,
+            String instance
+    ) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+    response.getWriter().write(
+                objectMapper.writeValueAsString(
+                        new ProblemResponse(
+                                type,
+                                title,
+                                status,
+                                detail,
+                                instance,
+                                List.of()
+                        )
+                )
+        );
     }
 
     /**

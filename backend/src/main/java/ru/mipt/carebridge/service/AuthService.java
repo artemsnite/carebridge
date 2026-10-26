@@ -1,5 +1,6 @@
 package ru.mipt.carebridge.service;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,7 +72,11 @@ public class AuthService {
         user.setAcceptedTermsAt(now);
         user.setCreatedAt(now);
 
-        return userRepository.saveAndFlush(user);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new EmailAlreadyRegisteredException();
+        }
     }
 
     @Transactional(readOnly = true)
