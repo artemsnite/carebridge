@@ -113,8 +113,8 @@ public class SecurityConfig {
     ) throws java.io.IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-    response.getWriter().write(
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write(
                 objectMapper.writeValueAsString(
                         new ProblemResponse(
                                 type,
