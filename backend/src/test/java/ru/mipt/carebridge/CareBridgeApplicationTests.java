@@ -24,6 +24,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.repository.CircleMemberRepository;
+import ru.mipt.carebridge.repository.CircleRepository;
 
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
@@ -41,8 +43,16 @@ class CareBridgeApplicationTests {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private CircleMemberRepository circleMemberRepository;
+
+    @Autowired
+    private CircleRepository circleRepository;
+
     @BeforeEach
-    void cleanUsers() {
+    void cleanDatabase() {
+        circleMemberRepository.deleteAll();
+        circleRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -126,23 +136,209 @@ class CareBridgeApplicationTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Test
+    void createCircleReturnsCreatedAndOwnerRole() throws Exception {
+        MvcResult registration = register("circle-owner@example.com");
+
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson("Family", "Alice")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.role").value("OWNER"));
+    }
+
+    @Test
+    void createCircleStoresCircleAndOwnerMembership() throws Exception {
+        MvcResult registration = register("circle-storage@example.com");
+
+        MvcResult result = mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson("Family", "Alice")))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String circleId = com.jayway.jsonpath.JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.id"
+        );
+        var circle = circleRepository.findById(
+                java.util.UUID.fromString(circleId)
+        ).orElseThrow();
+        var user = userRepository
+                .findByEmail("circle-storage@example.com")
+                .orElseThrow();
+        var membership = circleMemberRepository.findById(
+                new ru.mipt.carebridge.entity.CircleMemberId(
+                        circle.getId(),
+                        user.getId()
+                )
+        ).orElseThrow();
+
+        org.junit.jupiter.api.Assertions.assertEquals("Family", circle.getName());
+        org.junit.jupiter.api.Assertions.assertEquals(
+                ru.mipt.carebridge.entity.CircleRole.OWNER,
+                membership.getRole()
+        );
+    }
+
+    @Test
+    void createCircleUsesUserTimeZoneWhenRequestOmitsIt() throws Exception {
+        MvcResult registration = register(
+                "circle-time-zone@example.com",
+                "Europe/Berlin"
+        );
+
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJsonWithoutTimeZone("Family", "Alice")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.timeZone").value("Europe/Berlin"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    void createCircleRejectsBlankNameOrCareRecipientName(
+            String invalidValue
+    ) throws Exception {
+        MvcResult registration = register("circle-validation@example.com");
+
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson(invalidValue, "Alice")))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson("Family", invalidValue)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createCircleWithoutSessionReturnsUnauthorized() throws Exception {
+        mockMvc.perform(post("/api/v1/circles")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson("Family", "Alice")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createCircleWithoutCsrfTokenReturnsForbidden() throws Exception {
+        MvcResult registration = register("circle-csrf@example.com");
+
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson("Family", "Alice")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listCirclesWithoutSessionReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/v1/circles"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void listCirclesReturnsOnlyCurrentUsersCircles() throws Exception {
+        MvcResult firstUser = register("circle-list-owner@example.com");
+        createCircle(firstUser, "Visible circle", "Alice");
+
+        MvcResult secondUser = register("circle-list-other@example.com");
+        createCircle(secondUser, "Hidden circle", "Bob");
+
+        mockMvc.perform(get("/api/v1/circles")
+                        .session(sessionOf(firstUser)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[?(@.name == 'Visible circle')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.name == 'Hidden circle')]").isEmpty());
+    }
+
     private MvcResult register(String email) throws Exception {
+        return register(email, "Europe/Moscow");
+    }
+
+    private MvcResult register(String email, String timeZone) throws Exception {
         return mockMvc.perform(post("/api/v1/auth/register")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerJson(email, "password123")))
+                        .content(registerJson(email, "password123", timeZone)))
                 .andExpect(status().isCreated())
                 .andReturn();
     }
 
     private String registerJson(String email, String password) {
+        return registerJson(email, password, "Europe/Moscow");
+    }
+
+    private String registerJson(
+            String email,
+            String password,
+            String timeZone
+    ) {
         return """
                 {
                   "email": "%s",
                   "password": "%s",
                   "name": "Test User",
+                  "timeZone": "%s",
                   "acceptedTerms": true
                 }
-                """.formatted(email, password);
+                """.formatted(email, password, timeZone);
+    }
+
+    private void createCircle(
+            MvcResult registration,
+            String name,
+            String careRecipientName
+    ) throws Exception {
+        mockMvc.perform(post("/api/v1/circles")
+                        .session(sessionOf(registration))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(circleJson(name, careRecipientName)))
+                .andExpect(status().isCreated());
+    }
+
+    private MockHttpSession sessionOf(MvcResult result) {
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    private String circleJson(String name, String careRecipientName) {
+        return """
+                {
+                  "name": %s,
+                  "careRecipientName": %s,
+                  "timeZone": "Europe/Moscow"
+                }
+                """.formatted(jsonValue(name), jsonValue(careRecipientName));
+    }
+
+    private String circleJsonWithoutTimeZone(
+            String name,
+            String careRecipientName
+    ) {
+        return """
+                {
+                  "name": %s,
+                  "careRecipientName": %s
+                }
+                """.formatted(jsonValue(name), jsonValue(careRecipientName));
+    }
+
+    private String jsonValue(String value) {
+        return value == null ? "null" : "\"%s\"".formatted(value);
     }
 }
