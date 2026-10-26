@@ -93,6 +93,21 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ProblemResponse> handleInvalidCredentials(
+            InvalidCredentialsException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.UNAUTHORIZED,
+                "https://carebridge.ru/problems/invalid-credentials",
+                "Неверные учётные данные",
+                "Неверный email или пароль",
+                request,
+                List.of()
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,

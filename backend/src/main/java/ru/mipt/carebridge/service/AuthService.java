@@ -4,10 +4,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ru.mipt.carebridge.dto.LoginRequest;
 import ru.mipt.carebridge.dto.RegisterRequest;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.EmailAlreadyRegisteredException;
+import ru.mipt.carebridge.exception.InvalidCredentialsException;
 import ru.mipt.carebridge.exception.InvalidTimeZoneException;
+import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.UserRepository;
 
 import java.time.DateTimeException;
@@ -69,5 +72,30 @@ public class AuthService {
         user.setCreatedAt(now);
 
         return userRepository.saveAndFlush(user);
+    }
+
+    @Transactional(readOnly = true)
+    public User login(LoginRequest request) {
+        String email = request.getEmail()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        if (!passwordEncoder.matches(
+                request.getPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new InvalidCredentialsException();
+        }
+
+        return user;
+    }
+
+    @Transactional(readOnly = true)
+    public User getMe(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(UserNotFoundException::new);
     }
 }
