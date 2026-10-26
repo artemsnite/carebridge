@@ -1,0 +1,17 @@
+# Локальная разработка: пробрасываем порты на хост.
+# Подхватывается автоматически при `docker compose up` из корня репозитория.
+# На сервере не применяется: Coolify запускает compose с явным `-f docker-compose.yml`,
+# а это отключает автоподключение override-файла.
+
+services:
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+
+  garage:
+    ports:
+      - "${S3_PORT:-3900}:3900"
+
+  web:
+    ports:
+      - "${WEB_PORT:-8080}:80"

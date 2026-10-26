@@ -1,4 +1,6 @@
-# Локальный стек: nginx (SPA + прокси /api) → backend → PostgreSQL, Garage (S3).
+# Стек: nginx (SPA + прокси /api) → backend → PostgreSQL, Garage (S3).
+# Наружу торчит только web; на сервере домен и TLS ему выдаёт прокси Coolify.
+# Для локальной разработки порты на хост пробрасывает docker-compose.override.yml.
 # Redis появится с P1 (ADR-006).
 name: carebridge
 
@@ -11,26 +13,22 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carebridge}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  # Официальные образы minio/minio сняты с Docker Hub и Quay, поэтому берём
-  # замороженный bitnamilegacy. Только для локальной разработки; перед продом заменить.
-  # Бакет создаётся самим образом через MINIO_DEFAULT_BUCKETS.
-  # S3-совместимое хранилище (вместо MinIO, чьи образы сняты с публикации)
+  # S3-совместимое хранилище (вместо MinIO, чьи образы сняты с публикации).
+  # Наружу не смотрит: с ним работает только backend по внутренней сети.
   garage:
     image: dxflrs/garage:v2.1.0
     volumes:
       - ./infra/garage/garage.toml:/etc/garage.toml:ro
       - garage-meta:/var/lib/garage/meta
       - garage-data:/var/lib/garage/data
-    ports:
-      - "${S3_PORT:-3900}:3900"
+    expose:
+      - "3900"
     healthcheck:
       test: ["CMD", "/garage", "status"]
       interval: 5s
@@ -85,8 +83,11 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    ports:
-      - "${WEB_PORT:-8080}:80"
+    # Единственный публичный вход. Хостовый порт не публикуем: домен и TLS
+    # выдаёт прокси Coolify, который ходит сюда по внутренней сети.
+    # Локально порт пробрасывает docker-compose.override.yml.
+    expose:
+      - "80"
 
 volumes:
   postgres-data:
