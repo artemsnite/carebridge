@@ -8,6 +8,7 @@
 
 - **Фронтенд:** Vite, React, TypeScript, TanStack Router и Query, orval, shadcn/ui, Tailwind
 - **Бэкенд:** Java, Spring Boot, Spring Security, Flyway, springdoc-openapi
+- **Telegram-бот:** Python, aiogram
 - **Данные и инфраструктура:** PostgreSQL, MinIO, nginx, Docker Compose, GitHub Actions (Redis — с P1)
 
 ## Структура репозитория
@@ -15,6 +16,7 @@
 ```
 frontend/   SPA на React
 backend/    Spring Boot
+bot/        Telegram-бот на Python (aiogram)
 docs/       документация проекта
 ```
 

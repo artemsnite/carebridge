@@ -76,6 +76,7 @@ CareBridge — веб-приложение (SPA, позже PWA) для семь
 ```
 frontend/   # Vite + React + TypeScript SPA
 backend/    # Java + Spring Boot
+bot/        # Telegram-бот: Python + aiogram
 docs/       # эти документы
 ```
 

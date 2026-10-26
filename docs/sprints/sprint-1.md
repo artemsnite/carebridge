@@ -28,7 +28,8 @@
 | Фронт: страницы регистрации и входа, guard по `/me`, экран «нет круга» | `frontend/` | Артём | `feature/AUTH-01-register-ui` |
 | Фронт: форма создания круга и экран круга (заголовок, название, кнопка SOS) | `frontend/` | Артём | `feature/CIRCLE-01-create-circle-ui` |
 | Бэкенд: заглушка `POST /circles/{circleId}/sos` и `GET` списка тревог | `backend/` | Маша | `feature/SOS-02-alert-stub-api` |
-| Прототип Telegram-бота («бот отвечает») и проверка, что `@Scheduled` тикает | `backend/` | Маша | `chore/telegram-bot-prototype` |
+| Прототип Telegram-бота на Python/aiogram («бот отвечает») | `bot/` | Маша | `chore/telegram-bot-prototype` |
+| Проверка, что `@Scheduled` тикает | `backend/` | Маша | — |
 | Схема C4 с подписанными стрелками (действие + протокол), две версии: «конец сем. 1» / «конец сем. 2» | `docs/img/` | Артём | `docs/c4-two-states` |
 | Обновлённые документы отправлены ментору | — | Артём | — |
 
