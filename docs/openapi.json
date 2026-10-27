@@ -931,6 +931,56 @@
                   "items": { "$ref": "#/components/schemas/SosAlert" }
                 }
               }
+            },
+            "/circles/{circleId}/sos/{alertId}/cancel": {
+              "parameters": [
+                { "$ref": "#/components/parameters/CircleId" },
+                { "$ref": "#/components/parameters/AlertId" }
+              ],
+              "post": {
+                "tags": ["sos"],
+                "operationId": "cancelSosAlert",
+                "summary": "Отменить тревогу",
+                "description": "Отменяет активную тревогу в течение первых 10 секунд после создания (SOS-01).\n\nДоступ: участники круга в любой роли.",
+                "responses": {
+                  "200": {
+                    "description": "Тревога отменена",
+                    "content": {
+                      "application/json": {
+                        "schema": { "$ref": "#/components/schemas/SosAlert" }
+                      }
+                    }
+                  },
+                  "401": { "$ref": "#/components/responses/Unauthorized" },
+                  "404": { "$ref": "#/components/responses/NotFound" },
+                  "409": { "$ref": "#/components/responses/Conflict" }
+                }
+              }
+            },
+            "/circles/{circleId}/sos/{alertId}/resolve": {
+              "parameters": [
+                { "$ref": "#/components/parameters/CircleId" },
+                { "$ref": "#/components/parameters/AlertId" }
+              ],
+              "post": {
+                "tags": ["sos"],
+                "operationId": "resolveSosAlert",
+                "summary": "Закрыть тревогу",
+                "description": "Закрывает активную тревогу после того, как ситуация улажена (SOS-07).\n\nДоступ: участники круга в любой роли.",
+                "responses": {
+                  "200": {
+                    "description": "Тревога закрыта",
+                    "content": {
+                      "application/json": {
+                        "schema": { "$ref": "#/components/schemas/SosAlert" }
+                      }
+                    }
+                  },
+                  "401": { "$ref": "#/components/responses/Unauthorized" },
+                  "404": { "$ref": "#/components/responses/NotFound" },
+                  "409": { "$ref": "#/components/responses/Conflict" }
+                }
+              }
             }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
@@ -991,6 +1041,13 @@
         "description": "Идентификатор круга",
         "schema": { "type": "string", "format": "uuid" }
       },
+      "AlertId": {
+        "name": "alertId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор тревоги",
+        "schema": { "type": "string", "format": "uuid" }
+      },
       "UserId": {
         "name": "userId",
         "in": "path",
@@ -1024,6 +1081,20 @@
               "title": "Нужен вход",
               "status": 401,
               "detail": "Войдите, чтобы продолжить"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Операция недоступна для текущего состояния тревоги",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "https://carebridge.ru/problems/sos-state-conflict",
+              "title": "Недопустимое состояние тревоги",
+              "status": 409,
+              "detail": "Тревога уже завершена"
             }
           }
         }
@@ -1485,6 +1556,19 @@
             "type": "string",
             "format": "date-time",
             "description": "Когда тревогу закрыли (SOS-07); у активной тревоги поля нет"
+          },
+          "resolvedBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто закрыл тревогу; есть только у тревоги со статусом RESOLVED"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда тревогу отменили; есть только у тревоги со статусом CANCELLED"
+          },
+          "cancelledBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто отменил тревогу; есть только у тревоги со статусом CANCELLED"
           }
         }
       },
