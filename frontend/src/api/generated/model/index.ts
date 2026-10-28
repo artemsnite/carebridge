@@ -22,6 +22,7 @@
 export * from './circle';
 export * from './circleMember';
 export * from './circleRole';
+export * from './conflictResponse';
 export * from './consent';
 export * from './consentGrantedBy';
 export * from './consentMethod';

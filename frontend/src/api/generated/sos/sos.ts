@@ -42,6 +42,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ConflictResponse,
   CreateSosAlertRequest,
   ListSosAlertsParams,
   NotFoundResponse,
@@ -305,4 +306,142 @@ export const useCreateSosAlert = <TError = ValidationFailedResponse | Unauthoriz
         TContext
       > => {
       return useMutation(getCreateSosAlertMutationOptions(options), queryClient);
+    }
+    /**
+ * Отменяет активную тревогу в течение первых 10 секунд после создания (SOS-01).
+ *
+ * Доступ: участники круга в любой роли.
+ * @summary Отменить тревогу
+ */
+export const cancelSosAlert = (
+    circleId: string,
+    alertId: string,
+ signal?: AbortSignal
+) => {
+
+
+      return httpClient<SosAlert>(
+      {url: `/circles/${circleId}/sos/${alertId}/cancel`, method: 'POST', signal
+    },
+      );
+    }
+
+
+
+
+export const getCancelSosAlertMutationKey = () => ['cancelSosAlert'] as const;
+
+export const getCancelSosAlertMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSosAlert>>, TError,CancelSosAlertMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof cancelSosAlert>>, TError,CancelSosAlertMutationVariables, TContext> => {
+
+const mutationKey = getCancelSosAlertMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelSosAlert>>, CancelSosAlertMutationVariables> = (props) => {
+          const {circleId,alertId} = props ?? {};
+
+          return  cancelSosAlert(circleId,alertId,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof cancelSosAlert>>>
+
+    export type CancelSosAlertMutationError = UnauthorizedResponse | NotFoundResponse | ConflictResponse
+    export type CancelSosAlertMutationVariables = {circleId: string;alertId: string}
+
+    /**
+ * @summary Отменить тревогу
+ */
+export const useCancelSosAlert = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSosAlert>>, TError,CancelSosAlertMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelSosAlert>>,
+        TError,
+        CancelSosAlertMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelSosAlertMutationOptions(options), queryClient);
+    }
+    /**
+ * Закрывает активную тревогу после того, как ситуация улажена (SOS-07).
+ *
+ * Доступ: участники круга в любой роли.
+ * @summary Закрыть тревогу
+ */
+export const resolveSosAlert = (
+    circleId: string,
+    alertId: string,
+ signal?: AbortSignal
+) => {
+
+
+      return httpClient<SosAlert>(
+      {url: `/circles/${circleId}/sos/${alertId}/resolve`, method: 'POST', signal
+    },
+      );
+    }
+
+
+
+
+export const getResolveSosAlertMutationKey = () => ['resolveSosAlert'] as const;
+
+export const getResolveSosAlertMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext> => {
+
+const mutationKey = getResolveSosAlertMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveSosAlert>>, ResolveSosAlertMutationVariables> = (props) => {
+          const {circleId,alertId} = props ?? {};
+
+          return  resolveSosAlert(circleId,alertId,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof resolveSosAlert>>>
+
+    export type ResolveSosAlertMutationError = UnauthorizedResponse | NotFoundResponse | ConflictResponse
+    export type ResolveSosAlertMutationVariables = {circleId: string;alertId: string}
+
+    /**
+ * @summary Закрыть тревогу
+ */
+export const useResolveSosAlert = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveSosAlert>>,
+        TError,
+        ResolveSosAlertMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveSosAlertMutationOptions(options), queryClient);
     }

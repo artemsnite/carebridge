@@ -35,9 +35,13 @@ import type {
 } from '../model';
 
 
-export const getListSosAlertsResponseMock = (): SosAlert[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})))
+export const getListSosAlertsResponseMock = (): SosAlert[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), resolvedBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), cancelledAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), cancelledBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined])})))
 
-export const getCreateSosAlertResponseMock = (overrideResponse: Partial<Extract<SosAlert, object>> = {}): SosAlert => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
+export const getCreateSosAlertResponseMock = (overrideResponse: Partial<Extract<SosAlert, object>> = {}): SosAlert => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), resolvedBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), cancelledAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), cancelledBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), ...overrideResponse})
+
+export const getCancelSosAlertResponseMock = (overrideResponse: Partial<Extract<SosAlert, object>> = {}): SosAlert => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), resolvedBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), cancelledAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), cancelledBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), ...overrideResponse})
+
+export const getResolveSosAlertResponseMock = (overrideResponse: Partial<Extract<SosAlert, object>> = {}): SosAlert => ({id: faker.string.uuid(), circleId: faker.string.uuid(), status: "ACTIVE", comment: "Упала в коридоре", createdBy: {id: faker.string.uuid(), name: "Анна Петрова"}, createdAt: "2026-10-20T18:30:00Z", resolvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), resolvedBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), cancelledAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), cancelledBy: faker.helpers.arrayElement([{id: faker.string.uuid(), name: "Анна Петрова"}, undefined]), ...overrideResponse})
 
 
 export const getListSosAlertsMockHandler = (overrideResponse?: SosAlert[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SosAlert[]> | SosAlert[]), options?: RequestHandlerOptions) => {
@@ -63,7 +67,33 @@ export const getCreateSosAlertMockHandler = (overrideResponse?: SosAlert | ((inf
       })
   }, options)
 }
+
+export const getCancelSosAlertMockHandler = (overrideResponse?: SosAlert | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SosAlert> | SosAlert), options?: RequestHandlerOptions) => {
+  return http.post('/api/v1/circles/:circleId/sos/:alertId/cancel', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCancelSosAlertResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getResolveSosAlertMockHandler = (overrideResponse?: SosAlert | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SosAlert> | SosAlert), options?: RequestHandlerOptions) => {
+  return http.post('/api/v1/circles/:circleId/sos/:alertId/resolve', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getResolveSosAlertResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSosMock = () => [
   getListSosAlertsMockHandler(),
-  getCreateSosAlertMockHandler()
+  getCreateSosAlertMockHandler(),
+  getCancelSosAlertMockHandler(),
+  getResolveSosAlertMockHandler()
 ]

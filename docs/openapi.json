@@ -931,56 +931,6 @@
                   "items": { "$ref": "#/components/schemas/SosAlert" }
                 }
               }
-            },
-            "/circles/{circleId}/sos/{alertId}/cancel": {
-              "parameters": [
-                { "$ref": "#/components/parameters/CircleId" },
-                { "$ref": "#/components/parameters/AlertId" }
-              ],
-              "post": {
-                "tags": ["sos"],
-                "operationId": "cancelSosAlert",
-                "summary": "Отменить тревогу",
-                "description": "Отменяет активную тревогу в течение первых 10 секунд после создания (SOS-01).\n\nДоступ: участники круга в любой роли.",
-                "responses": {
-                  "200": {
-                    "description": "Тревога отменена",
-                    "content": {
-                      "application/json": {
-                        "schema": { "$ref": "#/components/schemas/SosAlert" }
-                      }
-                    }
-                  },
-                  "401": { "$ref": "#/components/responses/Unauthorized" },
-                  "404": { "$ref": "#/components/responses/NotFound" },
-                  "409": { "$ref": "#/components/responses/Conflict" }
-                }
-              }
-            },
-            "/circles/{circleId}/sos/{alertId}/resolve": {
-              "parameters": [
-                { "$ref": "#/components/parameters/CircleId" },
-                { "$ref": "#/components/parameters/AlertId" }
-              ],
-              "post": {
-                "tags": ["sos"],
-                "operationId": "resolveSosAlert",
-                "summary": "Закрыть тревогу",
-                "description": "Закрывает активную тревогу после того, как ситуация улажена (SOS-07).\n\nДоступ: участники круга в любой роли.",
-                "responses": {
-                  "200": {
-                    "description": "Тревога закрыта",
-                    "content": {
-                      "application/json": {
-                        "schema": { "$ref": "#/components/schemas/SosAlert" }
-                      }
-                    }
-                  },
-                  "401": { "$ref": "#/components/responses/Unauthorized" },
-                  "404": { "$ref": "#/components/responses/NotFound" },
-                  "409": { "$ref": "#/components/responses/Conflict" }
-                }
-              }
             }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
@@ -1013,6 +963,56 @@
           "400": { "$ref": "#/components/responses/ValidationFailed" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/sos/{alertId}/cancel": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/AlertId" }
+      ],
+      "post": {
+        "tags": ["sos"],
+        "operationId": "cancelSosAlert",
+        "summary": "Отменить тревогу",
+        "description": "Отменяет активную тревогу в течение первых 10 секунд после создания (SOS-01).\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Тревога отменена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SosAlert" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/circles/{circleId}/sos/{alertId}/resolve": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/AlertId" }
+      ],
+      "post": {
+        "tags": ["sos"],
+        "operationId": "resolveSosAlert",
+        "summary": "Закрыть тревогу",
+        "description": "Закрывает активную тревогу после того, как ситуация улажена (SOS-07).\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Тревога закрыта",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SosAlert" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
         }
       }
     }

@@ -31,4 +31,10 @@ export interface SosAlert {
   createdAt: string;
   /** Когда тревогу закрыли (SOS-07); у активной тревоги поля нет */
   resolvedAt?: string;
+  /** Кто закрыл тревогу; есть только у тревоги со статусом RESOLVED */
+  resolvedBy?: UserRef;
+  /** Когда тревогу отменили; есть только у тревоги со статусом CANCELLED */
+  cancelledAt?: string;
+  /** Кто отменил тревогу; есть только у тревоги со статусом CANCELLED */
+  cancelledBy?: UserRef;
 }
