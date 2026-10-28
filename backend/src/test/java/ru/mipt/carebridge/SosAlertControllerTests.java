@@ -1,0 +1,104 @@
+package ru.mipt.carebridge;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import ru.mipt.carebridge.controller.SosAlertController;
+import ru.mipt.carebridge.service.SosAlertService;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(SosAlertController.class)
+class SosAlertControllerTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private SosAlertService sosAlertService;
+
+    private final UUID circleId = UUID.randomUUID();
+    private final UUID alertId = UUID.randomUUID();
+    private final String email = "user@example.com";
+
+    @Test
+    void listReturnsOkAndEmptyArray() throws Exception {
+        when(sosAlertService.list(circleId, null, email))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}/sos", circleId)
+                        .with(user(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+
+        verify(sosAlertService).list(circleId, null, email);
+    }
+
+    @Test
+    void createReturnsCreated() throws Exception {
+        UUID idempotencyKey = UUID.randomUUID();
+
+        when(sosAlertService.create(
+                eq(circleId),
+                eq(idempotencyKey),
+                any(),
+                eq(email)
+        )).thenReturn(null);
+
+        mockMvc.perform(post("/api/v1/circles/{circleId}/sos", circleId)
+                        .with(user(email))
+                        .with(csrf())
+                        .header("Idempotency-Key", idempotencyKey.toString())
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isCreated());
+
+        verify(sosAlertService).create(
+                eq(circleId),
+                eq(idempotencyKey),
+                any(),
+                eq(email)
+        );
+    }
+
+    @Test
+    void cancelReturnsOk() throws Exception {
+        when(sosAlertService.cancel(circleId, alertId, email))
+                .thenReturn(null);
+
+        mockMvc.perform(post(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/cancel",
+                        circleId, alertId)
+                        .with(user(email))
+                        .with(csrf()))
+                .andExpect(status().isOk());
+
+        verify(sosAlertService).cancel(circleId, alertId, email);
+    }
+
+    @Test
+    void resolveReturnsOk() throws Exception {
+        when(sosAlertService.resolve(circleId, alertId, email))
+                .thenReturn(null);
+
+        mockMvc.perform(post(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/resolve",
+                        circleId, alertId)
+                        .with(user(email))
+                        .with(csrf()))
+                .andExpect(status().isOk());
+
+        verify(sosAlertService).resolve(circleId, alertId, email);
+    }
+}

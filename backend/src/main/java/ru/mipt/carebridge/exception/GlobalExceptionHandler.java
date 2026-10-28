@@ -108,6 +108,36 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(SosAlertNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handleSosAlertNotFound(
+            SosAlertNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/sos-alert-not-found",
+                "Тревога не найдена",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(SosStateConflictException.class)
+    public ResponseEntity<ProblemResponse> handleSosStateConflict(
+            SosStateConflictException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/sos-state-conflict",
+                "Недопустимое состояние тревоги",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,
