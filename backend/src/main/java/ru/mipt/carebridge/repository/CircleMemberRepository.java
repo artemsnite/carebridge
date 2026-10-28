@@ -20,4 +20,6 @@ public interface CircleMemberRepository
         where member.circleId = :circleId
         """)
     long countByCircleId(@Param("circleId") UUID circleId);
+
+    boolean existsByCircleIdAndUserId(UUID circleId, UUID userId);
 }
