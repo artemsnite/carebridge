@@ -89,6 +89,10 @@ services:
     expose:
       - "80"
 
+  # Telegram бот уведомлений
+  bot:
+    build: ./bot
+
 volumes:
   postgres-data:
   garage-meta:
