@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { useGetCircle, useListCircles } from '@/api/generated'
+import { useListCircles } from '@/api/generated'
 import { useMe } from '@/api/me'
 import { useSignOut } from '@/api/session'
 import { Monogram } from '@/components/core'
@@ -38,7 +38,8 @@ export function Sidebar() {
   const lastCircle = readLastCircle()
   const fallback = circles.find((circle) => circle.id === lastCircle) ?? circles[0]
   const circleId = params.circleId ?? fallback?.id
-  const current = useGetCircle(circleId ?? '', { query: { enabled: Boolean(circleId) } }).data
+  // GET /circles/{id} в спринте 1 не реализован — круг берём из списка, он уже есть у сайдбара
+  const current = circles.find((circle) => circle.id === circleId)
 
   return (
     <nav

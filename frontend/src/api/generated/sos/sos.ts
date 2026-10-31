@@ -43,6 +43,7 @@ import type {
 
 import type {
   ConflictResponse,
+  CreateSosAlertHeaders,
   CreateSosAlertRequest,
   ListSosAlertsParams,
   NotFoundResponse,
@@ -244,6 +245,7 @@ export function useListSosAlertsSuspense<TData = Awaited<ReturnType<typeof listS
  */
 export const createSosAlert = (
     circleId: string,
+    headers: CreateSosAlertHeaders,
     createSosAlertRequest?: CreateSosAlertRequest,
  signal?: AbortSignal
 ) => {
@@ -251,7 +253,7 @@ export const createSosAlert = (
 
       return httpClient<SosAlert>(
       {url: `/circles/${circleId}/sos`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
+      headers: {'Content-Type': 'application/json', ...headers},
       data: createSosAlertRequest, signal
     },
       );
@@ -277,9 +279,9 @@ const {mutation: mutationOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSosAlert>>, CreateSosAlertMutationVariables> = (props) => {
-          const {circleId,data} = props ?? {};
+          const {circleId,headers,data} = props ?? {};
 
-          return  createSosAlert(circleId,data,)
+          return  createSosAlert(circleId,headers,data,)
         }
 
 
@@ -292,7 +294,7 @@ const {mutation: mutationOptions} = options ?
     export type CreateSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createSosAlert>>>
     export type CreateSosAlertMutationBody = CreateSosAlertRequest | undefined
     export type CreateSosAlertMutationError = ValidationFailedResponse | UnauthorizedResponse | NotFoundResponse
-    export type CreateSosAlertMutationVariables = {circleId: string;data?: CreateSosAlertRequest}
+    export type CreateSosAlertMutationVariables = {circleId: string;headers: CreateSosAlertHeaders;data?: CreateSosAlertRequest}
 
     /**
  * @summary Поднять тревогу

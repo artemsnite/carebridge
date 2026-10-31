@@ -28,6 +28,7 @@ export * from './consentGrantedBy';
 export * from './consentMethod';
 export * from './createCircleRequest';
 export * from './createInvitationRequest';
+export * from './createSosAlertHeaders';
 export * from './createSosAlertRequest';
 export * from './fieldError';
 export * from './forbiddenResponse';

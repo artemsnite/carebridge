@@ -16,6 +16,8 @@ export default defineConfig({
       client: 'react-query',
       httpClient: 'axios',
       clean: true,
+      // заголовки из спецификации (Idempotency-Key у SOS) становятся параметрами функций
+      headers: true,
       mock: {
         // baseUrl как у axios (src/api/http-client.ts): без него хендлеры вида */circles/:id
         // перехватывают в браузере и исходники Vite — /src/api/generated/circles/circles.ts
