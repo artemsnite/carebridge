@@ -21,6 +21,6 @@
 import type { Problem } from './problem';
 
 /**
- * Слишком много запросов: сработало ограничение частоты (SEC-04)
+ * Слишком много запросов: сработало ограничение частоты (SEC-05)
  */
 export type TooManyRequestsResponse = Problem;

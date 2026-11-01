@@ -2,7 +2,7 @@ import { defineConfig } from 'orval'
 
 /**
  * Клиент, типы и MSW-моки к API генерируются из OpenAPI — руками их не пишем.
- * Путь к спецификации согласуется в первом спринте (docs/sprints/sprint-1.md).
+ * Путь к спецификации согласуется во втором спринте (docs/sprints/sprint-2.md).
  */
 export default defineConfig({
   carebridge: {

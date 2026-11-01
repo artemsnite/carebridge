@@ -8,6 +8,10 @@ SPA: Vite + React + TypeScript, TanStack Router и Query, Tailwind v4 и shadcn/
 Только каркас: сборка, роутинг, QueryClient, токены темы, настройка orval, линтер Biome,
 Vitest и Playwright с одним дымовым тестом каждый. Экранов пока нет.
 
+## Дизайн
+
+Экраны делаются по [дизайн-системе CareBridge в Claude Design](https://claude.ai/design/p/751f9d44-408b-4625-a530-49e58e03e8bc). Правила — в [../docs/process.md](../docs/process.md), раздел «Дизайн».
+
 ## Требования
 
 Node ≥ 22.19 (в `.nvmrc` — 24) и pnpm 10. Если используешь nvm: `nvm use`.
@@ -32,7 +36,7 @@ pnpm icons <Bulk> # генерация иконок из экспорта Hugeic
 
 Типы, хуки и MSW-моки генерируются из `../docs/openapi.json` командой `pnpm api` в
 `src/api/generated/` — руками этот код не правим. Пока спецификации нет, команда упадёт; путь к
-ней фиксируется в первом спринте (см. `orval.config.ts` и `docs/sprints/sprint-1.md`).
+ней фиксируется во втором спринте (см. `orval.config.ts` и `docs/sprints/sprint-2.md`).
 Транспорт настроен в одном месте — `src/api/http-client.ts` (cookie-сессия, `withCredentials`).
 
 ## Иконки

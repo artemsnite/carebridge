@@ -119,7 +119,7 @@ export const useRegister = <TError = ValidationFailedResponse | Problem | TooMan
       return useMutation(getRegisterMutationOptions(options), queryClient);
     }
     /**
- * Доступ: без сессии. Число попыток ограничено (SEC-04).
+ * Доступ: без сессии. Число попыток ограничено (SEC-05): 5 попыток в минуту с одного IP.
  * @summary Вход по email и паролю
  */
 export const login = (

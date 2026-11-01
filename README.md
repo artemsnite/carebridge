@@ -31,7 +31,7 @@ docker compose up --build
 
 После запуска приложение доступно на `http://localhost:8080` (порт уточнить в `docker-compose.yml`).
 
-> Статус: `docker-compose.yml` и `.env.example` появятся в первом спринте — до этого команда может не работать.
+> Статус: `docker-compose.yml` и `.env.example` появятся во втором спринте — до этого команда может не работать.
 
 ## Документация
 
@@ -41,7 +41,7 @@ docker compose up --build
 - [Пользовательские сценарии](docs/user-stories.md)
 - [Процесс разработки](docs/process.md)
 - [Принятые решения](docs/decisions.md)
-- [Ближайший спринт](docs/sprints/sprint-1.md)
+- [Ближайший спринт](docs/sprints/sprint-3.md)
 
 ## Как вносить изменения
 

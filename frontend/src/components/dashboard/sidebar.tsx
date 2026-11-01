@@ -38,7 +38,7 @@ export function Sidebar() {
   const lastCircle = readLastCircle()
   const fallback = circles.find((circle) => circle.id === lastCircle) ?? circles[0]
   const circleId = params.circleId ?? fallback?.id
-  // GET /circles/{id} в спринте 1 не реализован — круг берём из списка, он уже есть у сайдбара
+  // GET /circles/{id} в спринте 2 не реализован — круг берём из списка, он уже есть у сайдбара
   const current = circles.find((circle) => circle.id === circleId)
 
   return (

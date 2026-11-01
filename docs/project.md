@@ -1,6 +1,6 @@
 # CareBridge — о проекте
 
-> Читай этот файл первым. Остальные документы: [architecture.md](architecture.md), [requirements.md](requirements.md), [user-stories.md](user-stories.md), [process.md](process.md), [decisions.md](decisions.md), [sprint-1.md](sprints/sprint-1.md).
+> Читай этот файл первым. Остальные документы: [architecture.md](architecture.md), [requirements.md](requirements.md), [user-stories.md](user-stories.md), [process.md](process.md), [decisions.md](decisions.md), [sprint-2.md](sprints/sprint-2.md), [sprint-3.md](sprints/sprint-3.md).
 
 ## Что это
 
