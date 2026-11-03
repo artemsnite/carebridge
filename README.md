@@ -9,7 +9,7 @@
 - **Фронтенд:** Vite, React, TypeScript, TanStack Router и Query, orval, shadcn/ui, Tailwind
 - **Бэкенд:** Java, Spring Boot, Spring Security, Flyway, springdoc-openapi
 - **Telegram-бот:** Python, aiogram
-- **Данные и инфраструктура:** PostgreSQL, MinIO, nginx, Docker Compose, GitHub Actions (Redis — с P1)
+- **Данные и инфраструктура:** PostgreSQL, Garage (S3), Mailpit (почта на демо), nginx, Docker Compose, GitHub Actions (Redis — с P1)
 
 ## Структура репозитория
 
@@ -29,9 +29,25 @@ cp .env.example .env     # значения для локальной разра
 docker compose up --build
 ```
 
-После запуска приложение доступно на `http://localhost:8080` (порт уточнить в `docker-compose.yml`).
+После запуска:
 
-> Статус: `docker-compose.yml` и `.env.example` появятся во втором спринте — до этого команда может не работать.
+| Что | Адрес |
+|---|---|
+| Приложение (nginx + SPA, `/api` — бэкенд) | `http://localhost:8080` |
+| Mailpit — все письма приложения: подтверждение почты, сброс пароля, приглашения | `http://localhost:8025` |
+| PostgreSQL (для отладки) | `localhost:5433` |
+
+Порты меняются в `.env` (`WEB_PORT`, `POSTGRES_PORT`); на хост их пробрасывает `docker-compose.override.yml`, на сервере он не применяется.
+
+Mailpit — почтовая заглушка: письма никуда не уходят, а складываются в его веб-интерфейс. Настоящий SMTP-провайдер подключается переменными окружения бэкенда, когда понадобится (ADR-008). Контейнер Mailpit появляется вместе с подтверждением почты (AUTH-01).
+
+### Telegram-бот
+
+Боту нужен токен от [@BotFather](https://t.me/BotFather) в переменной `BOT_TOKEN` (в корневом `.env`). Для разработки заведите своего тестового бота — общий токен в репозиторий не кладём. Без токена остальной стек работает как обычно, просто уведомления в Telegram не уходят. Подробнее — в [bot/README.md](bot/README.md).
+
+### Фронтенд без бэкенда
+
+Для работы над интерфейсом стек не обязателен: `pnpm dev` во `frontend/` поднимает SPA с моками API — см. [frontend/README.md](frontend/README.md).
 
 ## Документация
 
@@ -41,7 +57,7 @@ docker compose up --build
 - [Пользовательские сценарии](docs/user-stories.md)
 - [Процесс разработки](docs/process.md)
 - [Принятые решения](docs/decisions.md)
-- [Ближайший спринт](docs/sprints/sprint-3.md)
+- [Текущий спринт](docs/sprints/sprint-3.md)
 
 ## Как вносить изменения
 
