@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CareBridge API",
-    "version": "0.3.0",
-    "description": "Контракт между SPA и бэкендом.\n\nОбъём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).\n\nЧто добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.\n\nСоглашения (docs/architecture.md, раздел «Контракт API»):\n\n- префикс `/api/v1`, тело запросов и ответов — JSON;\n- идентификаторы — UUID;\n- даты и время — ISO 8601 в UTC (`2026-10-20T18:30:00Z`);\n- ошибки — RFC 7807 (`application/problem+json`), сообщения на русском;\n- сессия живёт в httpOnly-cookie, токенов в JavaScript нет;\n- права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).\n\nЭтот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc."
+    "version": "0.4.0",
+    "description": "Контракт между SPA и бэкендом.\n\nОбъём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).\n\nЧто добавилось в 0.4.0 (черновик к спринту 4): препараты с расписанием (MED-01–03), приёмы и отметки «Принял» / «Пропустил» с эскалацией (MED-04–06), центр уведомлений (NOTIF-01), интервал эскалации у круга, удаление круга (`deleteCircle`).\n\nЧто добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.\n\nСоглашения (docs/architecture.md, раздел «Контракт API»):\n\n- префикс `/api/v1`, тело запросов и ответов — JSON;\n- идентификаторы — UUID;\n- даты и время — ISO 8601 в UTC (`2026-10-20T18:30:00Z`);\n- ошибки — RFC 7807 (`application/problem+json`), сообщения на русском;\n- сессия живёт в httpOnly-cookie, токенов в JavaScript нет;\n- права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).\n\nЭтот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc."
   },
   "servers": [
     {
@@ -20,7 +20,10 @@
     { "name": "consent", "description": "Согласие на обработку данных о здоровье (CIRCLE-08, LEGAL-01)" },
     { "name": "profile", "description": "Профиль подопечного: фото, медкарточка, контакты (PROFILE-01–03)" },
     { "name": "telegram", "description": "Привязка Telegram для уведомлений (ADR-008)" },
-    { "name": "sos", "description": "Тревожная кнопка (SOS-01, SOS-02, SOS-05, SOS-07)" }
+    { "name": "sos", "description": "Тревожная кнопка (SOS-01, SOS-02, SOS-05, SOS-07)" },
+    { "name": "medications", "description": "Препараты и расписание приёма (MED-01–03)" },
+    { "name": "intakes", "description": "Приёмы, отметки и эскалация (MED-04–06)" },
+    { "name": "notifications", "description": "Центр уведомлений в приложении (NOTIF-01, NOTIF-07)" }
   ],
   "paths": {
     "/auth/register": {
@@ -440,6 +443,88 @@
         }
       }
     },
+    "/me/notifications": {
+      "get": {
+        "tags": ["notifications"],
+        "operationId": "listNotifications",
+        "summary": "Центр уведомлений",
+        "description": "Уведомления текущего пользователя из всех его кругов, сначала новые (NOTIF-01). Страницы — курсором: в следующий запрос передаётся `nextCursor` из ответа.\n\nОдно событие даёт не больше одного уведомления на канал (NOTIF-07) — здесь это канал «в приложении».\n\nДоступ: любой вошедший пользователь — только свои уведомления.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Курсор из `nextCursor` предыдущей страницы",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          },
+          {
+            "name": "unreadOnly",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": false }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница уведомлений",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPage" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/me/notifications/unread-count": {
+      "get": {
+        "tags": ["notifications"],
+        "operationId": "getUnreadNotificationCount",
+        "summary": "Сколько непрочитанных",
+        "description": "Для счётчика на колокольчике: фронтенд опрашивает раз в 30 с (ADR-005), список целиком при этом не грузится.\n\nДоступ: любой вошедший пользователь.",
+        "responses": {
+          "200": {
+            "description": "Счётчик",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UnreadCount" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/me/notifications/read": {
+      "post": {
+        "tags": ["notifications"],
+        "operationId": "markNotificationsRead",
+        "summary": "Отметить прочитанными",
+        "description": "Переданные `ids` или все сразу (`all: true`). Чужие и несуществующие идентификаторы молча пропускаются. Открытие уведомления в интерфейсе тоже отмечает его прочитанным.\n\nДоступ: любой вошедший пользователь — только свои уведомления.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MarkNotificationsReadRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Отмечено" },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
     "/circles": {
       "get": {
         "tags": ["circles"],
@@ -531,6 +616,18 @@
             }
           },
           "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["circles"],
+        "operationId": "deleteCircle",
+        "summary": "Удалить круг вместе со всеми записями",
+        "description": "«Удалить тетрадь» (CIRCLE-03): круг, участники, приглашения, подопечный, медкарточка, контакты, препараты, приёмы, тревоги и файлы удаляются для всех. Отменить нельзя — интерфейс спрашивает подтверждение. С P1 перед удалением делается выгрузка (LEGAL).\n\nДоступ: владелец круга.",
+        "responses": {
+          "204": { "description": "Круг удалён" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
@@ -731,6 +828,254 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/medications": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["medications"],
+        "operationId": "listMedications",
+        "summary": "Препараты подопечного",
+        "description": "Действующие препараты, по алфавиту. Отменённые (`deleteMedication`) сюда не попадают; архив с причиной отмены — P1 (MED-09).\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Список препаратов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Medication" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["medications"],
+        "operationId": "createMedication",
+        "summary": "Добавить препарат с расписанием",
+        "description": "Расписание задаётся в часовом поясе подопечного (`Circle.timeZone`, MED-03). Сервер сразу создаёт приёмы на ближайшие дни — их видно в `listIntakes`.\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный видят препараты, но не меняют — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/MedicationRequest" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Препарат добавлен",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Medication" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/medications/{medicationId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/MedicationId" }
+      ],
+      "get": {
+        "tags": ["medications"],
+        "operationId": "getMedication",
+        "summary": "Препарат",
+        "description": "Доступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Препарат",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Medication" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["medications"],
+        "operationId": "updateMedication",
+        "summary": "Изменить препарат или расписание",
+        "description": "Сохраняется целиком. Новое расписание действует с ближайшего приёма: будущие неотмеченные приёмы пересоздаются, прошлые и отмеченные остаются как были.\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный видят препараты, но не меняют — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/MedicationRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Препарат изменён",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Medication" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["medications"],
+        "operationId": "deleteMedication",
+        "summary": "Отменить препарат",
+        "description": "Препарат пропадает из списка и из будущих приёмов; прошлые отметки остаются в истории (мягкое удаление, MED-09 в P1 добавит причину).\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный видят препараты, но не меняют — `403`.",
+        "responses": {
+          "204": { "description": "Препарат отменён" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/medications/{medicationId}/photo": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/MedicationId" }
+      ],
+      "put": {
+        "tags": ["medications"],
+        "operationId": "uploadMedicationPhoto",
+        "summary": "Фото упаковки",
+        "description": "JPEG или PNG до 5 МБ (MED-01) — чтобы сиделка и подопечный узнавали упаковку. Ссылка в ответе живёт 15 минут (SEC-06).\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный видят препараты, но не меняют — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": { "schema": { "$ref": "#/components/schemas/PhotoUpload" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Фото загружено",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Medication" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["medications"],
+        "operationId": "deleteMedicationPhoto",
+        "summary": "Удалить фото упаковки",
+        "description": "Доступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный видят препараты, но не меняют — `403`.",
+        "responses": {
+          "204": { "description": "Фото удалено" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/intakes": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["intakes"],
+        "operationId": "listIntakes",
+        "summary": "Приёмы за день",
+        "description": "Приёмы на дату в поясе подопечного, по времени (MED-04). Экран «Сегодня» и «Лекарства» опрашивают этот метод раз в 30 с; время каждого приёма — и в UTC (`scheduledAt`), и в поясе подопечного (`localTime`), а показать его в своём поясе фронтенд может сам (MED-03).\n\nДоступ: участники круга в любой роли.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "День в поясе подопечного; по умолчанию — сегодня там же",
+            "schema": { "type": "string", "format": "date", "example": "2026-10-23" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Приёмы",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Intake" } }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["intakes"],
+        "operationId": "recordAsNeededIntake",
+        "summary": "Записать приём «по необходимости»",
+        "description": "Для препаратов без расписания (`schedule.asNeeded`, MED-02): приёма в списке нет, пока его не записали. Запись сразу считается отмеченной (`TAKEN`) тем, кто её сделал.\n\nОперация идемпотентна по `Idempotency-Key`, как создание тревоги.\n\nДоступ: участники круга в любой роли.",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AsNeededIntakeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Приём записан",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Intake" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/intakes/{intakeId}/mark": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/IntakeId" }
+      ],
+      "post": {
+        "tags": ["intakes"],
+        "operationId": "markIntake",
+        "summary": "Отметить приём: «Принял» или «Пропустил»",
+        "description": "Одно нажатие (MED-04). Отметить может сам подопечный, сиделка или родственник — сервер сохраняет, кто отметил (MED-05). Отметка останавливает напоминания и эскалацию по этому приёму.\n\nПовторная отметка тем же статусом возвращает приём как есть; другим статусом — меняет отметку (например, «Пропустил» по ошибке → «Принял»), и это видно в `markedBy`/`markedAt`.\n\nДоступ: участники круга в любой роли.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/MarkIntakeRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Приём отмечен",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Intake" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Приём ещё не наступил — отметить можно не раньше чем за 2 часа",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/intake-too-early",
+                  "title": "Рано отмечать",
+                  "status": 409,
+                  "detail": "Этот приём в 20:00 — отметить его можно с 18:00"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1370,6 +1715,20 @@
         "description": "Идентификатор контакта",
         "schema": { "type": "string", "format": "uuid" }
       },
+      "MedicationId": {
+        "name": "medicationId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор препарата",
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "IntakeId": {
+        "name": "intakeId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор приёма",
+        "schema": { "type": "string", "format": "uuid" }
+      },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
@@ -1650,6 +2009,14 @@
             "nullable": true,
             "description": "Телефон подопечного для кнопки «Позвонить»: цифрами, можно с ведущим «+»; `null` — стереть",
             "example": "+74951234567"
+          },
+          "escalationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 240,
+            "description": "Интервал эскалации в минутах (MED-06); меняет только владелец",
+            "example": 30
           }
         }
       },
@@ -1688,6 +2055,14 @@
             "type": "string",
             "format": "uri",
             "description": "Подписанная ссылка на фото подопечного, действует 15 минут (SEC-06). Поля нет, если фото не загружено."
+          },
+          "escalationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 240,
+            "description": "Через сколько минут без отметки приёма уходит следующая волна эскалации (MED-06); по умолчанию 30",
+            "example": 30
           },
           "role": { "$ref": "#/components/schemas/CircleRole" },
           "consentRecorded": {
@@ -2166,6 +2541,309 @@
             "format": "date-time",
             "example": "2026-10-20T18:40:00Z"
           }
+        }
+      },
+      "MedicationForm": {
+        "type": "string",
+        "description": "Форма выпуска: TABLET — таблетка, CAPSULE — капсула, DROPS — капли, LIQUID — раствор или сироп, INJECTION — укол, INHALER — ингалятор, OINTMENT — мазь, OTHER — другое (MED-01).",
+        "enum": [
+          "TABLET",
+          "CAPSULE",
+          "DROPS",
+          "LIQUID",
+          "INJECTION",
+          "INHALER",
+          "OINTMENT",
+          "OTHER"
+        ],
+        "example": "TABLET"
+      },
+      "MealRelation": {
+        "type": "string",
+        "description": "Указание к приёму: BEFORE_MEAL — до еды, WITH_MEAL — во время еды, AFTER_MEAL — после еды, ANY — неважно.",
+        "enum": ["BEFORE_MEAL", "WITH_MEAL", "AFTER_MEAL", "ANY"],
+        "example": "AFTER_MEAL"
+      },
+      "MedicationSchedule": {
+        "type": "object",
+        "description": "Расписание в поясе подопечного (MED-02, MED-03). У «по необходимости» нет времени и дней — приёмы записываются вручную.",
+        "required": ["asNeeded", "startDate"],
+        "properties": {
+          "asNeeded": {
+            "type": "boolean",
+            "description": "Приём «по необходимости», без расписания",
+            "example": false
+          },
+          "times": {
+            "type": "array",
+            "maxItems": 12,
+            "description": "Время приёма «ЧЧ:ММ» в поясе подопечного; для `asNeeded` — пусто",
+            "items": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+            "example": ["08:00", "20:00"]
+          },
+          "daysOfWeek": {
+            "type": "array",
+            "maxItems": 7,
+            "description": "Дни недели, 1 — понедельник … 7 — воскресенье; пусто — каждый день",
+            "items": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 7 },
+            "example": []
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Начало курса",
+            "example": "2026-10-20"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Конец курса включительно; нет — принимать постоянно",
+            "example": "2026-11-20"
+          }
+        }
+      },
+      "Medication": {
+        "type": "object",
+        "required": [
+          "id",
+          "circleId",
+          "name",
+          "form",
+          "dosage",
+          "mealRelation",
+          "schedule",
+          "createdAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "circleId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Эналаприл" },
+          "form": { "$ref": "#/components/schemas/MedicationForm" },
+          "dosage": {
+            "type": "string",
+            "description": "Дозировка как на упаковке",
+            "example": "10 мг"
+          },
+          "amount": { "type": "string", "description": "Сколько за раз", "example": "1 таблетка" },
+          "mealRelation": { "$ref": "#/components/schemas/MealRelation" },
+          "note": { "type": "string", "example": "Запивать водой, не чаем" },
+          "photoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Подписанная ссылка на фото упаковки, 15 минут (SEC-06); нет — фото не загружено"
+          },
+          "schedule": { "$ref": "#/components/schemas/MedicationSchedule" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-20T18:30:00Z"
+          }
+        }
+      },
+      "MedicationRequest": {
+        "type": "object",
+        "description": "Препарат целиком: поле, которого нет в запросе, стирается",
+        "required": ["name", "form", "dosage", "mealRelation", "schedule"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Эналаприл" },
+          "form": { "$ref": "#/components/schemas/MedicationForm" },
+          "dosage": { "type": "string", "minLength": 1, "maxLength": 50, "example": "10 мг" },
+          "amount": { "type": "string", "maxLength": 50, "example": "1 таблетка" },
+          "mealRelation": { "$ref": "#/components/schemas/MealRelation" },
+          "note": { "type": "string", "maxLength": 500, "example": "Запивать водой, не чаем" },
+          "schedule": { "$ref": "#/components/schemas/MedicationSchedule" }
+        }
+      },
+      "IntakeStatus": {
+        "type": "string",
+        "description": "SCHEDULED — время ещё не пришло; DUE — время пришло, ждём отметку (идут напоминания и эскалация); TAKEN — «Принял»; SKIPPED — «Пропустил».",
+        "enum": ["SCHEDULED", "DUE", "TAKEN", "SKIPPED"],
+        "example": "DUE"
+      },
+      "EscalationStep": {
+        "type": "object",
+        "description": "Шаг цепочки напоминаний по приёму: что уже сделано и что будет дальше (MED-06). На экране — «13:00 напомнили маме на планшете · 13:30 написали вам · далее: напишем Олегу».",
+        "required": ["wave", "at", "done", "recipients"],
+        "properties": {
+          "wave": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "0 — напоминание подопечному, 1 — дежурному (до дежурств — владельцу), 2 — всему кругу",
+            "example": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда отправлено или будет отправлено",
+            "example": "2026-10-23T10:30:00Z"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "`true` — уже отправлено, `false` — запланировано",
+            "example": true
+          },
+          "recipients": { "type": "array", "items": { "$ref": "#/components/schemas/UserRef" } }
+        }
+      },
+      "Intake": {
+        "type": "object",
+        "description": "Один приём препарата в конкретный день и время",
+        "required": [
+          "id",
+          "medicationId",
+          "medicationName",
+          "dosage",
+          "scheduledAt",
+          "localTime",
+          "status",
+          "escalation"
+        ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "medicationId": { "type": "string", "format": "uuid" },
+          "medicationName": { "type": "string", "example": "Метформин" },
+          "dosage": { "type": "string", "example": "500 мг" },
+          "amount": { "type": "string", "example": "1 таблетка" },
+          "mealRelation": { "$ref": "#/components/schemas/MealRelation" },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время приёма в UTC",
+            "example": "2026-10-23T10:00:00Z"
+          },
+          "localTime": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "То же время в поясе подопечного",
+            "example": "13:00"
+          },
+          "status": { "$ref": "#/components/schemas/IntakeStatus" },
+          "markedBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто отметил (MED-05); нет у неотмеченного"
+          },
+          "markedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-23T10:12:00Z"
+          },
+          "note": {
+            "type": "string",
+            "description": "Комментарий к отметке",
+            "example": "Выпила после обеда"
+          },
+          "escalation": {
+            "type": "array",
+            "description": "Цепочка напоминаний; у отмеченного приёма будущих шагов нет",
+            "items": { "$ref": "#/components/schemas/EscalationStep" }
+          }
+        }
+      },
+      "MarkIntakeRequest": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["TAKEN", "SKIPPED"],
+            "description": "TAKEN — «Принял», SKIPPED — «Пропустил»",
+            "example": "TAKEN"
+          },
+          "note": { "type": "string", "maxLength": 300, "example": "Выпила после обеда" }
+        }
+      },
+      "AsNeededIntakeRequest": {
+        "type": "object",
+        "required": ["medicationId"],
+        "properties": {
+          "medicationId": { "type": "string", "format": "uuid" },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда принято; по умолчанию — сейчас",
+            "example": "2026-10-23T15:40:00Z"
+          },
+          "note": { "type": "string", "maxLength": 300, "example": "Болела голова" }
+        }
+      },
+      "NotificationType": {
+        "type": "string",
+        "description": "INTAKE_REMINDER — пора принять; INTAKE_ESCALATION — приём не отмечен; SOS_ALERT — тревога; SOS_RESPONSE — кто-то ответил на тревогу; SOS_RESOLVED — тревога закрыта; MEMBER_JOINED — в круг вступил участник.",
+        "enum": [
+          "INTAKE_REMINDER",
+          "INTAKE_ESCALATION",
+          "SOS_ALERT",
+          "SOS_RESPONSE",
+          "SOS_RESOLVED",
+          "MEMBER_JOINED"
+        ],
+        "example": "INTAKE_ESCALATION"
+      },
+      "Notification": {
+        "type": "object",
+        "required": ["id", "circleId", "type", "title", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "circleId": { "type": "string", "format": "uuid" },
+          "type": { "$ref": "#/components/schemas/NotificationType" },
+          "title": {
+            "type": "string",
+            "description": "Готовый текст на русском",
+            "example": "Мама не отметила Метформин"
+          },
+          "body": { "type": "string", "example": "Приём в 13:00. Напомнили маме на планшете." },
+          "intakeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Куда вести по нажатию: приём (для INTAKE_*)"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Куда вести по нажатию: тревога (для SOS_*)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-23T10:30:00Z"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда прочитано; у непрочитанного поля нет"
+          }
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "required": ["items", "unreadCount"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Notification" } },
+          "nextCursor": {
+            "type": "string",
+            "description": "Курсор следующей страницы; нет — это последняя"
+          },
+          "unreadCount": { "type": "integer", "format": "int32", "minimum": 0, "example": 3 }
+        }
+      },
+      "UnreadCount": {
+        "type": "object",
+        "required": ["count"],
+        "properties": {
+          "count": { "type": "integer", "format": "int32", "minimum": 0, "example": 3 }
+        }
+      },
+      "MarkNotificationsReadRequest": {
+        "type": "object",
+        "description": "Либо `ids`, либо `all: true`",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "maxItems": 100,
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "all": { "type": "boolean", "example": false }
         }
       },
       "Problem": {
