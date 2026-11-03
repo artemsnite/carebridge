@@ -90,4 +90,41 @@ describe('AlarmLayer (SOS-05)', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /SOS.*Открыть/ })).toBeInTheDocument()
   })
+
+  it('свёрнутая тревога не разворачивается на следующих опросах, новая — разворачивается', async () => {
+    let current = [alert]
+    server.use(
+      http.get('*/api/v1/me', () =>
+        HttpResponse.json({
+          ...anna,
+          email: 'anna@example.com',
+          emailVerified: true,
+          timeZone: 'Europe/Moscow',
+          createdAt: '2026-10-20T18:30:00Z',
+        }),
+      ),
+      http.get('*/api/v1/circles/:id/sos', () => HttpResponse.json(current)),
+      http.get('*/api/v1/circles/:id/members', () => HttpResponse.json([])),
+    )
+    const { queryClient } = await renderWithProviders(<AlarmLayer circle={circle} />)
+
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Свернуть' }),
+    )
+
+    // та же тревога пришла снова, уже с ответом — экран остаётся свёрнутым
+    current = [
+      {
+        ...alert,
+        responses: [{ user: boris, kind: 'CALLING', respondedAt: new Date().toISOString() }],
+      },
+    ]
+    await queryClient.refetchQueries()
+    await screen.findByText(/Борис/, { selector: '.cb-alarmbar__meta' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+    current = [{ ...alert, id: '5e5e5e5e-0000-4000-8000-000000000002' }, alert]
+    await queryClient.refetchQueries()
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+  })
 })
