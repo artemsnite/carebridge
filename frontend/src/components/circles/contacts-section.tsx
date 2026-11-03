@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
   getListCircleContactsQueryKey,
@@ -14,7 +14,7 @@ import { readProblem } from '@/api/problem'
 import { applyServerErrors } from '@/components/auth/server-errors'
 import { Button, IconButton } from '@/components/core'
 import { Dialog, LoadError, SkeletonList, StaleNotice } from '@/components/feedback'
-import { Input } from '@/components/forms'
+import { Input, Select } from '@/components/forms'
 import { Delete02Icon } from '@/components/icons/bulk/delete-02'
 import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
 import { SectionRule } from '@/components/navigation'
@@ -163,7 +163,6 @@ function ContactForm({
   contact?: Contact
   onDone: () => void
 }) {
-  const id = useId()
   const create = useCreateCircleContact()
   const update = useUpdateCircleContact()
   const {
@@ -207,20 +206,7 @@ function ContactForm({
       aria-label={contact ? `Контакт: ${contact.name}` : 'Новый контакт'}
       className="grid max-w-[800px] grid-cols-1 gap-x-6 gap-y-4 border-b border-rule bg-band px-(--gutter) py-5 md:grid-cols-2"
     >
-      <div className="cb-field">
-        <label className="cb-field__label" htmlFor={`${id}-kind`}>
-          Кто это
-        </label>
-        <div className="cb-field__control">
-          <select id={`${id}-kind`} className="cb-field__input" {...register('kind')}>
-            {Object.entries(CONTACT_KIND_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <Select label="Кто это" options={CONTACT_KIND_LABELS} {...register('kind')} />
       <Input
         label="Имя или название"
         placeholder="Смирнова Елена Павловна, терапевт"

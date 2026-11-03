@@ -1,7 +1,9 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
+import type { InvitableRole } from '@/api/generated/model'
 import { Button } from '@/components/core'
 import { Input } from '@/components/forms'
 import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
+import { INVITABLE_ROLES, ROLE_LABELS } from './roles'
 import { inviteEmailSchema } from './schemas'
 
 /**
@@ -9,6 +11,8 @@ import { inviteEmailSchema } from './schemas'
  * (или «Создать круг»), как и остальные правки на экране.
  *
  * В макете «Почта или телефон», но API приглашает только по почте (CreateInvitationRequest.email).
+ * Роль выбирается сразу (в макете её нет, но без неё сиделку пришлось бы звать родственником и
+ * понижать — а до понижения она видела бы больше, чем ей положено).
  */
 export function InviteForm({
   taken,
@@ -16,9 +20,11 @@ export function InviteForm({
 }: {
   /** Почты, которые уже в круге или приглашены */
   taken: string[]
-  onInvite: (email: string) => void
+  onInvite: (email: string, role: InvitableRole) => void
 }) {
+  const id = useId()
   const [value, setValue] = useState('')
+  const [role, setRole] = useState<InvitableRole>('RELATIVE')
   const [error, setError] = useState<string>()
 
   const submit = (event: FormEvent) => {
@@ -33,7 +39,7 @@ export function InviteForm({
       setError('Этот человек уже в круге или приглашён')
       return
     }
-    onInvite(email)
+    onInvite(email, role)
     setValue('')
     setError(undefined)
   }
@@ -58,6 +64,23 @@ export function InviteForm({
         }}
         className="min-w-45 flex-1"
       />
+      <div className="cb-field w-auto">
+        <div className="cb-field__control">
+          <select
+            id={`${id}-role`}
+            aria-label="Роль нового участника"
+            className="cb-field__input"
+            value={role}
+            onChange={(event) => setRole(event.target.value as InvitableRole)}
+          >
+            {INVITABLE_ROLES.map((value) => (
+              <option key={value} value={value}>
+                {ROLE_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       <Button
         type="submit"
         variant="secondary"
