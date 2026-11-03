@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CareBridge API",
-    "version": "0.2.0",
-    "description": "Контракт между SPA и бэкендом.\n\nОбъём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.\n\nСоглашения (docs/architecture.md, раздел «Контракт API»):\n\n- префикс `/api/v1`, тело запросов и ответов — JSON;\n- идентификаторы — UUID;\n- даты и время — ISO 8601 в UTC (`2026-10-20T18:30:00Z`);\n- ошибки — RFC 7807 (`application/problem+json`), сообщения на русском;\n- сессия живёт в httpOnly-cookie, токенов в JavaScript нет;\n- права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).\n\nЭтот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc."
+    "version": "0.3.0",
+    "description": "Контракт между SPA и бэкендом.\n\nОбъём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).\n\nЧто добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.\n\nСоглашения (docs/architecture.md, раздел «Контракт API»):\n\n- префикс `/api/v1`, тело запросов и ответов — JSON;\n- идентификаторы — UUID;\n- даты и время — ISO 8601 в UTC (`2026-10-20T18:30:00Z`);\n- ошибки — RFC 7807 (`application/problem+json`), сообщения на русском;\n- сессия живёт в httpOnly-cookie, токенов в JavaScript нет;\n- права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).\n\nЭтот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc."
   },
   "servers": [
     {
@@ -18,7 +18,9 @@
     { "name": "members", "description": "Участники и роли (CIRCLE-03, CIRCLE-05)" },
     { "name": "invitations", "description": "Приглашения в круг (CIRCLE-02)" },
     { "name": "consent", "description": "Согласие на обработку данных о здоровье (CIRCLE-08, LEGAL-01)" },
-    { "name": "sos", "description": "Тревожная кнопка (SOS-01, SOS-02)" }
+    { "name": "profile", "description": "Профиль подопечного: фото, медкарточка, контакты (PROFILE-01–03)" },
+    { "name": "telegram", "description": "Привязка Telegram для уведомлений (ADR-008)" },
+    { "name": "sos", "description": "Тревожная кнопка (SOS-01, SOS-02, SOS-05, SOS-07)" }
   ],
   "paths": {
     "/auth/register": {
@@ -379,6 +381,65 @@
         }
       }
     },
+    "/me/telegram": {
+      "get": {
+        "tags": ["telegram"],
+        "operationId": "getTelegramLink",
+        "summary": "Привязан ли Telegram",
+        "description": "После того как пользователь открыл ссылку из `createTelegramLinkCode` и нажал «Старт» в боте, здесь появляется `linked: true`. Пока экран профиля ждёт привязки, фронтенд опрашивает этот метод раз в 3 с.\n\nДоступ: любой вошедший пользователь — только свою привязку.",
+        "responses": {
+          "200": {
+            "description": "Состояние привязки",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TelegramLink" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "delete": {
+        "tags": ["telegram"],
+        "operationId": "unlinkTelegram",
+        "summary": "Отвязать Telegram",
+        "description": "Бот перестаёт присылать уведомления этому пользователю. Привязать заново можно новым кодом.\n\nДоступ: любой вошедший пользователь — только свою привязку.",
+        "responses": {
+          "204": { "description": "Telegram отвязан (или не был привязан)" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/me/telegram/link-code": {
+      "post": {
+        "tags": ["telegram"],
+        "operationId": "createTelegramLinkCode",
+        "summary": "Получить код для привязки Telegram",
+        "description": "Выдаёт одноразовый код, который живёт 10 минут, и ссылку на бота с этим кодом. Пользователь открывает ссылку и нажимает «Старт»: бот получает `/start <код>`, передаёт код бэкенду (протокол — docs/architecture.md, «Связь бэкенда и бота») и отвечает «Telegram привязан». Новый код отменяет прежний.\n\nДоступ: любой вошедший пользователь.",
+        "responses": {
+          "201": {
+            "description": "Код выдан",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TelegramLinkCode" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": {
+            "description": "Telegram уже привязан — сначала отвяжите",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/telegram-already-linked",
+                  "title": "Telegram уже привязан",
+                  "status": 409,
+                  "detail": "Чтобы привязать другой аккаунт, сначала отвяжите текущий"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
     "/circles": {
       "get": {
         "tags": ["circles"],
@@ -450,8 +511,8 @@
       "patch": {
         "tags": ["circles"],
         "operationId": "updateCircle",
-        "summary": "Изменить название круга, имя подопечного или часовой пояс",
-        "description": "Доступ: владелец круга.",
+        "summary": "Изменить круг и профиль подопечного",
+        "description": "Меняются только переданные поля; `null` стирает необязательное поле профиля подопечного (PROFILE-01). Фото подопечного меняется отдельно — `uploadCareRecipientPhoto`.\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -470,6 +531,203 @@
             }
           },
           "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/care-recipient/photo": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "put": {
+        "tags": ["profile"],
+        "operationId": "uploadCareRecipientPhoto",
+        "summary": "Загрузить фото подопечного",
+        "description": "JPEG или PNG до 5 МБ (PROFILE-01). Файл кладётся в хранилище, в круге возвращается ссылка на 15 минут (SEC-06).\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": { "schema": { "$ref": "#/components/schemas/PhotoUpload" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Фото загружено, в круге новая ссылка",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Circle" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "413": {
+            "description": "Файл больше 5 МБ",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/payload-too-large",
+                  "title": "Файл слишком большой",
+                  "status": 413,
+                  "detail": "Размер фото не должен превышать 5 МБ"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Неподдерживаемый формат файла",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" },
+                "example": {
+                  "type": "https://carebridge.ru/problems/unsupported-media-type",
+                  "title": "Формат не поддерживается",
+                  "status": 415,
+                  "detail": "Подойдёт JPEG или PNG"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["profile"],
+        "operationId": "deleteCareRecipientPhoto",
+        "summary": "Удалить фото подопечного",
+        "description": "Доступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "responses": {
+          "204": { "description": "Фото удалено" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/medical-card": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["profile"],
+        "operationId": "getMedicalCard",
+        "summary": "Медкарточка подопечного",
+        "description": "Диагнозы, аллергии, группа крови, полис ОМС (PROFILE-02). У круга карточка есть всегда: пока её не заполнили, списки пустые и нет `updatedAt`.\n\nЭто данные о здоровье (152-ФЗ, ст. 10): пока у круга `consentRecorded: false`, интерфейс показывает предупреждение о согласии (CIRCLE-08).\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Медкарточка",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MedicalCard" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["profile"],
+        "operationId": "updateMedicalCard",
+        "summary": "Сохранить медкарточку",
+        "description": "Карточка сохраняется целиком: поле, которого нет в запросе, стирается.\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/MedicalCardRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Медкарточка сохранена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MedicalCard" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/contacts": {
+      "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+      "get": {
+        "tags": ["profile"],
+        "operationId": "listCircleContacts",
+        "summary": "Контакты вокруг подопечного",
+        "description": "Лечащий врач, поликлиника, сиделка, соседи, экстренные контакты (PROFILE-03) — в порядке добавления.\n\nДоступ: участники круга в любой роли.",
+        "responses": {
+          "200": {
+            "description": "Список контактов",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["profile"],
+        "operationId": "createCircleContact",
+        "summary": "Добавить контакт",
+        "description": "Доступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ContactRequest" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Контакт добавлен",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Contact" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/contacts/{contactId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/ContactId" }
+      ],
+      "put": {
+        "tags": ["profile"],
+        "operationId": "updateCircleContact",
+        "summary": "Изменить контакт",
+        "description": "Контакт сохраняется целиком: поле, которого нет в запросе, стирается.\n\nДоступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ContactRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Контакт изменён",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Contact" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["profile"],
+        "operationId": "deleteCircleContact",
+        "summary": "Удалить контакт",
+        "description": "Доступ: владелец и родственник (`RELATIVE`). Сиделка и подопечный — `403`.",
+        "responses": {
+          "204": { "description": "Контакт удалён" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
@@ -1000,7 +1258,15 @@
         "tags": ["sos"],
         "operationId": "resolveSosAlert",
         "summary": "Закрыть тревогу",
-        "description": "Закрывает активную тревогу после того, как ситуация улажена (SOS-07).\n\nДоступ: участники круга в любой роли, кроме подопечного (`RECIPIENT`).",
+        "description": "Закрывает активную тревогу после того, как ситуация улажена (SOS-07). Комментарий видят все участники, он попадает в журнал вместе с тревогой.\n\nДоступ: участники круга в любой роли, кроме подопечного (`RECIPIENT`).",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResolveSosAlertRequest" }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Тревога закрыта",
@@ -1010,7 +1276,42 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/circles/{circleId}/sos/{alertId}/responses": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CircleId" },
+        { "$ref": "#/components/parameters/AlertId" }
+      ],
+      "post": {
+        "tags": ["sos"],
+        "operationId": "respondToSosAlert",
+        "summary": "Ответить на тревогу",
+        "description": "«Еду», «Звоню» или «Не могу» (SOS-05). У каждого участника одна запись: повторный ответ заменяет прежний. В ответе — тревога целиком, с ответами всех участников.\n\nДоступ: участники круга в любой роли, кроме подопечного (`RECIPIENT`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RespondToSosAlertRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ответ записан",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SosAlert" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" }
         }
@@ -1061,6 +1362,13 @@
         "required": true,
         "description": "Токен из ссылки-приглашения",
         "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+      },
+      "ContactId": {
+        "name": "contactId",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор контакта",
+        "schema": { "type": "string", "format": "uuid" }
       },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
@@ -1300,7 +1608,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "Имя подопечного (PROFILE-01; остальные поля профиля добавятся позже)",
+            "description": "Имя подопечного (PROFILE-01); остальной профиль заполняется в `updateCircle`",
             "example": "Зоя Ивановна"
           },
           "timeZone": {
@@ -1321,7 +1629,28 @@
             "maxLength": 100,
             "example": "Зоя Ивановна"
           },
-          "timeZone": { "type": "string", "example": "Europe/Moscow" }
+          "timeZone": { "type": "string", "example": "Europe/Moscow" },
+          "careRecipientBirthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Дата рождения; `null` — стереть",
+            "example": "1948-03-12"
+          },
+          "careRecipientAddress": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true,
+            "description": "Адрес подопечного — его видят на экране тревоги; `null` — стереть",
+            "example": "Москва, ул. Лесная, 12, кв. 45"
+          },
+          "careRecipientPhone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "nullable": true,
+            "description": "Телефон подопечного для кнопки «Позвонить»: цифрами, можно с ведущим «+»; `null` — стереть",
+            "example": "+74951234567"
+          }
         }
       },
       "Circle": {
@@ -1339,7 +1668,27 @@
           "id": { "type": "string", "format": "uuid" },
           "name": { "type": "string", "example": "Бабушка Зоя" },
           "careRecipientName": { "type": "string", "example": "Зоя Ивановна" },
-          "timeZone": { "type": "string", "example": "Europe/Moscow" },
+          "timeZone": {
+            "type": "string",
+            "description": "Часовой пояс подопечного (PROFILE-01, MED-03)",
+            "example": "Europe/Moscow"
+          },
+          "careRecipientBirthDate": { "type": "string", "format": "date", "example": "1948-03-12" },
+          "careRecipientAddress": {
+            "type": "string",
+            "description": "Видно на экране тревоги",
+            "example": "Москва, ул. Лесная, 12, кв. 45"
+          },
+          "careRecipientPhone": {
+            "type": "string",
+            "description": "Для кнопки «Позвонить» на экране тревоги",
+            "example": "+74951234567"
+          },
+          "careRecipientPhotoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Подписанная ссылка на фото подопечного, действует 15 минут (SEC-06). Поля нет, если фото не загружено."
+          },
           "role": { "$ref": "#/components/schemas/CircleRole" },
           "consentRecorded": {
             "type": "boolean",
@@ -1541,7 +1890,7 @@
       },
       "SosAlert": {
         "type": "object",
-        "required": ["id", "circleId", "status", "createdBy", "createdAt"],
+        "required": ["id", "circleId", "status", "createdBy", "createdAt", "responses"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "circleId": { "type": "string", "format": "uuid" },
@@ -1569,6 +1918,16 @@
           "cancelledBy": {
             "$ref": "#/components/schemas/UserRef",
             "description": "Кто отменил тревогу; есть только у тревоги со статусом CANCELLED"
+          },
+          "resolutionComment": {
+            "type": "string",
+            "description": "Комментарий при закрытии (SOS-07)",
+            "example": "Давление, приехала, всё хорошо"
+          },
+          "responses": {
+            "type": "array",
+            "description": "Ответы участников, по одному на человека (SOS-05). Кто ещё не ответил, в списке нет — фронтенд сверяет со списком участников.",
+            "items": { "$ref": "#/components/schemas/SosResponse" }
           }
         }
       },
@@ -1585,6 +1944,228 @@
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "name": { "type": "string", "example": "Анна Петрова" }
+        }
+      },
+      "SosResponseKind": {
+        "type": "string",
+        "description": "GOING — «Еду»; CALLING — «Звоню»; UNAVAILABLE — «Не могу» (SOS-05).",
+        "enum": ["GOING", "CALLING", "UNAVAILABLE"],
+        "example": "GOING"
+      },
+      "SosResponse": {
+        "type": "object",
+        "required": ["user", "kind", "respondedAt"],
+        "properties": {
+          "user": { "$ref": "#/components/schemas/UserRef", "description": "Кто ответил" },
+          "kind": { "$ref": "#/components/schemas/SosResponseKind" },
+          "etaMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "Через сколько минут будет на месте; только у GOING",
+            "example": 25
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-20T18:31:00Z"
+          }
+        }
+      },
+      "RespondToSosAlertRequest": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "$ref": "#/components/schemas/SosResponseKind" },
+          "etaMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "Только для GOING: через сколько минут будете на месте",
+            "example": 25
+          }
+        }
+      },
+      "ResolveSosAlertRequest": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Что случилось и чем закончилось",
+            "example": "Давление, приехала, всё хорошо"
+          }
+        }
+      },
+      "BloodType": {
+        "type": "string",
+        "description": "Группа крови и резус: O_POSITIVE — 0(I) Rh+, O_NEGATIVE — 0(I) Rh−, A_POSITIVE — A(II) Rh+, A_NEGATIVE — A(II) Rh−, B_POSITIVE — B(III) Rh+, B_NEGATIVE — B(III) Rh−, AB_POSITIVE — AB(IV) Rh+, AB_NEGATIVE — AB(IV) Rh−.",
+        "enum": [
+          "O_POSITIVE",
+          "O_NEGATIVE",
+          "A_POSITIVE",
+          "A_NEGATIVE",
+          "B_POSITIVE",
+          "B_NEGATIVE",
+          "AB_POSITIVE",
+          "AB_NEGATIVE"
+        ],
+        "example": "A_POSITIVE"
+      },
+      "MedicalCard": {
+        "type": "object",
+        "description": "Медкарточка подопечного (PROFILE-02)",
+        "required": ["diagnoses", "allergies"],
+        "properties": {
+          "diagnoses": {
+            "type": "array",
+            "items": { "type": "string" },
+            "example": ["Гипертония II ст.", "Сахарный диабет 2 типа"]
+          },
+          "allergies": {
+            "type": "array",
+            "items": { "type": "string" },
+            "example": ["Пенициллин"]
+          },
+          "bloodType": { "$ref": "#/components/schemas/BloodType" },
+          "omsPolicyNumber": {
+            "type": "string",
+            "description": "Номер полиса ОМС",
+            "example": "7712345678901234"
+          },
+          "notes": { "type": "string", "example": "Слуховой аппарат на левом ухе" },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда карточку сохранили в последний раз; поля нет, пока её не заполняли",
+            "example": "2026-10-20T18:30:00Z"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/UserRef",
+            "description": "Кто сохранил карточку в последний раз"
+          }
+        }
+      },
+      "MedicalCardRequest": {
+        "type": "object",
+        "description": "Медкарточка целиком: поле, которого нет в запросе, стирается",
+        "required": ["diagnoses", "allergies"],
+        "properties": {
+          "diagnoses": {
+            "type": "array",
+            "maxItems": 50,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "example": ["Гипертония II ст.", "Сахарный диабет 2 типа"]
+          },
+          "allergies": {
+            "type": "array",
+            "maxItems": 50,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "example": ["Пенициллин"]
+          },
+          "bloodType": { "$ref": "#/components/schemas/BloodType" },
+          "omsPolicyNumber": {
+            "type": "string",
+            "pattern": "^[0-9]{16}$",
+            "description": "Номер полиса ОМС — 16 цифр",
+            "example": "7712345678901234"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "example": "Слуховой аппарат на левом ухе"
+          }
+        }
+      },
+      "ContactKind": {
+        "type": "string",
+        "description": "DOCTOR — лечащий врач; CLINIC — поликлиника; CAREGIVER — сиделка не из круга; NEIGHBOR — соседи; EMERGENCY — экстренный контакт; OTHER — другое (PROFILE-03).",
+        "enum": ["DOCTOR", "CLINIC", "CAREGIVER", "NEIGHBOR", "EMERGENCY", "OTHER"],
+        "example": "DOCTOR"
+      },
+      "Contact": {
+        "type": "object",
+        "required": ["id", "kind", "name", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "kind": { "$ref": "#/components/schemas/ContactKind" },
+          "name": { "type": "string", "example": "Смирнова Елена Павловна, терапевт" },
+          "phone": { "type": "string", "example": "+74957654321" },
+          "address": { "type": "string", "example": "Поликлиника № 134, каб. 210" },
+          "note": { "type": "string", "example": "Приём по вторникам и четвергам" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-20T18:30:00Z"
+          }
+        }
+      },
+      "ContactRequest": {
+        "type": "object",
+        "description": "Контакт целиком: поле, которого нет в запросе, стирается",
+        "required": ["kind", "name"],
+        "properties": {
+          "kind": { "$ref": "#/components/schemas/ContactKind" },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "Смирнова Елена Павловна, терапевт"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "description": "Телефон цифрами, можно с ведущим «+»",
+            "example": "+74957654321"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Поликлиника № 134, каб. 210"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Приём по вторникам и четвергам"
+          }
+        }
+      },
+      "TelegramLink": {
+        "type": "object",
+        "description": "Привязка Telegram текущего пользователя",
+        "required": ["linked"],
+        "properties": {
+          "linked": { "type": "boolean", "example": true },
+          "username": {
+            "type": "string",
+            "description": "Имя в Telegram без «@»; у аккаунта его может не быть",
+            "example": "anna_petrova"
+          },
+          "linkedAt": { "type": "string", "format": "date-time", "example": "2026-10-20T18:30:00Z" }
+        }
+      },
+      "TelegramLinkCode": {
+        "type": "object",
+        "required": ["code", "deepLink", "expiresAt"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Одноразовый код, живёт 10 минут",
+            "example": "Kq7mZ2xPa9"
+          },
+          "deepLink": {
+            "type": "string",
+            "format": "uri",
+            "description": "Ссылка на бота с кодом: открывает Telegram, кнопка «Старт» отправит боту `/start <код>`",
+            "example": "https://t.me/carebridge_bot?start=Kq7mZ2xPa9"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-20T18:40:00Z"
+          }
         }
       },
       "Problem": {

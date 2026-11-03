@@ -4,7 +4,9 @@
  * CareBridge API
  * Контракт между SPA и бэкендом.
  *
- * Объём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.
+ * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
+ *
+ * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
  *
  * Соглашения (docs/architecture.md, раздел «Контракт API»):
  *
@@ -16,9 +18,10 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.3.0
  */
 
+export * from './bloodType';
 export * from './circle';
 export * from './circleMember';
 export * from './circleRole';
@@ -26,6 +29,9 @@ export * from './conflictResponse';
 export * from './consent';
 export * from './consentGrantedBy';
 export * from './consentMethod';
+export * from './contact';
+export * from './contactKind';
+export * from './contactRequest';
 export * from './createCircleRequest';
 export * from './createInvitationRequest';
 export * from './createSosAlertHeaders';
@@ -41,14 +47,22 @@ export * from './invitationStatus';
 export * from './listInvitationsParams';
 export * from './listSosAlertsParams';
 export * from './loginRequest';
+export * from './medicalCard';
+export * from './medicalCardRequest';
 export * from './notFoundResponse';
 export * from './photoUpload';
 export * from './problem';
 export * from './recordConsentRequest';
 export * from './registerRequest';
 export * from './resetPasswordRequest';
+export * from './resolveSosAlertRequest';
+export * from './respondToSosAlertRequest';
 export * from './sosAlert';
+export * from './sosResponse';
+export * from './sosResponseKind';
 export * from './sosStatus';
+export * from './telegramLink';
+export * from './telegramLinkCode';
 export * from './tokenRequest';
 export * from './tooManyRequestsResponse';
 export * from './transferOwnershipRequest';
