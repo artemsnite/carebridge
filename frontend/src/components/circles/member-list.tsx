@@ -7,8 +7,10 @@ import { Clock01Icon } from '@/components/icons/bulk/clock-01'
 import { INVITABLE_ROLES, ROLE_LABELS } from './roles'
 
 const row = 'flex min-h-16 items-center gap-3.5 border-b border-rule px-(--gutter) py-2'
-const who = 'flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-[1.35] text-ink-2'
-const whoName = 'text-base font-semibold text-ink [overflow-wrap:anywhere]'
+// почта без пробелов на телефоне иначе вылезает на роль — разрешаем перенос в любом месте
+const who =
+  'flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-[1.35] text-ink-2 [overflow-wrap:anywhere]'
+const whoName = 'text-base font-semibold text-ink'
 
 export interface MemberListProps {
   members: CircleMember[]
@@ -53,34 +55,37 @@ export function MemberList({
         return (
           <div key={member.userId} className={row}>
             <Monogram name={member.name} size="sm" />
-            <div className={who}>
-              <b className={whoName}>
-                {member.name}
-                {isMe && ' (вы)'}
-              </b>
-              <span>
-                {member.email}
-                {member.phone && ` · ${member.phone}`}
-              </span>
+            {/* На телефоне роль — под контактом, иначе имени и почте остаётся меньше 100 px */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 md:flex-row md:items-center md:gap-3.5">
+              <div className={who}>
+                <b className={whoName}>
+                  {member.name}
+                  {isMe && ' (вы)'}
+                </b>
+                <span>
+                  {member.email}
+                  {member.phone && ` · ${member.phone}`}
+                </span>
+              </div>
+              {editable ? (
+                <select
+                  aria-label={`Роль: ${member.name}`}
+                  value={role}
+                  onChange={(event) =>
+                    onRoleChange(member.userId, event.target.value as InvitableRole)
+                  }
+                  className="min-h-11 flex-none cursor-pointer rounded-sm border-[1.5px] border-(--control-border) bg-sheet px-2.5 text-sm text-ink focus-visible:outline-offset-1"
+                >
+                  {INVITABLE_ROLES.map((value) => (
+                    <option key={value} value={value}>
+                      {ROLE_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="flex-none text-sm text-ink-2 md:px-3">{ROLE_LABELS[role]}</span>
+              )}
             </div>
-            {editable ? (
-              <select
-                aria-label={`Роль: ${member.name}`}
-                value={role}
-                onChange={(event) =>
-                  onRoleChange(member.userId, event.target.value as InvitableRole)
-                }
-                className="min-h-11 cursor-pointer rounded-sm border-[1.5px] border-(--control-border) bg-sheet px-2.5 text-sm text-ink focus-visible:outline-offset-1"
-              >
-                {INVITABLE_ROLES.map((value) => (
-                  <option key={value} value={value}>
-                    {ROLE_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="px-3 text-sm text-ink-2">{ROLE_LABELS[role]}</span>
-            )}
             {editable ? (
               <IconButton
                 icon={Cancel01Icon}
@@ -88,7 +93,8 @@ export function MemberList({
                 onClick={() => onRemove(member.userId)}
               />
             ) : (
-              canManage && <span className="w-12 flex-none" />
+              // пустое место под «убрать», чтобы роли стояли одной колонкой
+              canManage && <span className="w-12 flex-none max-md:hidden" />
             )}
           </div>
         )

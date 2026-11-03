@@ -3,6 +3,7 @@ import { CircleForm } from '@/components/circles/circle-form'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
 
 export const Route = createFileRoute('/circles/$circleId/settings/')({
+  staticData: { subScreen: true },
   component: CircleSettingsPage,
 })
 

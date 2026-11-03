@@ -9,6 +9,7 @@ import { readLastCircle } from '@/lib/last-circle'
  * экран «Без круга»: создать свой или войти по приглашению (CIRCLE-01).
  */
 export const Route = createFileRoute('/circles/')({
+  staticData: { subScreen: true },
   beforeLoad: async ({ context }) => {
     const circles = await context.queryClient.ensureQueryData(getListCirclesQueryOptions())
     const last = readLastCircle()

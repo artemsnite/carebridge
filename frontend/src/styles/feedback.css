@@ -17,6 +17,20 @@
     padding: var(--gutter);
   }
 
+  /* auto — лист снизу на телефоне и по центру с ширины планшета */
+  @media (width >= 48rem) {
+    .cb-overlay--auto {
+      align-items: center;
+      padding: var(--gutter);
+    }
+
+    .cb-overlay--auto .cb-dialog {
+      border: 2px solid var(--text-1);
+      border-top-width: var(--border-heavy);
+      animation: cb-rise var(--dur-base) var(--ease-out);
+    }
+  }
+
   /* Лист снизу (телефон) или по центру (компьютер): верхняя кромка 3px чернилами, без теней */
   .cb-dialog {
     width: 100%;

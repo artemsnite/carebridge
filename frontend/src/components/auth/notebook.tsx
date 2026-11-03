@@ -23,7 +23,8 @@ export function NotebookPage({ className, children }: { className?: string; chil
         className,
       )}
     >
-      <div className="relative min-h-full pt-30 pr-10 pb-10 pl-[calc(var(--margin-col)+2.5rem)]">
+      {/* На телефоне линия поля ближе к краю, иначе на 360 px форме не хватит ширины */}
+      <div className="relative min-h-full pt-10 pr-5 pb-10 pl-[calc(var(--margin-col)+1.25rem)] [--margin-col:40px] md:pt-30 md:pr-10 md:pl-[calc(var(--margin-col)+2.5rem)] md:[--margin-col:88px]">
         <span
           className="pointer-events-none absolute inset-y-0 left-(--margin-col) w-[1.5px] bg-margin"
           aria-hidden="true"

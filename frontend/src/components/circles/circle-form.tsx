@@ -193,6 +193,7 @@ export function CircleForm({ circle }: { circle?: Circle }) {
       <PageHeader
         eyebrow={isNew ? 'Новый круг' : circle.name}
         title={isNew ? 'О ком вы заботитесь' : 'Настройки круга'}
+        onBack={cancel}
       />
 
       <SectionRule label="Подопечный" />
