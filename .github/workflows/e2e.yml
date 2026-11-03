@@ -1,0 +1,56 @@
+name: E2E
+
+# Playwright против настоящего стека: docker compose поднимает nginx + SPA, backend,
+# PostgreSQL и Garage, тесты ходят в http://localhost:8080 как браузер пользователя.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: E2E on docker compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-frontend
+
+      - name: Start stack
+        run: |
+          cp .env.example .env
+          # web тянет за собой backend, postgres и garage; ждём, пока все станут healthy
+          docker compose up --build --detach --wait --wait-timeout 300 web
+
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Playwright (stack)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          MAILPIT_URL: http://localhost:8025
+        run: pnpm test:e2e
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail 300
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-stack
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+
+      - if: always()
+        run: docker compose down --volumes
