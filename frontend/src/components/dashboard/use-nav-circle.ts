@@ -8,13 +8,17 @@ import { readLastCircle } from '@/lib/last-circle'
  */
 export function useNavCircle() {
   const params = useParams({ strict: false })
-  const circles = useListCircles().data ?? []
+  const list = useListCircles().data
+  const circles = list ?? []
 
   const lastCircle = readLastCircle()
   const fallback = circles.find((circle) => circle.id === lastCircle) ?? circles[0]
-  const circleId = params.circleId ?? fallback?.id
   // круг из списка: он уже загружен для переключателя, отдельный GET /circles/{id} не нужен
-  const current = circles.find((circle) => circle.id === circleId)
+  const fromUrl = circles.find((circle) => circle.id === params.circleId)
+  // Чужого круга из адреса в списке нет — разделы ведут в свой круг, а не снова в «Круг не найден».
+  // Пока список грузится, верим адресу.
+  const circleId = list ? (fromUrl ?? fallback)?.id : (params.circleId ?? fallback?.id)
+  const current = list ? (fromUrl ?? fallback) : undefined
 
   return { circles, circleId, current }
 }

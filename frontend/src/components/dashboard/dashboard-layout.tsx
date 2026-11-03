@@ -1,6 +1,8 @@
 import { useMatches } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { Notice } from '@/components/feedback'
 import { TabBar } from '@/components/navigation'
+import { useOnline } from '@/lib/use-online'
 import { AccountMenu } from './account-menu'
 import { CircleSwitcher } from './circle-switcher'
 import { SECTIONS } from './sections'
@@ -25,6 +27,7 @@ declare module '@tanstack/react-router' {
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const subScreen = useMatches({ select: (matches) => matches.some((m) => m.staticData.subScreen) })
   const { circles, circleId, current } = useNavCircle()
+  const online = useOnline()
 
   return (
     <div className="flex h-dvh flex-col md:grid md:grid-cols-[248px_minmax(0,1fr)]">
@@ -36,6 +39,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             <CircleSwitcher current={current} circles={circles} className="min-w-0 flex-1" />
             <AccountMenu />
           </div>
+        )}
+        {!online && (
+          <Notice
+            tone="offline"
+            text="Показаны последние загруженные данные. Изменения не сохранятся, пока нет интернета"
+            className="sticky top-0 z-(--z-nav)"
+          />
         )}
         {children}
       </main>

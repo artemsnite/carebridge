@@ -22,6 +22,7 @@ import { useMe } from '@/api/me'
 import { applyServerErrors } from '@/components/auth/server-errors'
 import { Button } from '@/components/core'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { LoadError, SkeletonList, StaleNotice } from '@/components/feedback'
 import { NotebookField, NotebookForm } from '@/components/forms'
 import { SectionRule } from '@/components/navigation'
 import { rememberLastCircle } from '@/lib/last-circle'
@@ -234,6 +235,11 @@ export function CircleForm({ circle }: { circle?: Circle }) {
       <SectionRule
         label={`Участники · ${members.length + invitations.length + draft.invites.length}`}
       />
+      <StaleNotice query={membersQuery} />
+      {!isNew && membersQuery.isPending && <SkeletonList rows={2} />}
+      {!isNew && membersQuery.isError && membersQuery.data === undefined && (
+        <LoadError onRetry={() => membersQuery.refetch()} retrying={membersQuery.isFetching} />
+      )}
       <MemberList
         members={members}
         invitations={invitations}
