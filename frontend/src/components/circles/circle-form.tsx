@@ -15,7 +15,6 @@ import {
   updateCircle,
   updateCircleMemberRole,
   useListCircleMembers,
-  useListCircles,
   useListInvitations,
 } from '@/api/generated'
 import type { Circle, CircleMember, InvitableRole } from '@/api/generated/model'
@@ -60,7 +59,6 @@ export function CircleForm({ circle }: { circle?: Circle }) {
   const circleId = circle?.id ?? ''
   const canManage = isNew || circle.role === 'OWNER'
 
-  const hasCircles = (useListCircles().data?.length ?? 0) > 0
   const membersQuery = useListCircleMembers(circleId, { query: { enabled: !isNew } })
   // Приглашения отдаются только владельцу: в них токен, который даёт право войти в круг
   const invitationsQuery = useListInvitations(
@@ -287,11 +285,10 @@ export function CircleForm({ circle }: { circle?: Circle }) {
           >
             {isNew ? 'Создать круг' : 'Сохранить'}
           </Button>
-          {(!isNew || hasCircles) && (
-            <Button variant="quiet" onClick={cancel}>
-              Отмена
-            </Button>
-          )}
+          {/* Без кругов «Отмена» возвращает на экран «Без круга» */}
+          <Button variant="quiet" onClick={cancel}>
+            Отмена
+          </Button>
           {errors.root?.server && (
             <p role="alert" className="text-sm font-semibold text-clay">
               {errors.root.server.message}
