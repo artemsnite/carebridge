@@ -17,13 +17,23 @@ export const loginSchema = z.object({
 
 export type LoginValues = z.infer<typeof loginSchema>
 
+const newPassword = z
+  .string()
+  .min(8, 'Пароль не короче 8 символов')
+  .max(128, 'Пароль не длиннее 128 символов')
+
+export const forgotPasswordSchema = z.object({ email })
+
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
+
+export const resetPasswordSchema = z.object({ password: newPassword })
+
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
+
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Впишите, как вас зовут').max(100, 'Имя не длиннее 100 символов'),
   email,
-  password: z
-    .string()
-    .min(8, 'Пароль не короче 8 символов')
-    .max(128, 'Пароль не длиннее 128 символов'),
+  password: newPassword,
   acceptedTerms: z.boolean().refine((accepted) => accepted, 'Без согласия аккаунт создать нельзя'),
 })
 

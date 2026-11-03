@@ -255,7 +255,7 @@ export const useLogout = <TError = UnauthorizedResponse,
       return useMutation(getLogoutMutationOptions(options), queryClient);
     }
     /**
- * Токен из письма одноразовый и живёт 24 часа (AUTH-01).
+ * Токен из письма одноразовый и живёт 24 часа (AUTH-01). Ссылка в письме ведёт на SPA: `https://<домен>/verify-email?token=<токен>`, страница сама вызывает этот метод.
  *
  * Доступ: без сессии — по ссылке можно прийти из другого браузера.
  * @summary Подтвердить почту по ссылке из письма
@@ -391,7 +391,7 @@ export const useResendEmailVerification = <TError = UnauthorizedResponse | Probl
       return useMutation(getResendEmailVerificationMutationOptions(options), queryClient);
     }
     /**
- * Отправляет письмо со ссылкой (AUTH-03). Ответ всегда `202`, даже если такого email нет: иначе по ответу можно перебрать зарегистрированные адреса.
+ * Отправляет письмо со ссылкой `https://<домен>/reset-password?token=<токен>` (AUTH-03); на этой странице SPA спрашивает новый пароль и вызывает `resetPassword`. Ответ всегда `202`, даже если такого email нет: иначе по ответу можно перебрать зарегистрированные адреса.
  *
  * Доступ: без сессии. Частота запросов ограничена.
  * @summary Запросить ссылку для восстановления пароля
