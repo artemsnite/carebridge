@@ -41,7 +41,7 @@ export function PageHeader({
           {actions}
         </div>
       )}
-      <h1 className="col-span-2 font-serif text-(length:--type-page-title-size) leading-(--type-page-title-leading) font-semibold tracking-(--tracking-tight) text-ink md:col-span-1 md:mt-0.5">
+      <h1 className="col-span-2 font-serif text-(length:--type-page-title-size) leading-(--type-page-title-leading) font-semibold tracking-(--tracking-tight) text-ink md:col-span-1 md:col-start-1 md:mt-0.5">
         {title}
       </h1>
     </header>

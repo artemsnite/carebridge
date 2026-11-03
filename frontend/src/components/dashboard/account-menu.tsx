@@ -1,13 +1,15 @@
+import { Link } from '@tanstack/react-router'
 import { useCallback, useRef, useState } from 'react'
 import { useMe } from '@/api/me'
 import { useSignOut } from '@/api/session'
 import { Monogram } from '@/components/core'
 import { Logout03Icon } from '@/components/icons/bulk/logout-03'
+import { UserCircleIcon } from '@/components/icons/bulk/user-circle'
 import { useDismiss } from '@/lib/use-dismiss'
 
 /**
  * Кто вошёл — на телефоне, где нет нижней строки боковой панели: монограмма открывает меню
- * с именем, почтой и «Выйти». Меню устроено как у переключателя круга.
+ * с именем, почтой, «Профиль» и «Выйти». Меню устроено как у переключателя круга.
  */
 export function AccountMenu() {
   const me = useMe()
@@ -27,7 +29,7 @@ export function AccountMenu() {
         onClick={() => setOpen(!open)}
         className="grid size-(--touch-min) place-items-center rounded-sm hover:bg-band aria-expanded:bg-band focus-visible:outline-offset-1"
       >
-        <Monogram name={me.name} size="sm" />
+        <Monogram name={me.name} src={me.photoUrl} size="sm" />
       </button>
 
       {open && (
@@ -40,6 +42,17 @@ export function AccountMenu() {
             <span className="truncate">{me.email}</span>
           </div>
           <div className="my-1.5 h-px bg-rule" />
+          <Link
+            to="/profile"
+            role="menuitem"
+            onClick={close}
+            className="flex min-h-13 w-full items-center gap-2 py-2 pr-3.5 pl-2.5 text-left text-ink no-underline hover:bg-band focus-visible:outline-offset-1"
+          >
+            <span className="grid w-6 flex-none place-items-center text-primary">
+              <UserCircleIcon size={20} className="cb-icon" />
+            </span>
+            <b className="text-base font-semibold">Профиль</b>
+          </Link>
           <button
             type="button"
             role="menuitem"

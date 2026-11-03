@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CirclesRouteRouteImport } from './routes/circles/route'
+import { Route as ProfileRouteRouteImport } from './routes/profile/route'
 import { Route as CirclesIndexRouteImport } from './routes/circles/index'
 import { Route as CirclesCircleIdRouteRouteImport } from './routes/circles/$circleId/route'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as ProfileIndexRouteImport } from './routes/profile/index'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
@@ -37,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const CirclesRouteRoute = CirclesRouteRouteImport.update({
   id: '/circles',
   path: '/circles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRouteRoute = ProfileRouteRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CirclesIndexRoute = CirclesIndexRouteImport.update({
@@ -63,6 +70,11 @@ const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileIndexRoute = ProfileIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProfileRouteRoute,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
@@ -134,11 +146,13 @@ const CirclesCircleIdTodayIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/circles': typeof CirclesRouteRouteWithChildren
+  '/profile': typeof ProfileRouteRouteWithChildren
   '/circles/$circleId': typeof CirclesCircleIdRouteRouteWithChildren
   '/circles/': typeof CirclesIndexRoute
   '/design/': typeof DesignIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/profile/': typeof ProfileIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
@@ -158,6 +172,7 @@ export interface FileRoutesByTo {
   '/design': typeof DesignIndexRoute
   '/forgot-password': typeof ForgotPasswordIndexRoute
   '/login': typeof LoginIndexRoute
+  '/profile': typeof ProfileIndexRoute
   '/register': typeof RegisterIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
@@ -175,11 +190,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/circles': typeof CirclesRouteRouteWithChildren
+  '/profile': typeof ProfileRouteRouteWithChildren
   '/circles/$circleId': typeof CirclesCircleIdRouteRouteWithChildren
   '/circles/': typeof CirclesIndexRoute
   '/design/': typeof DesignIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/profile/': typeof ProfileIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
@@ -198,11 +215,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/circles'
+    | '/profile'
     | '/circles/$circleId'
     | '/circles/'
     | '/design/'
     | '/forgot-password/'
     | '/login/'
+    | '/profile/'
     | '/register/'
     | '/reset-password/'
     | '/verify-email/'
@@ -222,6 +241,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/forgot-password'
     | '/login'
+    | '/profile'
     | '/register'
     | '/reset-password'
     | '/verify-email'
@@ -238,11 +258,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/circles'
+    | '/profile'
     | '/circles/$circleId'
     | '/circles/'
     | '/design/'
     | '/forgot-password/'
     | '/login/'
+    | '/profile/'
     | '/register/'
     | '/reset-password/'
     | '/verify-email/'
@@ -260,6 +282,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CirclesRouteRoute: typeof CirclesRouteRouteWithChildren
+  ProfileRouteRoute: typeof ProfileRouteRouteWithChildren
   DesignIndexRoute: typeof DesignIndexRoute
   ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
@@ -283,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/circles'
       fullPath: '/circles'
       preLoaderRoute: typeof CirclesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/circles/': {
@@ -319,6 +349,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/profile/': {
+      id: '/profile/'
+      path: '/'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof ProfileIndexRouteImport
+      parentRoute: typeof ProfileRouteRoute
     }
     '/register/': {
       id: '/register/'
@@ -446,9 +483,22 @@ const CirclesRouteRouteWithChildren = CirclesRouteRoute._addFileChildren(
   CirclesRouteRouteChildren,
 )
 
+interface ProfileRouteRouteChildren {
+  ProfileIndexRoute: typeof ProfileIndexRoute
+}
+
+const ProfileRouteRouteChildren: ProfileRouteRouteChildren = {
+  ProfileIndexRoute: ProfileIndexRoute,
+}
+
+const ProfileRouteRouteWithChildren = ProfileRouteRoute._addFileChildren(
+  ProfileRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CirclesRouteRoute: CirclesRouteRouteWithChildren,
+  ProfileRouteRoute: ProfileRouteRouteWithChildren,
   DesignIndexRoute: DesignIndexRoute,
   ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
