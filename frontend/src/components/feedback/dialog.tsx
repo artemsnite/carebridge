@@ -8,8 +8,8 @@ export interface DialogProps {
   text?: ReactNode
   /** Кнопки столбиком: главное действие первым */
   actions?: ReactNode
-  /** sheet — лист снизу (телефон), center — по центру (компьютер) */
-  placement?: 'sheet' | 'center'
+  /** sheet — лист снизу, center — по центру, auto — лист на телефоне и по центру на компьютере */
+  placement?: 'sheet' | 'center' | 'auto'
   /** false — нельзя закрыть по подложке и Escape (подтверждение закрытия тревоги) */
   dismissible?: boolean
   className?: string
@@ -23,7 +23,7 @@ export function Dialog({
   title,
   text,
   actions,
-  placement = 'sheet',
+  placement = 'auto',
   dismissible = true,
   className,
   children,
@@ -43,7 +43,11 @@ export function Dialog({
     // biome-ignore lint/a11y/noStaticElementInteractions: клик по подложке дублирует Escape и кнопку «Не сейчас»
     // biome-ignore lint/a11y/useKeyWithClickEvents: с клавиатуры диалог закрывается по Escape
     <div
-      className={cn('cb-overlay', placement === 'center' && 'cb-overlay--center')}
+      className={cn(
+        'cb-overlay',
+        placement === 'center' && 'cb-overlay--center',
+        placement === 'auto' && 'cb-overlay--auto',
+      )}
       onClick={dismissible ? onClose : undefined}
     >
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: клик только не даёт закрыть диалог по подложке */}

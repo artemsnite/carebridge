@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { CircleForm } from '@/components/circles/circle-form'
 
 export const Route = createFileRoute('/circles/new/')({
+  staticData: { subScreen: true },
   component: NewCirclePage,
 })
 
