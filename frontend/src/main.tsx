@@ -31,8 +31,11 @@ async function enableMocks() {
   if (!import.meta.env.DEV || import.meta.env.VITE_API_MOCKS === 'off') {
     return
   }
-  const { worker } = await import('./mocks/browser')
-  await worker.start({ onUnhandledFrame: 'bypass' })
+  const mocks = await import('./mocks/browser')
+  await mocks.worker.start({ onUnhandledFrame: 'bypass' })
+  // Для ручных проверок состояний из консоли:
+  // __msw.worker.use(__msw.http.get('/api/v1/circles/:id', () => __msw.HttpResponse.json({}, { status: 404 })))
+  Object.assign(window, { __msw: mocks })
 }
 
 const rootElement = document.getElementById('root')
