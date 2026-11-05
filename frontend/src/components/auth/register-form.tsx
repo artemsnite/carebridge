@@ -18,7 +18,8 @@ import {
 import { type RegisterValues, registerSchema } from './schemas'
 import { applyServerErrors } from './server-errors'
 
-export function RegisterForm() {
+/** `redirect` — куда вернуть после входа, например на страницу приглашения */
+export function RegisterForm({ redirect }: { redirect?: string }) {
   const id = useId()
   const navigate = useNavigate()
   const signUp = useSignUp()
@@ -42,7 +43,7 @@ export function RegisterForm() {
     signUp.mutate(
       { data: { ...values, timeZone } },
       {
-        onSuccess: () => navigate({ to: '/' }),
+        onSuccess: () => navigate({ to: redirect ?? '/' }),
         onError: (error) =>
           applyServerErrors(error, setError, ['name', 'email', 'password', 'acceptedTerms'], {
             409: 'email',
@@ -142,7 +143,7 @@ export function RegisterForm() {
 
       <p className={cn('text-ink-2', onLine)}>
         Уже есть тетрадь?{' '}
-        <Link to="/login" className="font-semibold">
+        <Link to="/login" search={{ redirect }} className="font-semibold">
           Войти
         </Link>
       </p>

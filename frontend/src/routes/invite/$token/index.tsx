@@ -1,29 +1,22 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { ensureCsrfCookie } from '@/api/session'
 import { AuthLayout } from '@/components/auth/auth-layout'
+import { Invitation } from '@/components/circles/invitation'
 
 /**
- * Приглашение в круг по ссылке из письма или по коду с экрана «Без круга».
- * Пока заготовка: превью круга, вход или регистрация и вступление — задача CIRCLE-02 (#31).
+ * Приглашение в круг по ссылке из письма или по коду с экрана «Без круга» (CIRCLE-02).
+ * Открывается и без входа: Борис видит, куда его зовут, ещё до регистрации.
  */
 export const Route = createFileRoute('/invite/$token/')({
+  beforeLoad: ({ context }) => ensureCsrfCookie(context.queryClient),
   component: InvitePage,
 })
 
 function InvitePage() {
+  const { token } = Route.useParams()
   return (
     <AuthLayout>
-      <div className="flex max-w-[375px] flex-col gap-4">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight text-ink">Приглашение</h1>
-        <p className="text-base text-ink-2">
-          Вступить в круг по приглашению пока нельзя — эта страница появится совсем скоро.
-        </p>
-        <Link
-          to="/circles"
-          className="font-semibold text-(--text-link) underline decoration-2 underline-offset-4"
-        >
-          Вернуться
-        </Link>
-      </div>
+      <Invitation token={token} />
     </AuthLayout>
   )
 }

@@ -37,10 +37,11 @@ import { SectionRule } from '@/components/navigation'
 import { rememberLastCircle } from '@/lib/last-circle'
 import { BLOOD_TYPE_LABELS } from './care-labels'
 import { CareRecipientPhoto } from './care-recipient-photo'
+import { ConsentSection } from './consent-section'
 import { ContactsSection } from './contacts-section'
 import { DangerZone } from './danger-zone'
 import { InviteForm } from './invite-form'
-import { MemberList } from './member-list'
+import { type DraftInvite, MemberList } from './member-list'
 import {
   type CareRecipientInput,
   type CareRecipientValues,
@@ -53,13 +54,10 @@ interface Draft {
   roles: Record<string, InvitableRole>
   removed: string[]
   revoked: string[]
-  invites: string[]
+  invites: DraftInvite[]
 }
 
 const EMPTY_DRAFT: Draft = { roles: {}, removed: [], revoked: [], invites: [] }
-
-/** Пока в приглашении нет выбора роли (как в макете), зовём родственником — роль меняется потом */
-const INVITE_ROLE: InvitableRole = 'RELATIVE'
 
 /** Значения формы из круга и медкарточки: всё — строки, как в полях ввода */
 function toInput(circle?: Circle, card?: MedicalCard): CareRecipientInput {
@@ -173,8 +171,8 @@ export function CircleForm({
     await queryClient.invalidateQueries({ queryKey: getListCirclesQueryKey() })
 
     try {
-      for (const email of draft.invites) {
-        await createInvitation(created.id, { role: INVITE_ROLE, email })
+      for (const invite of draft.invites) {
+        await createInvitation(created.id, invite)
       }
     } catch {
       // Круг уже есть — открываем его настройки: там видно, какие приглашения не ушли
@@ -229,9 +227,9 @@ export function CircleForm({
         await revokeInvitation(circleId, invitationId)
         left.revoked = left.revoked.filter((id) => id !== invitationId)
       }
-      for (const email of draft.invites) {
-        await createInvitation(circleId, { role: INVITE_ROLE, email })
-        left.invites = left.invites.filter((value) => value !== email)
+      for (const invite of draft.invites) {
+        await createInvitation(circleId, invite)
+        left.invites = left.invites.filter((value) => value.email !== invite.email)
       }
     } finally {
       setDraft(left)
@@ -273,7 +271,7 @@ export function CircleForm({
   const taken = [
     ...members.map((member) => member.email),
     ...invitations.flatMap((invitation) => (invitation.email ? [invitation.email] : [])),
-    ...draft.invites,
+    ...draft.invites.map((invite) => invite.email),
   ].map((email) => email.toLowerCase())
 
   return (
@@ -439,7 +437,7 @@ export function CircleForm({
         onDropDraft={(email) =>
           setDraft((current) => ({
             ...current,
-            invites: current.invites.filter((value) => value !== email),
+            invites: current.invites.filter((value) => value.email !== email),
           }))
         }
       />
@@ -447,8 +445,11 @@ export function CircleForm({
         <>
           <InviteForm
             taken={taken}
-            onInvite={(email) =>
-              setDraft((current) => ({ ...current, invites: [...current.invites, email] }))
+            onInvite={(email, role) =>
+              setDraft((current) => ({
+                ...current,
+                invites: [...current.invites, { email, role }],
+              }))
             }
           />
           <p className="px-(--gutter) pb-7 text-sm text-ink-2">
@@ -458,6 +459,8 @@ export function CircleForm({
           </p>
         </>
       )}
+
+      {!isNew && <ConsentSection circleId={circleId} canManage={canManage} />}
 
       {!isNew && <DangerZone circle={circle} meId={me.id} />}
 
