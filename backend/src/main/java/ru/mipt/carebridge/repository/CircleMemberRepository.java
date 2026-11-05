@@ -7,6 +7,7 @@ import ru.mipt.carebridge.entity.CircleMember;
 import ru.mipt.carebridge.entity.CircleMemberId;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface CircleMemberRepository
@@ -22,4 +23,9 @@ public interface CircleMemberRepository
     long countByCircleId(@Param("circleId") UUID circleId);
 
     boolean existsByCircleIdAndUserId(UUID circleId, UUID userId);
+
+    Optional<CircleMember> findByCircleIdAndUserId(
+            UUID circleId,
+            UUID userId
+    );
 }

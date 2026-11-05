@@ -1,0 +1,102 @@
+package ru.mipt.carebridge.service;
+
+import org.springframework.stereotype.Service;
+import ru.mipt.carebridge.entity.CircleMember;
+import ru.mipt.carebridge.entity.CircleRole;
+import ru.mipt.carebridge.exception.CircleAccessDeniedException;
+import ru.mipt.carebridge.exception.CircleNotFoundException;
+import ru.mipt.carebridge.repository.CircleMemberRepository;
+
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Единственный источник прав участника круга.
+ *
+ * <p>Проверка сначала устанавливает членство, чтобы чужой круг всегда выглядел
+ * как отсутствующий, и только потом проверяет роль.
+ */
+@Service
+public class PermissionMatrix {
+
+    public enum Section {
+        CIRCLE,
+        SOS
+    }
+
+    public enum Action {
+        READ,
+        CREATE,
+        UPDATE,
+        DELETE,
+        CANCEL,
+        RESOLVE
+    }
+
+    private static final Map<Section, Map<Action, Set<CircleRole>>> PERMISSIONS =
+            permissions();
+
+    private final CircleMemberRepository circleMemberRepository;
+
+    public PermissionMatrix(CircleMemberRepository circleMemberRepository) {
+        this.circleMemberRepository = circleMemberRepository;
+    }
+
+    public CircleRole require(
+            UUID circleId,
+            UUID userId,
+            Section section,
+            Action action
+    ) {
+        CircleMember member = circleMemberRepository
+                .findByCircleIdAndUserId(circleId, userId)
+                .orElseThrow(CircleNotFoundException::new);
+
+        if (!isAllowed(member.getRole(), section, action)) {
+            throw new CircleAccessDeniedException();
+        }
+
+        return member.getRole();
+    }
+
+    public static boolean isAllowed(
+            CircleRole role,
+            Section section,
+            Action action
+    ) {
+        return PERMISSIONS
+                .getOrDefault(section, Map.of())
+                .getOrDefault(action, Set.of())
+                .contains(role);
+    }
+
+    private static Map<Section, Map<Action, Set<CircleRole>>> permissions() {
+        EnumMap<Section, Map<Action, Set<CircleRole>>> permissions =
+                new EnumMap<>(Section.class);
+        EnumSet<CircleRole> allRoles = EnumSet.allOf(CircleRole.class);
+        EnumMap<Action, Set<CircleRole>> circle =
+                new EnumMap<>(Action.class);
+        circle.put(Action.READ, EnumSet.copyOf(allRoles));
+        circle.put(Action.UPDATE, EnumSet.of(CircleRole.OWNER));
+        permissions.put(Section.CIRCLE, Map.copyOf(circle));
+
+        EnumMap<Action, Set<CircleRole>> sos =
+                new EnumMap<>(Action.class);
+        sos.put(Action.READ, EnumSet.copyOf(allRoles));
+        sos.put(Action.CREATE, EnumSet.copyOf(allRoles));
+        sos.put(Action.CANCEL, EnumSet.copyOf(allRoles));
+        sos.put(
+                Action.RESOLVE,
+                EnumSet.of(
+                        CircleRole.OWNER,
+                        CircleRole.RELATIVE,
+                        CircleRole.CAREGIVER
+                )
+        );
+        permissions.put(Section.SOS, Map.copyOf(sos));
+        return Map.copyOf(permissions);
+    }
+}
