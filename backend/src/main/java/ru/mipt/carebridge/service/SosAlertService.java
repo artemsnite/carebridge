@@ -11,7 +11,6 @@ import ru.mipt.carebridge.entity.SosStatus;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.SosAlertNotFoundException;
 import ru.mipt.carebridge.exception.SosStateConflictException;
-import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 
@@ -23,16 +22,16 @@ import java.util.UUID;
 public class SosAlertService {
 
     private final SosAlertRepository sosAlertRepository;
-    private final CircleMemberRepository circleMemberRepository;
+    private final PermissionMatrix permissionMatrix;
     private final UserRepository userRepository;
 
     public SosAlertService(
             SosAlertRepository sosAlertRepository,
-            CircleMemberRepository circleMemberRepository,
+            PermissionMatrix permissionMatrix,
             UserRepository userRepository
     ) {
         this.sosAlertRepository = sosAlertRepository;
-        this.circleMemberRepository = circleMemberRepository;
+        this.permissionMatrix = permissionMatrix;
         this.userRepository = userRepository;
     }
 
@@ -44,7 +43,12 @@ public class SosAlertService {
             String email
     ) {
         User user = getUser(email);
-        checkMembership(circleId, user.getId());
+        permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.SOS,
+                PermissionMatrix.Action.CREATE
+        );
 
         var existing = sosAlertRepository
                 .findByCircleIdAndIdempotencyKey(circleId, idempotencyKey);
@@ -72,7 +76,12 @@ public class SosAlertService {
             String email
     ) {
         User user = getUser(email);
-        checkMembership(circleId, user.getId());
+        permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.SOS,
+                PermissionMatrix.Action.READ
+        );
 
         List<SosAlert> alerts =
                 sosAlertRepository.findAllByCircleIdOrderByCreatedAtDesc(circleId);
@@ -90,7 +99,12 @@ public class SosAlertService {
             String email
     ) {
         User user = getUser(email);
-        checkMembership(circleId, user.getId());
+        permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.SOS,
+                PermissionMatrix.Action.CANCEL
+        );
 
         SosAlert alert = getAlert(circleId, alertId);
 
@@ -120,7 +134,12 @@ public class SosAlertService {
             String email
     ) {
         User user = getUser(email);
-        checkMembership(circleId, user.getId());
+        permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.SOS,
+                PermissionMatrix.Action.RESOLVE
+        );
 
         SosAlert alert = getAlert(circleId, alertId);
 
@@ -138,13 +157,6 @@ public class SosAlertService {
     private User getUser(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new SosAlertNotFoundException());
-    }
-
-    private void checkMembership(UUID circleId, UUID userId) {
-        if (!circleMemberRepository.existsByCircleIdAndUserId(circleId, userId)) {
-            // По контракту SOS отсутствие доступа к кругу скрываем через 404.
-            throw new SosAlertNotFoundException();
-        }
     }
 
     private SosAlert getAlert(UUID circleId, UUID alertId) {

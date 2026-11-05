@@ -123,6 +123,36 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(CircleNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handleCircleNotFound(
+            CircleNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Не найдено",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(CircleAccessDeniedException.class)
+    public ResponseEntity<ProblemResponse> handleCircleAccessDenied(
+            CircleAccessDeniedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.FORBIDDEN,
+                "https://carebridge.ru/problems/forbidden",
+                "Доступ запрещён",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
     @ExceptionHandler(SosStateConflictException.class)
     public ResponseEntity<ProblemResponse> handleSosStateConflict(
             SosStateConflictException exception,

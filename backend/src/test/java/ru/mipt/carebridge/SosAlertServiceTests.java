@@ -15,6 +15,7 @@ import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.service.PermissionMatrix;
 import ru.mipt.carebridge.service.SosAlertService;
 import ru.mipt.carebridge.exception.SosStateConflictException;
 
@@ -34,6 +35,9 @@ class SosAlertServiceTests {
 
     @Mock
     private CircleMemberRepository circleMemberRepository;
+
+    @Mock
+    private PermissionMatrix permissionMatrix;
 
     @Mock
     private UserRepository userRepository;
@@ -61,9 +65,12 @@ class SosAlertServiceTests {
         lenient().when(userRepository.findById(userId))
                 .thenReturn(Optional.of(user));
 
-        when(circleMemberRepository.existsByCircleIdAndUserId(
-                circleId, userId
-        )).thenReturn(true);
+        lenient().when(permissionMatrix.require(
+                eq(circleId),
+                eq(userId),
+                any(PermissionMatrix.Section.class),
+                any(PermissionMatrix.Action.class)
+        )).thenReturn(ru.mipt.carebridge.entity.CircleRole.OWNER);
     }
 
     @Test
