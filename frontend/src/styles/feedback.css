@@ -74,8 +74,10 @@
   }
 
   /* Плашка во всю ширину: нет связи, не обновилось, к сведению */
+  /* На узком экране действие переносится под текст, а не сжимает его */
   .cb-notice {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 12px;
     padding: 12px var(--gutter);
@@ -86,7 +88,7 @@
   }
 
   .cb-notice__body {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
     font-size: var(--text-sm);
     line-height: 1.4;

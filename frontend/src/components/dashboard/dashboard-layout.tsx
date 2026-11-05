@@ -1,5 +1,6 @@
 import { useMatches } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { VerifyEmailNotice } from '@/components/auth/verify-email-notice'
 import { Notice } from '@/components/feedback'
 import { TabBar } from '@/components/navigation'
 import { useOnline } from '@/lib/use-online'
@@ -47,6 +48,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             className="sticky top-0 z-(--z-nav)"
           />
         )}
+        <VerifyEmailNotice />
         {children}
       </main>
 
