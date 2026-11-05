@@ -18,6 +18,7 @@ import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as CirclesCircleIdIndexRouteImport } from './routes/circles/$circleId/index'
 import { Route as CirclesNewIndexRouteImport } from './routes/circles/new/index'
+import { Route as InviteTokenIndexRouteImport } from './routes/invite/$token/index'
 import { Route as CirclesCircleIdCalendarIndexRouteImport } from './routes/circles/$circleId/calendar/index'
 import { Route as CirclesCircleIdDiaryIndexRouteImport } from './routes/circles/$circleId/diary/index'
 import { Route as CirclesCircleIdMedsIndexRouteImport } from './routes/circles/$circleId/meds/index'
@@ -70,6 +71,11 @@ const CirclesNewIndexRoute = CirclesNewIndexRouteImport.update({
   path: '/new/',
   getParentRoute: () => CirclesRouteRoute,
 } as any)
+const InviteTokenIndexRoute = InviteTokenIndexRouteImport.update({
+  id: '/invite/$token/',
+  path: '/invite/$token/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CirclesCircleIdCalendarIndexRoute =
   CirclesCircleIdCalendarIndexRouteImport.update({
     id: '/calendar/',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/register/': typeof RegisterIndexRoute
   '/circles/$circleId/': typeof CirclesCircleIdIndexRoute
   '/circles/new/': typeof CirclesNewIndexRoute
+  '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
   '/circles/$circleId/meds/': typeof CirclesCircleIdMedsIndexRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterIndexRoute
   '/circles/$circleId': typeof CirclesCircleIdIndexRoute
   '/circles/new': typeof CirclesNewIndexRoute
+  '/invite/$token': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary': typeof CirclesCircleIdDiaryIndexRoute
   '/circles/$circleId/meds': typeof CirclesCircleIdMedsIndexRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/register/': typeof RegisterIndexRoute
   '/circles/$circleId/': typeof CirclesCircleIdIndexRoute
   '/circles/new/': typeof CirclesNewIndexRoute
+  '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
   '/circles/$circleId/meds/': typeof CirclesCircleIdMedsIndexRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/register/'
     | '/circles/$circleId/'
     | '/circles/new/'
+    | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
     | '/circles/$circleId/meds/'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/circles/$circleId'
     | '/circles/new'
+    | '/invite/$token'
     | '/circles/$circleId/calendar'
     | '/circles/$circleId/diary'
     | '/circles/$circleId/meds'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/register/'
     | '/circles/$circleId/'
     | '/circles/new/'
+    | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
     | '/circles/$circleId/meds/'
@@ -215,6 +227,7 @@ export interface RootRouteChildren {
   DesignIndexRoute: typeof DesignIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
+  InviteTokenIndexRoute: typeof InviteTokenIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -281,6 +294,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/circles/new/'
       preLoaderRoute: typeof CirclesNewIndexRouteImport
       parentRoute: typeof CirclesRouteRoute
+    }
+    '/invite/$token/': {
+      id: '/invite/$token/'
+      path: '/invite/$token'
+      fullPath: '/invite/$token/'
+      preLoaderRoute: typeof InviteTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/circles/$circleId/calendar/': {
       id: '/circles/$circleId/calendar/'
@@ -372,6 +392,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignIndexRoute: DesignIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
+  InviteTokenIndexRoute: InviteTokenIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
