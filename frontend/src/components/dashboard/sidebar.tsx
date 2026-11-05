@@ -53,8 +53,14 @@ export function Sidebar({ className }: { className?: string }) {
       </ul>
 
       <div className="mt-auto flex items-center gap-2.5 border-t border-rule px-6 pt-4 text-sm">
-        <Monogram name={me.name} size="sm" />
-        <span className="min-w-0 truncate">{me.name}</span>
+        <Link
+          to="/profile"
+          className="flex min-w-0 items-center gap-2.5 text-ink no-underline hover:underline"
+          activeProps={{ className: 'font-bold' }}
+        >
+          <Monogram name={me.name} src={me.photoUrl} size="sm" />
+          <span className="min-w-0 truncate">{me.name}</span>
+        </Link>
         <button
           type="button"
           onClick={() => signOut.mutate()}
