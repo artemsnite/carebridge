@@ -19,4 +19,67 @@
   .cb-section .cb-btn--quiet {
     margin-right: -10px;
   }
+
+  /* Нижняя панель вкладок — только у семейного приложения на телефоне, не в режиме подопечного и не на экране тревоги */
+  .cb-tabbar {
+    position: relative;
+    z-index: var(--z-nav);
+    display: flex;
+    align-items: stretch;
+    min-height: var(--tabbar-h);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--rule-strong);
+    background: var(--surface-sheet);
+  }
+
+  .cb-tabbar__item {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: var(--tabbar-h);
+    /* без боковых полей и чуть плотнее: «Календарь» жирным влезает в пятую часть 360 px */
+    padding: 6px 0;
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    letter-spacing: -0.01em;
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+  }
+
+  .cb-tabbar__item[aria-current="page"] {
+    color: var(--text-1);
+    font-weight: var(--weight-bold);
+  }
+
+  /* Текущая вкладка — линия чернилами по верхней кромке, как закладка в тетради */
+  .cb-tabbar__item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 14%;
+    left: 14%;
+    height: 3px;
+    background: var(--text-1);
+  }
+
+  .cb-tabbar__count {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--radius-xs);
+    background: var(--attention-mark);
+    color: var(--ink-900);
+    font-size: 12px;
+    font-weight: var(--weight-bold);
+    line-height: 18px;
+    text-align: center;
+  }
 }

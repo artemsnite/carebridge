@@ -1,11 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Circle } from '@/api/generated/model'
 import { IconButton } from '@/components/core'
 import { ArrowDown01SharpIcon } from '@/components/icons/bulk/arrow-down-01-sharp'
 import { Edit01Icon } from '@/components/icons/bulk/edit-01'
 import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
 import { Tick02Icon } from '@/components/icons/bulk/tick-02'
+import { useDismiss } from '@/lib/use-dismiss'
 import { cn } from '@/lib/utils'
 
 const item =
@@ -15,26 +16,21 @@ const item =
  * Переключатель круга вверху боковой панели: текущий круг, меню с остальными и «Создать новый круг»,
  * карандаш — настройки круга. Без кругов показывает «Круга пока нет».
  */
-export function CircleSwitcher({ current, circles }: { current?: Circle; circles: Circle[] }) {
+export function CircleSwitcher({
+  current,
+  circles,
+  className,
+}: {
+  current?: Circle
+  circles: Circle[]
+  className?: string
+}) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, open, close)
 
   const go = (action: () => void) => () => {
     setOpen(false)
@@ -42,7 +38,7 @@ export function CircleSwitcher({ current, circles }: { current?: Circle; circles
   }
 
   return (
-    <div ref={ref} className="relative mr-2 ml-3 flex items-center gap-0.5">
+    <div ref={ref} className={cn('relative flex items-center gap-0.5', className)}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -82,7 +78,7 @@ export function CircleSwitcher({ current, circles }: { current?: Circle; circles
       {open && (
         <div
           role="menu"
-          className="absolute top-[calc(100%+4px)] left-0 z-30 w-75 rounded-sm border-[1.5px] border-ink bg-sheet py-1.5"
+          className="absolute top-[calc(100%+4px)] left-0 z-30 w-75 max-w-[calc(100vw-24px)] rounded-sm border-[1.5px] border-ink bg-sheet py-1.5"
         >
           {circles.map((circle) => (
             <button

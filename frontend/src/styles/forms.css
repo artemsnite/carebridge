@@ -116,6 +116,11 @@
     color: var(--text-3);
   }
 
+  /* Только чтение (сиделка, подопечный): без линии фокуса — править здесь нечего */
+  .cb-nb__control:has(input.cb-nb__input:read-only):focus-within {
+    box-shadow: none;
+  }
+
   select.cb-nb__input {
     cursor: pointer;
   }

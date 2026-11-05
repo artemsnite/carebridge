@@ -68,7 +68,6 @@ export function DangerZone({ circle, meId }: { circle: Circle; meId: string }) {
 
       <Dialog
         open={asking}
-        placement="center"
         onClose={() => setAsking(false)}
         title={`Выйти из круга «${circle.name}»?`}
         text="Вы перестанете получать напоминания и тревоги. Вернуться можно только по новому приглашению."

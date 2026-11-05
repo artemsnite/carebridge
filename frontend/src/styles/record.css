@@ -1,0 +1,22 @@
+/* Записи «Тетради»: строки по линейке — время на поле слева, запись на линии. */
+@layer components {
+  .cb-list {
+    border-top: 1px solid var(--rule);
+  }
+
+  .cb-row {
+    display: grid;
+    grid-template-columns: var(--margin-col) minmax(0, 1fr);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cb-row__gutter {
+    padding: var(--row-pad) 10px var(--row-pad) var(--gutter);
+    border-right: 1.5px solid var(--rule-margin);
+  }
+
+  .cb-row__body {
+    min-width: 0;
+    padding: var(--row-pad) var(--gutter) var(--row-pad) 14px;
+  }
+}

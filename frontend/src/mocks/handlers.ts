@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'msw'
 import * as generated from '@/api/generated/index.msw'
+import { sosHandlers } from './sos'
 
 /**
  * Все MSW-хендлеры из сгенерированных моков.
@@ -7,5 +8,11 @@ import * as generated from '@/api/generated/index.msw'
  * Список не нужно поддерживать руками: orval складывает в `index.msw.ts` по одной
  * функции `get<Тег>Mock()` на каждый тег спеки, а мы собираем их все разом.
  * Появился новый тег в `openapi.json` — он подхватится после `pnpm api`.
+ *
+ * Ручные хендлеры идут первыми: MSW берёт первый подходящий. Они нужны там, где случайный
+ * ответ ломает поведение экрана (тревоги — см. `sos.ts`).
  */
-export const handlers: RequestHandler[] = Object.values(generated).flatMap((getMock) => getMock())
+export const handlers: RequestHandler[] = [
+  ...sosHandlers,
+  ...Object.values(generated).flatMap((getMock) => getMock()),
+]

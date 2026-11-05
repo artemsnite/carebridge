@@ -10,6 +10,7 @@ import {
   NotebookField,
   NotebookFormError,
   NotebookTitle,
+  notebookSubmit,
   onLine,
   onLines,
   ShowPasswordToggle,
@@ -17,7 +18,8 @@ import {
 import { type RegisterValues, registerSchema } from './schemas'
 import { applyServerErrors } from './server-errors'
 
-export function RegisterForm() {
+/** `redirect` — куда вернуть после входа, например на страницу приглашения */
+export function RegisterForm({ redirect }: { redirect?: string }) {
   const id = useId()
   const navigate = useNavigate()
   const signUp = useSignUp()
@@ -41,7 +43,7 @@ export function RegisterForm() {
     signUp.mutate(
       { data: { ...values, timeZone } },
       {
-        onSuccess: () => navigate({ to: '/' }),
+        onSuccess: () => navigate({ to: redirect ?? '/' }),
         onError: (error) =>
           applyServerErrors(error, setError, ['name', 'email', 'password', 'acceptedTerms'], {
             409: 'email',
@@ -94,7 +96,7 @@ export function RegisterForm() {
       {/* Согласие (LEGAL-03) — явной галочкой, как клетка в тетради */}
       <label
         htmlFor={`${id}-terms`}
-        className={cn('group flex cursor-pointer gap-3 text-sm text-ink-2', onLines)}
+        className={cn('group mb-4 flex cursor-pointer gap-3 text-sm text-ink-2 md:mb-0', onLines)}
       >
         <input
           id={`${id}-terms`}
@@ -107,7 +109,7 @@ export function RegisterForm() {
         <span
           aria-hidden="true"
           className={cn(
-            'mt-[9px] grid size-[22px] flex-none place-items-center rounded-xs border-2 border-(--control-border-strong) bg-sheet transition-colors duration-(--dur-fast)',
+            'mt-0.5 grid size-[22px] md:mt-[9px] flex-none place-items-center rounded-xs border-2 border-(--control-border-strong) bg-sheet transition-colors duration-(--dur-fast)',
             'group-has-checked:border-primary group-has-checked:bg-primary',
             'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
             termsError && 'border-clay',
@@ -132,16 +134,16 @@ export function RegisterForm() {
 
       {/* Подложка из бумаги: пока идёт отправка, кнопка полупрозрачна, и без подложки сквозь неё видна линовка */}
       <div className="rounded-sm bg-sheet">
-        <Button type="submit" block className="min-h-10" loading={signUp.isPending}>
+        <Button type="submit" block className={notebookSubmit} loading={signUp.isPending}>
           Создать аккаунт
         </Button>
       </div>
 
-      <div className="relative h-10" aria-hidden="true" />
+      <div className="h-6 md:h-10" aria-hidden="true" />
 
       <p className={cn('text-ink-2', onLine)}>
         Уже есть тетрадь?{' '}
-        <Link to="/login" className="font-semibold">
+        <Link to="/login" search={{ redirect }} className="font-semibold">
           Войти
         </Link>
       </p>

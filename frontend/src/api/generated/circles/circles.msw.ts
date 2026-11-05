@@ -4,7 +4,11 @@
  * CareBridge API
  * Контракт между SPA и бэкендом.
  *
- * Объём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.
+ * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
+ *
+ * Что добавилось в 0.4.0 (черновик к спринту 4): препараты с расписанием (MED-01–03), приёмы и отметки «Принял» / «Пропустил» с эскалацией (MED-04–06), центр уведомлений (NOTIF-01), интервал эскалации у круга, удаление круга (`deleteCircle`).
+ *
+ * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
  *
  * Соглашения (docs/architecture.md, раздел «Контракт API»):
  *
@@ -16,7 +20,7 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.4.0
  */
 import {
   faker
@@ -35,13 +39,13 @@ import type {
 } from '../model';
 
 
-export const getListCirclesResponseMock = (): Circle[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z"})))
+export const getListCirclesResponseMock = (): Circle[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", careRecipientBirthDate: "1948-03-12", careRecipientAddress: "Москва, ул. Лесная, 12, кв. 45", careRecipientPhone: "+74951234567", careRecipientPhotoUrl: faker.helpers.arrayElement([faker.internet.url(), undefined]), escalationMinutes: 30, role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z"})))
 
-export const getCreateCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
+export const getCreateCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", careRecipientBirthDate: "1948-03-12", careRecipientAddress: "Москва, ул. Лесная, 12, кв. 45", careRecipientPhone: "+74951234567", careRecipientPhotoUrl: faker.helpers.arrayElement([faker.internet.url(), undefined]), escalationMinutes: 30, role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
 
-export const getGetCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
+export const getGetCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", careRecipientBirthDate: "1948-03-12", careRecipientAddress: "Москва, ул. Лесная, 12, кв. 45", careRecipientPhone: "+74951234567", careRecipientPhotoUrl: faker.helpers.arrayElement([faker.internet.url(), undefined]), escalationMinutes: 30, role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
 
-export const getUpdateCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
+export const getUpdateCircleResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", careRecipientBirthDate: "1948-03-12", careRecipientAddress: "Москва, ул. Лесная, 12, кв. 45", careRecipientPhone: "+74951234567", careRecipientPhotoUrl: faker.helpers.arrayElement([faker.internet.url(), undefined]), escalationMinutes: 30, role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
 
 
 export const getListCirclesMockHandler = (overrideResponse?: Circle[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Circle[]> | Circle[]), options?: RequestHandlerOptions) => {
@@ -91,9 +95,20 @@ export const getUpdateCircleMockHandler = (overrideResponse?: Circle | ((info: P
       })
   }, options)
 }
+
+export const getDeleteCircleMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete('/api/v1/circles/:circleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getCirclesMock = () => [
   getListCirclesMockHandler(),
   getCreateCircleMockHandler(),
   getGetCircleMockHandler(),
-  getUpdateCircleMockHandler()
+  getUpdateCircleMockHandler(),
+  getDeleteCircleMockHandler()
 ]

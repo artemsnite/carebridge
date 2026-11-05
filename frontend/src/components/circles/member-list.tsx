@@ -1,21 +1,30 @@
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
+import { useState } from 'react'
 import type { CircleMember, InvitableRole, Invitation } from '@/api/generated/model'
 import { Button, IconButton, Monogram } from '@/components/core'
 import { Cancel01Icon } from '@/components/icons/bulk/cancel-01'
 import { Clock01Icon } from '@/components/icons/bulk/clock-01'
 import { INVITABLE_ROLES, ROLE_LABELS } from './roles'
 
+/** Приглашение, которое уйдёт по «Сохранить» */
+export interface DraftInvite {
+  email: string
+  role: InvitableRole
+}
+
 const row = 'flex min-h-16 items-center gap-3.5 border-b border-rule px-(--gutter) py-2'
-const who = 'flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-[1.35] text-ink-2'
-const whoName = 'text-base font-semibold text-ink [overflow-wrap:anywhere]'
+// почта без пробелов на телефоне иначе вылезает на роль — разрешаем перенос в любом месте
+const who =
+  'flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-[1.35] text-ink-2 [overflow-wrap:anywhere]'
+const whoName = 'text-base font-semibold text-ink'
 
 export interface MemberListProps {
   members: CircleMember[]
   /** Уже отправленные приглашения */
   invitations: Invitation[]
   /** Почты, которые пригласим при сохранении */
-  draftInvites: string[]
+  draftInvites: DraftInvite[]
   meId: string
   /** Владелец меняет роли, исключает и отзывает приглашения; остальные только смотрят */
   canManage: boolean
@@ -53,34 +62,37 @@ export function MemberList({
         return (
           <div key={member.userId} className={row}>
             <Monogram name={member.name} size="sm" />
-            <div className={who}>
-              <b className={whoName}>
-                {member.name}
-                {isMe && ' (вы)'}
-              </b>
-              <span>
-                {member.email}
-                {member.phone && ` · ${member.phone}`}
-              </span>
+            {/* На телефоне роль — под контактом, иначе имени и почте остаётся меньше 100 px */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 md:flex-row md:items-center md:gap-3.5">
+              <div className={who}>
+                <b className={whoName}>
+                  {member.name}
+                  {isMe && ' (вы)'}
+                </b>
+                <span>
+                  {member.email}
+                  {member.phone && ` · ${member.phone}`}
+                </span>
+              </div>
+              {editable ? (
+                <select
+                  aria-label={`Роль: ${member.name}`}
+                  value={role}
+                  onChange={(event) =>
+                    onRoleChange(member.userId, event.target.value as InvitableRole)
+                  }
+                  className="min-h-11 flex-none cursor-pointer rounded-sm border-[1.5px] border-(--control-border) bg-sheet px-2.5 text-sm text-ink focus-visible:outline-offset-1"
+                >
+                  {INVITABLE_ROLES.map((value) => (
+                    <option key={value} value={value}>
+                      {ROLE_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="flex-none text-sm text-ink-2 md:px-3">{ROLE_LABELS[role]}</span>
+              )}
             </div>
-            {editable ? (
-              <select
-                aria-label={`Роль: ${member.name}`}
-                value={role}
-                onChange={(event) =>
-                  onRoleChange(member.userId, event.target.value as InvitableRole)
-                }
-                className="min-h-11 cursor-pointer rounded-sm border-[1.5px] border-(--control-border) bg-sheet px-2.5 text-sm text-ink focus-visible:outline-offset-1"
-              >
-                {INVITABLE_ROLES.map((value) => (
-                  <option key={value} value={value}>
-                    {ROLE_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="px-3 text-sm text-ink-2">{ROLE_LABELS[role]}</span>
-            )}
             {editable ? (
               <IconButton
                 icon={Cancel01Icon}
@@ -88,7 +100,8 @@ export function MemberList({
                 onClick={() => onRemove(member.userId)}
               />
             ) : (
-              canManage && <span className="w-12 flex-none" />
+              // пустое место под «убрать», чтобы роли стояли одной колонкой
+              canManage && <span className="w-12 flex-none max-md:hidden" />
             )}
           </div>
         )
@@ -99,32 +112,54 @@ export function MemberList({
           key={invitation.id}
           // Ссылка без адресата — её владелец переслал сам
           title={invitation.email ?? 'Ссылка-приглашение'}
-          note={`Приглашение отправлено ${format(new Date(invitation.createdAt), 'd MMMM', { locale: ru })}`}
+          note={`${ROLE_LABELS[invitation.role]} · приглашение отправлено ${format(new Date(invitation.createdAt), 'd MMMM', { locale: ru })}`}
+          link={canManage ? inviteLink(invitation.token) : undefined}
           onRevoke={canManage ? () => onRevoke(invitation.id) : undefined}
         />
       ))}
 
-      {draftInvites.map((email) => (
+      {draftInvites.map((invite) => (
         <PendingRow
-          key={email}
-          title={email}
-          note={draftNote}
-          onRevoke={() => onDropDraft(email)}
+          key={invite.email}
+          title={invite.email}
+          note={`${ROLE_LABELS[invite.role]} · ${draftNote}`}
+          onRevoke={() => onDropDraft(invite.email)}
         />
       ))}
     </div>
   )
 }
 
+/** Ссылка-приглашение, как её собирает фронтенд (см. createInvitation в openapi.json) */
+export function inviteLink(token: string) {
+  return `${window.location.origin}/invite/${token}`
+}
+
 function PendingRow({
   title,
   note,
+  link,
   onRevoke,
 }: {
   title: string
   note: string
+  /** Ссылку можно скопировать и переслать самому — например, в мессенджер */
+  link?: string
   onRevoke?: () => void
 }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 3000)
+    } catch {
+      // буфер обмена недоступен (не HTTPS или запрет браузера) — покажем ссылку, её можно выделить
+      window.prompt('Скопируйте ссылку-приглашение', link)
+    }
+  }
+
   return (
     <div className={row}>
       <span className="grid size-8 flex-none place-items-center rounded-full border-[1.5px] border-dashed border-pencil text-ink-2">
@@ -134,11 +169,18 @@ function PendingRow({
         <b className={whoName}>{title}</b>
         <span>{note}</span>
       </div>
-      {onRevoke && (
-        <Button variant="quiet" size="sm" onClick={onRevoke}>
-          Отозвать
-        </Button>
-      )}
+      <div className="flex flex-none flex-wrap justify-end">
+        {link && (
+          <Button variant="quiet" size="sm" onClick={copy} aria-live="polite">
+            {copied ? 'Скопировано' : 'Скопировать ссылку'}
+          </Button>
+        )}
+        {onRevoke && (
+          <Button variant="quiet" size="sm" onClick={onRevoke}>
+            Отозвать
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

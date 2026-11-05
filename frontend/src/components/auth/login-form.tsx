@@ -9,13 +9,15 @@ import {
   NotebookField,
   NotebookFormError,
   NotebookTitle,
+  notebookSubmit,
   onLine,
   ShowPasswordToggle,
 } from './notebook'
 import { type LoginValues, loginSchema } from './schemas'
 import { applyServerErrors } from './server-errors'
 
-export function LoginForm() {
+/** `redirect` — куда вернуть после входа, например на страницу приглашения */
+export function LoginForm({ redirect }: { redirect?: string }) {
   const id = useId()
   const navigate = useNavigate()
   const signIn = useSignIn()
@@ -35,7 +37,7 @@ export function LoginForm() {
     signIn.mutate(
       { data: values },
       {
-        onSuccess: () => navigate({ to: '/' }),
+        onSuccess: () => navigate({ to: redirect ?? '/' }),
         onError: (error) => applyServerErrors(error, setError, ['email', 'password']),
       },
     )
@@ -60,9 +62,9 @@ export function LoginForm() {
         id={`${id}-password`}
         label="Пароль"
         labelAside={
-          <a href="/forgot-password" className="font-semibold">
+          <Link to="/forgot-password" className="text-sm font-semibold md:text-base">
             Забыли пароль?
-          </a>
+          </Link>
         }
         type={showPassword ? 'text' : 'password'}
         autoComplete="current-password"
@@ -82,12 +84,12 @@ export function LoginForm() {
 
       {/* Подложка из бумаги: пока идёт отправка, кнопка полупрозрачна, и без подложки сквозь неё видна линовка */}
       <div className="rounded-sm bg-sheet">
-        <Button type="submit" block className="min-h-10" loading={signIn.isPending}>
+        <Button type="submit" block className={notebookSubmit} loading={signIn.isPending}>
           Войти
         </Button>
       </div>
 
-      <p className="translate-y-2 text-sm leading-10 text-ink-2">
+      <p className="mt-4 text-sm text-ink-2 md:mt-0 md:translate-y-2 md:leading-10">
         Входя, вы соглашаетесь с{' '}
         <a href="/terms" className="decoration-1">
           условиями
@@ -99,11 +101,11 @@ export function LoginForm() {
         .
       </p>
 
-      <div className="relative h-10" aria-hidden="true" />
+      <div className="h-6 md:h-10" aria-hidden="true" />
 
       <p className={cn('text-ink-2', onLine)}>
         Ещё нет тетради?{' '}
-        <Link to="/register" className="font-semibold">
+        <Link to="/register" search={{ redirect }} className="font-semibold">
           Создать для близкого
         </Link>
       </p>
