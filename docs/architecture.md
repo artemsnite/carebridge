@@ -4,11 +4,9 @@
 
 ## Обзор
 
-Один бэкенд на Spring Boot делает всё, кроме раздачи статики и Telegram: REST API, планировщик напоминаний, рассылку уведомлений и (с P1) поток событий SSE. Telegram-бот — отдельный небольшой сервис на Python (aiogram) в `bot/` (ADR-016). Фронтенд — SPA, которую раздаёт nginx. Данные — PostgreSQL. Файлы — S3-совместимое хранилище (MinIO). Redis появляется только во втором семестре, когда инстансов бэкенда станет больше одного.
+Один бэкенд на Spring Boot делает всё, кроме раздачи статики и Telegram: REST API, планировщик напоминаний, рассылку уведомлений и (с P1) поток событий SSE. Telegram-бот — отдельный небольшой сервис на Python (aiogram) в `bot/` (ADR-016). Фронтенд — SPA, которую раздаёт nginx. Данные — PostgreSQL. Файлы — S3-совместимое хранилище Garage (ADR-009). Письма уходят через SMTP; локально и на демо их ловит Mailpit. Redis появляется только во втором семестре, когда инстансов бэкенда станет больше одного.
 
-![C4 уровень 2 — контейнеры](img/c4-containers.png)
-
-*C4, уровень 2. Это схема целевой архитектуры; для защиты первого семестра нужна отдельная версия «конец семестра 1» (без Redis и SSE) — см. «Два состояния схемы» ниже.*
+Схема C4 уровня 2 — в двух версиях, «конец семестра 1» и «конец семестра 2», в разделе [«Два состояния схемы»](#два-состояния-схемы). Старая картинка целевой архитектуры [img/c4-containers.png](img/c4-containers.png) ещё с MinIO; источник правды — схемы ниже.
 
 ## Контейнеры
 
@@ -19,7 +17,8 @@
 | **Backend** | Java, Spring Boot | REST API, правила доступа, планировщик, уведомления, SSE | P0 |
 | **Telegram-бот** | Python, aiogram | общение с Telegram Bot API: привязка аккаунта, отправка уведомлений, приём ответов кнопками | P0 — прототип, полностью — P1 |
 | **PostgreSQL** | PostgreSQL | все основные данные | P0 |
-| **S3 / MinIO** | MinIO | документы, фото упаковок, фото к записям | P0-заглушка, реально — когда дойдём до файлов |
+| **Garage** | Garage (S3 API) | фото профиля и подопечного; дальше — документы, фото упаковок, фото к записям | P0 (с фото профиля, спринт 3) |
+| **Mailpit** | Mailpit | SMTP-заглушка: ловит письма (подтверждение почты, пароль, приглашения), веб-интерфейс на `8025` | P0, локально и на демо; в бою — SMTP-провайдер |
 | **Redis** | Redis | Pub/Sub между инстансами бэкенда (SSE), кэш | P1 |
 
 Внешние системы: Web Push (браузерные сервисы), Telegram Bot API, SMTP-провайдер почты, а также медиасервер для RTSP-камеры (P2).
@@ -33,12 +32,12 @@
 | Браузер → nginx | загрузка SPA | HTTPS |
 | SPA → Backend (через nginx) | вызовы REST API: чтение и запись данных | HTTPS, JSON |
 | Backend → PostgreSQL | чтение и запись данных | JDBC (TCP, порт 5432) |
-| Backend → MinIO | загрузка файлов, выдача подписанных ссылок | S3 API (HTTP) |
+| Backend → Garage | загрузка файлов, выдача подписанных ссылок | S3 API (HTTP) |
 | Backend → Web Push | отправка push-уведомлений | HTTPS (Web Push) |
 | Backend → Бот | команда «отправить уведомление пользователю» | HTTP, JSON (внутренняя сеть compose) |
 | Бот → Telegram | отправка сообщений, получение обновлений (long polling) | HTTPS (Bot API) |
 | Бот → Backend | ответы кнопками («Принял», «Еду»), привязка аккаунта | HTTP, JSON (внутренняя сеть compose) |
-| Backend → SMTP | письма: приглашения, дайджесты | SMTP |
+| Backend → SMTP (Mailpit) | письма: подтверждение почты, сброс пароля, приглашения; с P1 — дайджесты | SMTP |
 | Backend ⇄ Redis (P1) | события между инстансами | Redis Pub/Sub |
 | Backend → SPA (P1) | поток событий | SSE поверх HTTPS |
 | ESP32 → Backend (P2) | запрос тревоги с ключом устройства | HTTPS, JSON |
@@ -86,7 +85,7 @@ SPA и API на одном домене (nginx), поэтому сессия Spr
 - Не ходит в PostgreSQL напрямую: все данные получает и меняет через бэкенд.
 
 **Инфраструктура**
-- PostgreSQL, MinIO, Redis (P1), nginx, docker compose, GitHub Actions; логи и ошибки — Loki или OpenReplay; метрики — Micrometer/Prometheus.
+- PostgreSQL, Garage (S3), Mailpit (SMTP-заглушка), Redis (P1), nginx, docker compose, GitHub Actions; логи и ошибки — Loki или OpenReplay; метрики — Micrometer/Prometheus.
 
 ## Контракт API
 
@@ -151,14 +150,89 @@ SPA и API на одном домене (nginx), поэтому сессия Spr
 | | Конец семестра 1 | Конец семестра 2 |
 |---|---|---|
 | Фронтенд ↔ бэкенд | REST + опрос | REST + SSE (опрос как запас) |
-| Хранилища | PostgreSQL (+ MinIO, когда дойдём до файлов) | PostgreSQL, MinIO, Redis |
+| Хранилища | PostgreSQL, Garage (фото) | PostgreSQL, Garage, Redis |
 | Бэкенд | один инстанс | 2+ инстанса, ShedLock, Redis Pub/Sub |
-| Уведомления | Web Push, Telegram | + email, настройки каналов, тихие часы |
+| Уведомления | Web Push, Telegram; письма — только служебные (Mailpit) | + email-дайджесты через SMTP-провайдера, настройки каналов, тихие часы |
 | Прочее | — | ESP32-кнопка, RTSP через медиасервер |
+
+### Конец семестра 1 (P0)
+
+```mermaid
+C4Container
+  title CareBridge — контейнеры, конец семестра 1 (P0)
+
+  Person(family, "Семья и сиделка", "Браузер: компьютер или телефон")
+  Person(senior, "Подопечный", "Планшет, упрощённый режим")
+
+  System_Boundary(cb, "CareBridge") {
+    Container(web, "nginx + SPA", "nginx, Vite, React", "Раздаёт SPA, проксирует /api, TLS")
+    Container(api, "Backend", "Java, Spring Boot", "REST API, права, планировщик, уведомления")
+    Container(bot, "Telegram-бот", "Python, aiogram", "Привязка аккаунта, отправка сообщений")
+    ContainerDb(db, "PostgreSQL", "PostgreSQL 17", "Все данные")
+    ContainerDb(s3, "Garage", "S3-совместимое хранилище", "Фото профиля и подопечного")
+    Container(mail, "Mailpit", "SMTP-заглушка", "Ловит письма локально и на демо")
+  }
+
+  System_Ext(tg, "Telegram Bot API")
+  System_Ext(push, "Web Push")
+
+  Rel(family, web, "Открывает SPA, вызывает API", "HTTPS")
+  Rel(senior, web, "Отмечает приём, SOS", "HTTPS")
+  Rel(web, api, "Проксирует /api", "HTTP, JSON")
+  Rel(api, db, "Читает и пишет", "JDBC")
+  Rel(api, s3, "Кладёт файлы, выдаёт подписанные ссылки", "S3 API")
+  Rel(api, mail, "Письма: почта, пароль, приглашения", "SMTP")
+  Rel(api, bot, "Отправить сообщение", "HTTP, JSON")
+  Rel(bot, api, "Привязка, ответы кнопками", "HTTP, JSON")
+  Rel(bot, tg, "Сообщения, long polling", "HTTPS")
+  Rel(api, push, "Push-уведомления", "HTTPS")
+```
+
+Экраны обновляются опросом (тревога — раз в 2 с), один инстанс бэкенда, без Redis и SSE.
+
+### Конец семестра 2 (P1–P2)
+
+```mermaid
+C4Container
+  title CareBridge — контейнеры, конец семестра 2 (P1–P2)
+
+  Person(family, "Семья и сиделка", "Браузер или PWA")
+  Person(senior, "Подопечный", "Планшет, упрощённый режим")
+  Person(device, "ESP32-кнопка", "Физическая кнопка SOS")
+
+  System_Boundary(cb, "CareBridge") {
+    Container(web, "nginx + SPA", "nginx, Vite, React, PWA", "Раздаёт SPA, проксирует /api и /events, TLS")
+    Container(api, "Backend ×2+", "Java, Spring Boot, ShedLock", "REST API, SSE, планировщик, уведомления")
+    Container(bot, "Telegram-бот", "Python, aiogram", "Уведомления, ответы кнопками, настройки")
+    ContainerDb(db, "PostgreSQL", "PostgreSQL 17", "Все данные")
+    ContainerDb(s3, "Garage", "S3-совместимое хранилище", "Фото, документы")
+    ContainerDb(redis, "Redis", "Redis", "Pub/Sub событий между инстансами")
+  }
+
+  System_Ext(tg, "Telegram Bot API")
+  System_Ext(push, "Web Push")
+  System_Ext(smtp, "SMTP-провайдер")
+  System_Ext(media, "Медиасервер", "RTSP-камера")
+
+  Rel(family, web, "SPA, API, поток событий", "HTTPS, SSE")
+  Rel(senior, web, "Отмечает приём, SOS", "HTTPS")
+  Rel(device, web, "Тревога с ключом устройства", "HTTPS, JSON")
+  Rel(web, api, "Проксирует /api и /events", "HTTP, SSE")
+  Rel(api, db, "Читает и пишет", "JDBC")
+  Rel(api, s3, "Файлы, подписанные ссылки", "S3 API")
+  Rel(api, redis, "Публикует и слушает события", "Redis Pub/Sub")
+  Rel(api, bot, "Отправить сообщение", "HTTP, JSON")
+  Rel(bot, api, "Ответы кнопками", "HTTP, JSON")
+  Rel(bot, tg, "Сообщения", "HTTPS")
+  Rel(api, push, "Push", "HTTPS")
+  Rel(api, smtp, "Письма и дайджесты", "SMTP")
+  Rel(family, media, "Смотрит камеру", "HTTPS")
+```
+
 
 ## Локальный запуск и развёртывание
 
-- Корень репозитория: `docker-compose.yml` поднимает nginx (+ собранная SPA), backend, Telegram-бот, PostgreSQL, MinIO. Redis добавляется с P1. Для сервисов, которые ещё не реализованы, допустимы заглушки, но контейнеры должны запускаться и быть «зелёными».
+- Корень репозитория: `docker-compose.yml` поднимает nginx (+ собранная SPA), backend, Telegram-бот, PostgreSQL, Garage (и одноразовый `garage-init`: бакет и ключ), Mailpit. Redis добавляется с P1. Для сервисов, которые ещё не реализованы, допустимы заглушки, но контейнеры должны запускаться и быть «зелёными».
 - Каждый участник команды обязан понимать, что такое Docker и как работает compose-файл, и уметь запустить стек.
 - Конфигурация — через переменные окружения; секреты не коммитятся (`.env.example` в репозитории, `.env` в `.gitignore`).
 - CI (GitHub Actions) на каждый PR: линтер, типы, тесты, сборка; `main` автоматически уходит на staging (когда он появится).
@@ -166,7 +240,7 @@ SPA и API на одном домене (nginx), поэтому сессия Spr
 ## Открытые вопросы
 
 1. **PWA.** NOTIF-02 (Web Push на iOS) и COMP-03/04/05 предполагают PWA, а ментор советовал сделать обычное веб-приложение без лишнего. Предложение: в P0 — обычная SPA, PWA и офлайн — с P1; решить с ментором.
-2. **MinIO в первом семестре.** Нужен ли с первого дня или файлы пока в Postgres. Решение за Артёмом, но обосновать на защите.
+2. ~~**MinIO в первом семестре.**~~ Решено: файлы — в Garage с третьего спринта, MinIO заменён (ADR-009).
 3. **Распределение бэкенда** между Лизой и Машей — подтвердить.
 4. **Связь бэкенда и бота.** Предложение: бот выставляет внутренний HTTP-эндпоинт для отправки сообщений, а ответы пользователей передаёт в бэкенд по REST с сервисным ключом. Формат запросов зафиксировать до реализации NOTIF-03.
 5. **Что убрать из P0**, если не будем успевать: кандидаты — ONB-01, NOTIF-02 (iOS), CAL-02.

@@ -5,8 +5,14 @@ SPA: Vite + React + TypeScript, TanStack Router и Query, Tailwind v4 и shadcn/
 
 ## Что уже есть
 
-Только каркас: сборка, роутинг, QueryClient, токены темы, настройка orval, линтер Biome,
-Vitest и Playwright с одним дымовым тестом каждый. Экранов пока нет.
+Вход и регистрация, подтверждение почты и сброс пароля, профиль с привязкой Telegram, круг:
+«Без круга», создание и настройки (подопечный, медкарточка, контакты, участники и роли,
+приглашения, согласие), страница приглашения, SOS с экраном тревоги. Раскладка — от 360 px
+(нижние вкладки) до компьютера (боковая панель). Разделы «Лекарства», «Календарь», «Дневник»
+и «Дела» пока пустые — они в спринтах 4 и 5.
+
+`pnpm dev` без бэкенда отвечает моками MSW. Проверить состояние экрана (404, ошибку) можно из
+консоли браузера: `__msw.worker.use(__msw.http.get('/api/v1/…', () => __msw.HttpResponse.json({}, { status: 404 })))`.
 
 ## Дизайн
 
@@ -25,7 +31,8 @@ pnpm build        # сборка в dist/ (сначала vite, потом пр�
 pnpm lint         # Biome: линтер + формат
 pnpm format       # то же с исправлением
 pnpm test         # Vitest
-pnpm test:e2e     # Playwright (сначала pnpm exec playwright install)
+pnpm test:e2e     # Playwright на моках (сначала pnpm exec playwright install)
+E2E_BASE_URL=http://localhost:8080 pnpm test:e2e   # e2e/stack против docker compose
 pnpm api          # генерация клиента и моков из OpenAPI
 pnpm icons <Bulk> # генерация иконок из экспорта Hugeicons, см. «Иконки»
 ```
