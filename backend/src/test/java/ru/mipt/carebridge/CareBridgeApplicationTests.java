@@ -27,6 +27,8 @@ import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 
+import java.util.UUID;
+
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -266,6 +268,41 @@ class CareBridgeApplicationTests {
                 .andExpect(jsonPath("$[?(@.name == 'Hidden circle')]").isEmpty());
     }
 
+    @Test
+    void getSosAlertsForCircleWithoutMembershipReturnsNotFound() throws Exception {
+        MvcResult owner = register("sos-access-owner@example.com");
+        UUID circleId = createCircle(owner, "Private circle", "Alice");
+        MvcResult otherUser = register("sos-access-other@example.com");
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}/sos", circleId)
+                        .session(sessionOf(otherUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void createSosAlertForCircleWithoutMembershipReturnsNotFound()
+            throws Exception {
+        MvcResult owner = register("sos-create-access-owner@example.com");
+        UUID circleId = createCircle(owner, "Private circle", "Alice");
+        MvcResult otherUser = register("sos-create-access-other@example.com");
+
+        mockMvc.perform(post("/api/v1/circles/{circleId}/sos", circleId)
+                        .session(sessionOf(otherUser))
+                        .with(csrf())
+                        .header("Idempotency-Key", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
     private MvcResult register(String email) throws Exception {
         return register(email, "Europe/Moscow");
     }
@@ -299,17 +336,23 @@ class CareBridgeApplicationTests {
                 """.formatted(email, password, timeZone);
     }
 
-    private void createCircle(
+    private UUID createCircle(
             MvcResult registration,
             String name,
             String careRecipientName
     ) throws Exception {
-        mockMvc.perform(post("/api/v1/circles")
+        MvcResult result = mockMvc.perform(post("/api/v1/circles")
                         .session(sessionOf(registration))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(circleJson(name, careRecipientName)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        return UUID.fromString(com.jayway.jsonpath.JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.id"
+        ));
     }
 
     private MockHttpSession sessionOf(MvcResult result) {
