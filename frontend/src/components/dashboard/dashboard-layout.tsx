@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice'
 import { Notice } from '@/components/feedback'
 import { TabBar } from '@/components/navigation'
+import { AlarmLayer } from '@/components/sos/alarm-layer'
 import { useOnline } from '@/lib/use-online'
 import { AccountMenu } from './account-menu'
 import { CircleSwitcher } from './circle-switcher'
@@ -41,6 +42,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             <AccountMenu />
           </div>
         )}
+        {/* тревога — поверх всех экранов круга, пока её не закроют (SOS-05) */}
+        {current && <AlarmLayer circle={current} />}
         {!online && (
           <Notice
             tone="offline"
