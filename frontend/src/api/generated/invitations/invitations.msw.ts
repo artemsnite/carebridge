@@ -4,7 +4,9 @@
  * CareBridge API
  * Контракт между SPA и бэкендом.
  *
- * Объём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.
+ * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
+ *
+ * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
  *
  * Соглашения (docs/architecture.md, раздел «Контракт API»):
  *
@@ -16,7 +18,7 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.3.0
  */
 import {
   faker
@@ -43,7 +45,7 @@ export const getCreateInvitationResponseMock = (overrideResponse: Partial<Extrac
 
 export const getGetInvitationPreviewResponseMock = (overrideResponse: Partial<Extract<InvitationPreview, object>> = {}): InvitationPreview => ({circleName: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", role: "RELATIVE", invitedBy: "Анна Петрова", email: "boris@example.com", expiresAt: "2026-10-27T18:30:00Z", ...overrideResponse})
 
-export const getAcceptInvitationResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
+export const getAcceptInvitationResponseMock = (overrideResponse: Partial<Extract<Circle, object>> = {}): Circle => ({id: faker.string.uuid(), name: "Бабушка Зоя", careRecipientName: "Зоя Ивановна", timeZone: "Europe/Moscow", careRecipientBirthDate: "1948-03-12", careRecipientAddress: "Москва, ул. Лесная, 12, кв. 45", careRecipientPhone: "+74951234567", careRecipientPhotoUrl: faker.helpers.arrayElement([faker.internet.url(), undefined]), role: "OWNER", consentRecorded: true, membersCount: 3, createdAt: "2026-10-20T18:30:00Z", ...overrideResponse})
 
 
 export const getListInvitationsMockHandler = (overrideResponse?: Invitation[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Invitation[]> | Invitation[]), options?: RequestHandlerOptions) => {

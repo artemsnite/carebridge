@@ -4,7 +4,9 @@
  * CareBridge API
  * Контракт между SPA и бэкендом.
  *
- * Объём версии 0.2.0 — первый пункт плана P0: аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03) плюс заглушка тревоги SOS для сквозной демонстрации.
+ * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
+ *
+ * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
  *
  * Соглашения (docs/architecture.md, раздел «Контракт API»):
  *
@@ -16,7 +18,7 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.3.0
  */
 import {
   queryOptions as queryOptionsBuilder,
@@ -45,8 +47,11 @@ import type {
   ConflictResponse,
   CreateSosAlertHeaders,
   CreateSosAlertRequest,
+  ForbiddenResponse,
   ListSosAlertsParams,
   NotFoundResponse,
+  ResolveSosAlertRequest,
+  RespondToSosAlertRequest,
   SosAlert,
   UnauthorizedResponse,
   ValidationFailedResponse
@@ -379,7 +384,7 @@ export const useCancelSosAlert = <TError = UnauthorizedResponse | NotFoundRespon
       return useMutation(getCancelSosAlertMutationOptions(options), queryClient);
     }
     /**
- * Закрывает активную тревогу после того, как ситуация улажена (SOS-07).
+ * Закрывает активную тревогу после того, как ситуация улажена (SOS-07). Комментарий видят все участники, он попадает в журнал вместе с тревогой.
  *
  * Доступ: участники круга в любой роли, кроме подопечного (`RECIPIENT`).
  * @summary Закрыть тревогу
@@ -387,12 +392,15 @@ export const useCancelSosAlert = <TError = UnauthorizedResponse | NotFoundRespon
 export const resolveSosAlert = (
     circleId: string,
     alertId: string,
+    resolveSosAlertRequest?: ResolveSosAlertRequest,
  signal?: AbortSignal
 ) => {
 
 
       return httpClient<SosAlert>(
-      {url: `/circles/${circleId}/sos/${alertId}/resolve`, method: 'POST', signal
+      {url: `/circles/${circleId}/sos/${alertId}/resolve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resolveSosAlertRequest, signal
     },
       );
     }
@@ -402,7 +410,7 @@ export const resolveSosAlert = (
 
 export const getResolveSosAlertMutationKey = () => ['resolveSosAlert'] as const;
 
-export const getResolveSosAlertMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+export const getResolveSosAlertMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext>, }
 ): UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext> => {
 
@@ -417,9 +425,9 @@ const {mutation: mutationOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveSosAlert>>, ResolveSosAlertMutationVariables> = (props) => {
-          const {circleId,alertId} = props ?? {};
+          const {circleId,alertId,data} = props ?? {};
 
-          return  resolveSosAlert(circleId,alertId,)
+          return  resolveSosAlert(circleId,alertId,data,)
         }
 
 
@@ -430,14 +438,14 @@ const {mutation: mutationOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ResolveSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof resolveSosAlert>>>
-
-    export type ResolveSosAlertMutationError = UnauthorizedResponse | NotFoundResponse | ConflictResponse
-    export type ResolveSosAlertMutationVariables = {circleId: string;alertId: string}
+    export type ResolveSosAlertMutationBody = ResolveSosAlertRequest | undefined
+    export type ResolveSosAlertMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type ResolveSosAlertMutationVariables = {circleId: string;alertId: string;data?: ResolveSosAlertRequest}
 
     /**
  * @summary Закрыть тревогу
  */
-export const useResolveSosAlert = <TError = UnauthorizedResponse | NotFoundResponse | ConflictResponse,
+export const useResolveSosAlert = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveSosAlert>>, TError,ResolveSosAlertMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof resolveSosAlert>>,
@@ -446,4 +454,76 @@ export const useResolveSosAlert = <TError = UnauthorizedResponse | NotFoundRespo
         TContext
       > => {
       return useMutation(getResolveSosAlertMutationOptions(options), queryClient);
+    }
+    /**
+ * «Еду», «Звоню» или «Не могу» (SOS-05). У каждого участника одна запись: повторный ответ заменяет прежний. В ответе — тревога целиком, с ответами всех участников.
+ *
+ * Доступ: участники круга в любой роли, кроме подопечного (`RECIPIENT`).
+ * @summary Ответить на тревогу
+ */
+export const respondToSosAlert = (
+    circleId: string,
+    alertId: string,
+    respondToSosAlertRequest: RespondToSosAlertRequest,
+ signal?: AbortSignal
+) => {
+
+
+      return httpClient<SosAlert>(
+      {url: `/circles/${circleId}/sos/${alertId}/responses`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: respondToSosAlertRequest, signal
+    },
+      );
+    }
+
+
+
+
+export const getRespondToSosAlertMutationKey = () => ['respondToSosAlert'] as const;
+
+export const getRespondToSosAlertMutationOptions = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondToSosAlert>>, TError,RespondToSosAlertMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof respondToSosAlert>>, TError,RespondToSosAlertMutationVariables, TContext> => {
+
+const mutationKey = getRespondToSosAlertMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondToSosAlert>>, RespondToSosAlertMutationVariables> = (props) => {
+          const {circleId,alertId,data} = props ?? {};
+
+          return  respondToSosAlert(circleId,alertId,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondToSosAlertMutationResult = NonNullable<Awaited<ReturnType<typeof respondToSosAlert>>>
+    export type RespondToSosAlertMutationBody = RespondToSosAlertRequest
+    export type RespondToSosAlertMutationError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+    export type RespondToSosAlertMutationVariables = {circleId: string;alertId: string;data: RespondToSosAlertRequest}
+
+    /**
+ * @summary Ответить на тревогу
+ */
+export const useRespondToSosAlert = <TError = ValidationFailedResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondToSosAlert>>, TError,RespondToSosAlertMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof respondToSosAlert>>,
+        TError,
+        RespondToSosAlertMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRespondToSosAlertMutationOptions(options), queryClient);
     }

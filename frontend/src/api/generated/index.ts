@@ -4,4 +4,6 @@ export * from './consent/consent';
 export * from './invitations/invitations';
 export * from './me/me';
 export * from './members/members';
+export * from './profile/profile';
 export * from './sos/sos';
+export * from './telegram/telegram';
