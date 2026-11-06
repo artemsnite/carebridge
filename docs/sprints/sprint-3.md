@@ -74,7 +74,8 @@
 
 | Миграция | Что в ней | Ветка |
 |---|---|---|
-| `V3__auth_tokens.sql` | `email_verifications`, `password_resets` | `feature/AUTH-01-verify-email` |
+| `V3__auth_tokens.sql` | `email_verification_tokens` | `feature/AUTH-01-verify-email` |
+| `V4__password_reset_tokens.sql` | `password_reset_tokens` | `feature/AUTH-03-password-reset` |
 | `V4__invitations.sql` | `invitations` | `feature/CIRCLE-02-invitations-api` |
 | `V5__consents.sql` | `consents` | `feature/CIRCLE-08-consent-api` |
 | `V6__user_profile.sql` | `users`: `phone`, `address`, `photo_key` | `feature/AUTH-05-profile` |

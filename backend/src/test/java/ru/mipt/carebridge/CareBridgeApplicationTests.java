@@ -30,10 +30,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
+import ru.mipt.carebridge.repository.PasswordResetTokenRepository;
+import ru.mipt.carebridge.service.VerificationTokenService;
 
 import java.util.UUID;
 import java.util.Properties;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
+import org.mockito.ArgumentCaptor;
 
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
@@ -57,6 +62,12 @@ class CareBridgeApplicationTests {
     @Autowired
     private CircleRepository circleRepository;
 
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
+    private VerificationTokenService verificationTokenService;
+
     @MockitoBean
     private JavaMailSender mailSender;
 
@@ -66,6 +77,7 @@ class CareBridgeApplicationTests {
                 .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         circleMemberRepository.deleteAll();
         circleRepository.deleteAll();
+        passwordResetTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -120,6 +132,60 @@ class CareBridgeApplicationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").isArray())
                 .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void passwordResetLinkIsOneTimeAndExpiresInOneHour() throws Exception {
+        register("reset@example.com");
+        clearInvocations(mailSender);
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "RESET@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        var messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        String message = (String) messageCaptor.getValue().getContent();
+        String token = message.substring(
+                        message.indexOf("token=") + "token=".length(),
+                        message.indexOf("\n\nСсылка")
+                )
+                .trim();
+
+        var storedToken = passwordResetTokenRepository.findAll().stream()
+                .findFirst()
+                .orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                storedToken.getExpiresAt().isAfter(
+                        java.time.Instant.now().plus(java.time.Duration.ofMinutes(59))
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                verificationTokenService.hashToken(token),
+                storedToken.getTokenHash()
+        );
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "another-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/token-expired"));
     }
 
     @Test
