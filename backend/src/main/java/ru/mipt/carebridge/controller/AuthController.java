@@ -15,12 +15,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import ru.mipt.carebridge.dto.LoginRequest;
 import ru.mipt.carebridge.dto.RegisterRequest;
+import ru.mipt.carebridge.dto.TokenRequest;
 import ru.mipt.carebridge.dto.UserProfileResponse;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.service.AuthService;
+import ru.mipt.carebridge.service.EmailVerificationService;
 
 import java.util.List;
 
@@ -29,13 +30,16 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
     private final SecurityContextRepository securityContextRepository;
 
     public AuthController(
             AuthService authService,
+            EmailVerificationService emailVerificationService,
             SecurityContextRepository securityContextRepository
     ) {
         this.authService = authService;
+        this.emailVerificationService = emailVerificationService;
         this.securityContextRepository = securityContextRepository;
     }
 
@@ -97,6 +101,20 @@ public class AuthController {
         );
 
         return ResponseEntity.ok(UserProfileResponse.from(user));
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<Void> verifyEmail(@Valid @RequestBody TokenRequest request) {
+        emailVerificationService.verify(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/verify-email/resend")
+    public ResponseEntity<Void> resendEmailVerification(
+            org.springframework.security.core.Authentication authentication
+    ) {
+        emailVerificationService.resend(authentication.getName());
+        return ResponseEntity.accepted().build();
     }
 
 }

@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +21,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -28,6 +32,8 @@ import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 
 import java.util.UUID;
+import java.util.Properties;
+import static org.mockito.Mockito.when;
 
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
@@ -51,8 +57,13 @@ class CareBridgeApplicationTests {
     @Autowired
     private CircleRepository circleRepository;
 
+    @MockitoBean
+    private JavaMailSender mailSender;
+
     @BeforeEach
     void cleanDatabase() {
+        when(mailSender.createMimeMessage())
+                .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         circleMemberRepository.deleteAll();
         circleRepository.deleteAll();
         userRepository.deleteAll();

@@ -24,6 +24,18 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+
 server:
   port: ${SERVER_PORT:8080}
   servlet:
@@ -44,6 +56,9 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false
 
 springdoc:
   api-docs:
@@ -54,3 +69,7 @@ springdoc:
 logging:
   level:
     ru.mipt.carebridge: ${LOG_LEVEL:INFO}
+
+carebridge:
+  app-url: ${APP_URL:http://localhost:8080}
+  mail-from: ${MAIL_FROM:no-reply@carebridge.local}
