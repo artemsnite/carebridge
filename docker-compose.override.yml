@@ -15,3 +15,7 @@ services:
   web:
     ports:
       - "${WEB_PORT:-8080}:80"
+
+  mailpit:
+    ports:
+      - "${MAILPIT_WEB_PORT:-8025}:8025"

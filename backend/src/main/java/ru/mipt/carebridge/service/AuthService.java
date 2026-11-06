@@ -25,13 +25,16 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            EmailVerificationService emailVerificationService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailVerificationService = emailVerificationService;
     }
 
     @Transactional
@@ -73,7 +76,9 @@ public class AuthService {
         user.setCreatedAt(now);
 
         try {
-            return userRepository.saveAndFlush(user);
+            User savedUser = userRepository.saveAndFlush(user);
+            emailVerificationService.issueAndSend(savedUser);
+            return savedUser;
         } catch (DataIntegrityViolationException exception) {
             throw new EmailAlreadyRegisteredException();
         }

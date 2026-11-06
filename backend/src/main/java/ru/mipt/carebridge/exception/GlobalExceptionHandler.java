@@ -33,6 +33,46 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(EmailAlreadyVerifiedException.class)
+    public ResponseEntity<ProblemResponse> handleEmailAlreadyVerified(
+            EmailAlreadyVerifiedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/email-already-verified",
+                "Почта уже подтверждена", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(VerificationTokenNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handleVerificationTokenNotFound(
+            VerificationTokenNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Ссылка недействительна", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(VerificationTokenExpiredException.class)
+    public ResponseEntity<ProblemResponse> handleVerificationTokenExpired(
+            VerificationTokenExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/token-expired",
+                "Ссылка устарела", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(VerificationEmailRateLimitException.class)
+    public ResponseEntity<ProblemResponse> handleVerificationEmailRateLimit(
+            VerificationEmailRateLimitException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS,
+                "https://carebridge.ru/problems/rate-limit",
+                "Слишком много запросов", exception.getMessage(), request, List.of());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemResponse> handleValidation(
             MethodArgumentNotValidException exception,
