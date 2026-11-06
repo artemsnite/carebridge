@@ -22,6 +22,7 @@ import ru.mipt.carebridge.dto.UserProfileResponse;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.service.AuthService;
 import ru.mipt.carebridge.service.EmailVerificationService;
+import ru.mipt.carebridge.service.RateLimitService;
 
 import java.util.List;
 
@@ -32,15 +33,18 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final SecurityContextRepository securityContextRepository;
+    private final RateLimitService rateLimitService;
 
     public AuthController(
             AuthService authService,
             EmailVerificationService emailVerificationService,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            RateLimitService rateLimitService
     ) {
         this.authService = authService;
         this.emailVerificationService = emailVerificationService;
         this.securityContextRepository = securityContextRepository;
+        this.rateLimitService = rateLimitService;
     }
 
     @PostMapping("/register")
@@ -80,6 +84,7 @@ public class AuthController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
+        rateLimitService.checkLogin(httpRequest.getRemoteAddr());
         User user = authService.login(request);
 
         var authentication = new UsernamePasswordAuthenticationToken(
