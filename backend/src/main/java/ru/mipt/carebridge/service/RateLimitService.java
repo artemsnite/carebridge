@@ -51,6 +51,8 @@ public class RateLimitService {
     private void check(String key, int limit,
                        java.util.function.Supplier<? extends RuntimeException> exception) {
         Instant now = clock.instant();
+        windows.entrySet().removeIf(entry ->
+                !now.isBefore(entry.getValue().startedAt.plus(WINDOW)));
         Window window = windows.computeIfAbsent(key, ignored -> new Window(now));
         synchronized (window) {
             if (!now.isBefore(window.startedAt.plus(WINDOW))) {

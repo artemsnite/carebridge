@@ -70,7 +70,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(HttpStatus.TOO_MANY_REQUESTS,
-                "https://carebridge.ru/problems/rate-limit",
+                "https://carebridge.ru/problems/too-many-requests",
                 "Слишком много запросов", exception.getMessage(), request, List.of());
     }
 
@@ -81,7 +81,7 @@ public class GlobalExceptionHandler {
     ) {
         return problem(
                 HttpStatus.TOO_MANY_REQUESTS,
-                "https://carebridge.ru/problems/rate-limit",
+                "https://carebridge.ru/problems/too-many-requests",
                 "Слишком много запросов",
                 exception.getMessage(),
                 request,
