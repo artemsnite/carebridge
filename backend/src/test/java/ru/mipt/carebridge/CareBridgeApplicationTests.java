@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailSendException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -38,6 +39,9 @@ import java.util.Properties;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.ArgumentCaptor;
 
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
@@ -186,6 +190,114 @@ class CareBridgeApplicationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type")
                         .value("https://carebridge.ru/problems/token-expired"));
+    }
+
+    @Test
+    void newPasswordWorksAndOldPasswordDoesNotAfterReset() throws Exception {
+        register("password-change@example.com");
+        clearInvocations(mailSender);
+        String token = requestResetToken("password-change@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "password-change@example.com", "password": "password123"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "password-change@example.com", "password": "new-password-123"}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void passwordResetExpiresAllExistingSessions() throws Exception {
+        MvcResult firstRegistration = register("session-reset@example.com");
+        MockHttpSession firstSession = sessionOf(firstRegistration);
+        MvcResult secondLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "session-reset@example.com", "password": "password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession secondSession = sessionOf(secondLogin);
+        clearInvocations(mailSender);
+        String token = requestResetToken("session-reset@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/me")
+                        .session(firstSession))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/me")
+                        .session(secondSession))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgotPasswordForUnknownEmailReturnsAcceptedWithoutSendingMail()
+            throws Exception {
+        clearInvocations(mailSender);
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "unknown@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        verifyNoInteractions(mailSender);
+    }
+
+    @Test
+    void unknownPasswordResetTokenReturnsNotFound() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "unknown-token-value-that-is-long-enough", "password": "new-password-123"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void mailFailureDoesNotTurnForgotPasswordIntoServerError()
+            throws Exception {
+        register("mail-failure@example.com");
+        clearInvocations(mailSender);
+        doThrow(new MailSendException("SMTP unavailable"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "mail-failure@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
     }
 
     @Test
@@ -434,6 +546,26 @@ class CareBridgeApplicationTests {
 
     private MockHttpSession sessionOf(MvcResult result) {
         return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    private String requestResetToken(String email) throws Exception {
+        clearInvocations(mailSender);
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s"}
+                                """.formatted(email)))
+                .andExpect(status().isAccepted());
+
+        var messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        String message = (String) messageCaptor.getValue().getContent();
+        return message.substring(
+                        message.indexOf("token=") + "token=".length(),
+                        message.indexOf("\n\nСсылка")
+                )
+                .trim();
     }
 
     private String circleJson(String name, String careRecipientName) {

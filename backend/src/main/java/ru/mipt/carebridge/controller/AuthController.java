@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +26,7 @@ import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.service.AuthService;
 import ru.mipt.carebridge.service.EmailVerificationService;
 import ru.mipt.carebridge.service.PasswordResetService;
+import ru.mipt.carebridge.service.UserSessionStore;
 
 import java.util.List;
 
@@ -36,17 +38,23 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final PasswordResetService passwordResetService;
     private final SecurityContextRepository securityContextRepository;
+    private final SessionRegistry sessionRegistry;
+    private final UserSessionStore userSessionStore;
 
     public AuthController(
             AuthService authService,
             EmailVerificationService emailVerificationService,
             PasswordResetService passwordResetService,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            SessionRegistry sessionRegistry,
+            UserSessionStore userSessionStore
     ) {
         this.authService = authService;
         this.emailVerificationService = emailVerificationService;
         this.passwordResetService = passwordResetService;
         this.securityContextRepository = securityContextRepository;
+        this.sessionRegistry = sessionRegistry;
+        this.userSessionStore = userSessionStore;
     }
 
     @PostMapping("/register")
@@ -74,6 +82,7 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
+        registerSession(httpRequest, authentication);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -105,6 +114,7 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
+        registerSession(httpRequest, authentication);
 
         return ResponseEntity.ok(UserProfileResponse.from(user));
     }
@@ -137,6 +147,15 @@ public class AuthController {
     ) {
         passwordResetService.reset(request);
         return ResponseEntity.noContent().build();
+    }
+
+    private void registerSession(
+            HttpServletRequest request,
+            org.springframework.security.core.Authentication authentication
+    ) {
+        var session = request.getSession(false);
+        sessionRegistry.registerNewSession(session.getId(), authentication);
+        userSessionStore.register(authentication.getName(), session);
     }
 
 }
