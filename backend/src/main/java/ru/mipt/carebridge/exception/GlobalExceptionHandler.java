@@ -230,4 +230,94 @@ public class GlobalExceptionHandler {
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
     }
+
+    @ExceptionHandler(InvitationNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationNotFound(
+            InvitationNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/invitation-not-found",
+                "Invitation not found",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(InvitationExpiredException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationExpired(
+            InvitationExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/invitation-expired",
+                "Invitation expired",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(InvitationRevokedException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationRevoked(
+            InvitationRevokedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/invitation-revoked",
+                "Invitation revoked",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(InvitationAlreadyAcceptedException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationAlreadyAccepted(
+            InvitationAlreadyAcceptedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/invitation-already-accepted",
+                "Invitation already accepted",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ProblemResponse> handleEmailNotVerified(
+            EmailNotVerifiedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.FORBIDDEN,
+                "https://carebridge.ru/problems/email-not-verified",
+                "Email not verified",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(InvitationEmailMismatchException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationEmailMismatch(
+            InvitationEmailMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.FORBIDDEN,
+                "https://carebridge.ru/problems/invitation-email-mismatch",
+                "Invitation email mismatch",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
 }
