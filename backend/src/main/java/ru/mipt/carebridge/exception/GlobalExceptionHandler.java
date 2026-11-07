@@ -74,6 +74,26 @@ public class GlobalExceptionHandler {
                 "Слишком много запросов", exception.getMessage(), request, List.of());
     }
 
+    @ExceptionHandler(PasswordResetTokenNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenNotFound(
+            PasswordResetTokenNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Ссылка недействительна", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(PasswordResetTokenExpiredException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenExpired(
+            PasswordResetTokenExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/token-expired",
+                "Ссылка устарела", exception.getMessage(), request, List.of());
+    }
+
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ProblemResponse> handleRateLimitExceeded(
             RateLimitExceededException exception,

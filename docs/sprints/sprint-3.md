@@ -74,13 +74,14 @@
 
 | Миграция | Что в ней | Ветка |
 |---|---|---|
-| `V3__auth_tokens.sql` | `email_verifications`, `password_resets` | `feature/AUTH-01-verify-email` |
-| `V4__invitations.sql` | `invitations` | `feature/CIRCLE-02-invitations-api` |
-| `V5__consents.sql` | `consents` | `feature/CIRCLE-08-consent-api` |
-| `V6__user_profile.sql` | `users`: `phone`, `address`, `photo_key` | `feature/AUTH-05-profile` |
-| `V7__sos_responses.sql` | `sos_responses`, `sos_alerts.resolution_comment` | `feature/SOS-05-responses-api` |
-| `V8__care_recipient_profile.sql` | профиль подопечного в `circles` (дата рождения, адрес, телефон, `photo_key`), `medical_cards`, `circle_contacts` | `feature/PROFILE-01-03-care-recipient` |
-| `V9__telegram_links.sql` | `telegram_links`, одноразовые коды привязки | `feature/telegram-link` |
+| `V3__auth_tokens.sql` | `email_verification_tokens` | `feature/AUTH-01-verify-email` |
+| `V4__password_reset_tokens.sql` | `password_reset_tokens` | `feature/AUTH-03-password-reset` |
+| `V5__invitations.sql` | `invitations` | `feature/CIRCLE-02-invitations-api` |
+| `V6__consents.sql` | `consents` | `feature/CIRCLE-08-consent-api` |
+| `V7__user_profile.sql` | `users`: `phone`, `address`, `photo_key` | `feature/AUTH-05-profile` |
+| `V8__sos_responses.sql` | `sos_responses`, `sos_alerts.resolution_comment` | `feature/SOS-05-responses-api` |
+| `V9__care_recipient_profile.sql` | профиль подопечного в `circles` (дата рождения, адрес, телефон, `photo_key`), `medical_cards`, `circle_contacts` | `feature/PROFILE-01-03-care-recipient` |
+| `V10__telegram_links.sql` | `telegram_links`, одноразовые коды привязки | `feature/telegram-link` |
 
 Если ветка с меньшим номером ещё не смержена, это не мешает: Flyway применяет миграции по порядку номеров. Старые миграции не правим (ADR-010).
 
@@ -137,7 +138,7 @@
 - Тревога поднимается удержанием 3 секунды; отпустил раньше — ничего не отправлено. Отмена возможна 10 секунд. У другого участника тревога появляется в открытом приложении не позже чем через 3 секунды (PERF-05, P0); ответы и закрытие с комментарием видны всем участникам.
 - Все экраны спринта работают на ширине от 360 px до десктопа и совпадают с дизайн-системой в Claude Design: те же компоненты, тексты и состояния. Отличия записаны в «Решениях».
 - Фронтенд вызывает API только через клиент orval; `openapi.json` 0.3.0 валиден, `pnpm api` не даёт расхождений.
-- Схема БД меняется только миграциями `V3`–`V9`; повторный запуск идемпотентен.
+- Схема БД меняется только миграциями `V3`–`V10`; повторный запуск идемпотентен.
 - CI на PR зелёный: линтер, типы, тесты бэкенда и фронта, сборка, e2e на настоящем стеке (регистрация, приглашение, SOS).
 - Каждый участник может объяснить свою часть сценария и новые контейнеры на схеме (Mailpit, Garage).
 
