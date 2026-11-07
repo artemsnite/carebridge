@@ -4,6 +4,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -298,6 +299,60 @@ class CareBridgeApplicationTests {
                                 {"email": "mail-failure@example.com"}
                                 """))
                 .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void sixthLoginAttemptReturnsTooManyRequestsWithRetryAfter() throws Exception {
+        String email = "rate-limit-login@example.com";
+        register(email);
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .with(request -> {
+                                request.setRemoteAddr("192.0.2.10");
+                                return request;
+                            })
+                            .header("X-Forwarded-For", "192.0.2.10")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"rate-limit-login@example.com","password":"wrong"}
+                                    """))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr("192.0.2.10");
+                            return request;
+                        })
+                        .header("X-Forwarded-For", "192.0.2.10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"rate-limit-login@example.com","password":"wrong"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/too-many-requests"));
+    }
+
+    @Test
+    void interceptorLimitsTheOneHundredAndFirstApiRequest() throws Exception {
+        MvcResult registration = register("rate-limit-api@example.com");
+        MockHttpSession session = sessionOf(registration);
+
+        for (int request = 0; request < 100; request++) {
+            mockMvc.perform(get("/api/v1/me").session(session))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/api/v1/me").session(session))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/too-many-requests"));
     }
 
     @Test

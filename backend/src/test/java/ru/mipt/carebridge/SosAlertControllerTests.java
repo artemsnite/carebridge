@@ -7,6 +7,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import ru.mipt.carebridge.controller.SosAlertController;
+import ru.mipt.carebridge.service.RateLimitService;
 import ru.mipt.carebridge.service.SosAlertService;
 
 import java.util.List;
@@ -26,6 +27,9 @@ class SosAlertControllerTests {
 
     @MockitoBean
     private SosAlertService sosAlertService;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
 
     private final UUID circleId = UUID.randomUUID();
     private final UUID alertId = UUID.randomUUID();

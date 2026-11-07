@@ -3,6 +3,7 @@ package ru.mipt.carebridge.exception;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -69,7 +70,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(HttpStatus.TOO_MANY_REQUESTS,
-                "https://carebridge.ru/problems/rate-limit",
+                "https://carebridge.ru/problems/too-many-requests",
                 "Слишком много запросов", exception.getMessage(), request, List.of());
     }
 
@@ -91,6 +92,21 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT,
                 "https://carebridge.ru/problems/token-expired",
                 "Ссылка устарела", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemResponse> handleRateLimitExceeded(
+            RateLimitExceededException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "https://carebridge.ru/problems/too-many-requests",
+                "Слишком много запросов",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -245,8 +261,12 @@ public class GlobalExceptionHandler {
                 errors
         );
 
-        return ResponseEntity
-                .status(status)
+        ResponseEntity.BodyBuilder response = ResponseEntity
+                .status(status);
+        if (status == HttpStatus.TOO_MANY_REQUESTS) {
+            response.header(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return response
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
     }
