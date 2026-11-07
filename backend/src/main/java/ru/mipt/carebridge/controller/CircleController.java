@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.*;
 import ru.mipt.carebridge.dto.CircleResponse;
 import ru.mipt.carebridge.dto.CreateCircleRequest;
 import ru.mipt.carebridge.service.CircleService;
+import ru.mipt.carebridge.dto.UpdateCircleRequest;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/circles")
@@ -42,5 +44,33 @@ public class CircleController {
         return ResponseEntity.ok(
                 circleService.listCircles(authentication.getName())
         );
+    }
+
+    @GetMapping("/{circleId}")
+    public ResponseEntity<CircleResponse> getCircle(
+            @PathVariable UUID circleId,
+            Authentication authentication
+    ) {
+        CircleResponse response = circleService.getCircle(
+                circleId,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{circleId}")
+    public ResponseEntity<CircleResponse> updateCircle(
+            @PathVariable UUID circleId,
+            @Valid @RequestBody UpdateCircleRequest request,
+            Authentication authentication
+    ) {
+        CircleResponse response = circleService.updateCircle(
+                circleId,
+                request,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(response);
     }
 }

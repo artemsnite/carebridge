@@ -2,13 +2,17 @@ package ru.mipt.carebridge.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+
 
 import ru.mipt.carebridge.dto.CircleResponse;
 import ru.mipt.carebridge.dto.CreateCircleRequest;
+import ru.mipt.carebridge.dto.UpdateCircleRequest;
 import ru.mipt.carebridge.entity.Circle;
 import ru.mipt.carebridge.entity.CircleMember;
 import ru.mipt.carebridge.entity.CircleRole;
 import ru.mipt.carebridge.entity.User;
+import ru.mipt.carebridge.exception.CircleNotFoundException;
 import ru.mipt.carebridge.exception.InvalidTimeZoneException;
 import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
@@ -20,6 +24,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+
 
 @Service
 public class CircleService {
@@ -116,5 +121,69 @@ public class CircleService {
                     );
                 })
                 .toList();
+    }
+
+    public CircleResponse getCircle(UUID circleId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(UserNotFoundException::new);
+
+        CircleMember membership = circleMemberRepository
+                .findByCircleIdAndUserId(circleId, user.getId())
+                .orElseThrow(CircleNotFoundException::new);
+
+        Circle circle = circleRepository.findById(circleId)
+                .orElseThrow(CircleNotFoundException::new);
+
+        long membersCount = circleMemberRepository.countByCircleId(circleId);
+
+        return CircleResponse.from(circle, membership.getRole(), (int) membersCount);
+    }
+
+    public CircleResponse updateCircle(
+            UUID circleId,
+            UpdateCircleRequest request,
+            String userEmail
+    ) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(UserNotFoundException::new);
+
+        CircleMember membership = circleMemberRepository
+                .findByCircleIdAndUserId(circleId, user.getId())
+                .orElseThrow(CircleNotFoundException::new);
+
+        if (membership.getRole() != CircleRole.OWNER) {
+            throw new AccessDeniedException("Only the circle owner can update it");
+        }
+
+        Circle circle = circleRepository.findById(circleId)
+                .orElseThrow(CircleNotFoundException::new);
+
+        if (request.getName() != null) {
+            circle.setName(request.getName());
+        }
+
+        if (request.getCareRecipientName() != null) {
+            circle.setCareRecipientName(request.getCareRecipientName());
+        }
+
+        if (request.getTimeZone() != null) {
+            try {
+                ZoneId.of(request.getTimeZone());
+            } catch (DateTimeException e) {
+                throw new InvalidTimeZoneException();
+            }
+
+            circle.setTimeZone(request.getTimeZone());
+        }
+
+        Circle updatedCircle = circleRepository.saveAndFlush(circle);
+
+        long membersCount = circleMemberRepository.countByCircleId(circleId);
+
+        return CircleResponse.from(
+                updatedCircle,
+                membership.getRole(),
+                (int) membersCount
+        );
     }
 }
