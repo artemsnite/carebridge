@@ -1,0 +1,4 @@
+ALTER TABLE users
+    ADD COLUMN phone VARCHAR(16),
+    ADD COLUMN address VARCHAR(300),
+    ADD COLUMN photo_key VARCHAR(500);
