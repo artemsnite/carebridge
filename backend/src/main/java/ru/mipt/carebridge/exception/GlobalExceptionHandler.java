@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -189,5 +190,20 @@ public class GlobalExceptionHandler {
                 .status(status)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "https://carebridge.ru/problems/method-not-allowed",
+                "Метод не поддерживается",
+                "Для этого адреса HTTP-метод не разрешён",
+                request,
+                List.of()
+        );
     }
 }

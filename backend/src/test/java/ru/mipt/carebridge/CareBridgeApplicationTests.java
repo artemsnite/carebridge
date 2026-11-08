@@ -1,8 +1,7 @@
 package ru.mipt.carebridge;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -383,5 +382,150 @@ class CareBridgeApplicationTests {
 
     private String jsonValue(String value) {
         return value == null ? "null" : "\"%s\"".formatted(value);
+    }
+
+    private void addCircleMember(
+            UUID circleId,
+            String email,
+            ru.mipt.carebridge.entity.CircleRole role
+    ) {
+        var user = userRepository.findByEmail(email.toLowerCase())
+                .orElseThrow();
+
+        var member = new ru.mipt.carebridge.entity.CircleMember();
+        member.setCircleId(circleId);
+        member.setUserId(user.getId());
+        member.setRole(role);
+        member.setJoinedAt(java.time.Instant.now());
+
+        circleMemberRepository.saveAndFlush(member);
+    }
+
+    @Test
+    void relativeCanUpdateCircle() throws Exception {
+        var owner = register("owner-circle@example.com");
+        var relative = register("relative-circle@example.com");
+
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        addCircleMember(
+                circleId,
+                "relative-circle@example.com",
+                ru.mipt.carebridge.entity.CircleRole.RELATIVE
+        );
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(relative))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Updated family"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated family"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(
+            value = ru.mipt.carebridge.entity.CircleRole.class,
+            names = {"CAREGIVER", "RECIPIENT"}
+    )
+    void caregiverAndRecipientCannotUpdateCircle(
+            ru.mipt.carebridge.entity.CircleRole role
+    ) throws Exception {
+        var owner = register("owner-" + role + "@example.com");
+        var member = register("member-" + role + "@example.com");
+
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        addCircleMember(
+                circleId,
+                "member-" + role + "@example.com",
+                role
+        );
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(member))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Updated family"
+                            }
+                            """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void nonMemberCannotGetOrUpdateCircle() throws Exception {
+        var owner = register("private-owner@example.com");
+        var otherUser = register("private-other@example.com");
+
+        UUID circleId = createCircle(owner, "Private family", "Alex");
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(otherUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(otherUser))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Hacked name"
+                            }
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void invalidTimeZoneReturnsBadRequest() throws Exception {
+        var owner = register("timezone-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "timeZone": "Invalid/TimeZone"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"", "   "})
+    void updateCircleRejectsBlankNames(String invalidValue) throws Exception {
+        var owner = register("blank-name-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": %s
+                            }
+                            """.formatted(jsonValue(invalidValue))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "careRecipientName": %s
+                            }
+                            """.formatted(jsonValue(invalidValue))))
+                .andExpect(status().isBadRequest());
     }
 }

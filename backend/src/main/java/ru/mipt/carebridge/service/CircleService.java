@@ -2,8 +2,6 @@ package ru.mipt.carebridge.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.AccessDeniedException;
-
 
 import ru.mipt.carebridge.dto.CircleResponse;
 import ru.mipt.carebridge.dto.CreateCircleRequest;
@@ -32,15 +30,18 @@ public class CircleService {
     private final CircleRepository circleRepository;
     private final CircleMemberRepository circleMemberRepository;
     private final UserRepository userRepository;
+    private final PermissionMatrix permissionMatrix;
 
     public CircleService(
             CircleRepository circleRepository,
             CircleMemberRepository circleMemberRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            PermissionMatrix permissionMatrix
     ) {
         this.circleRepository = circleRepository;
         this.circleMemberRepository = circleMemberRepository;
         this.userRepository = userRepository;
+        this.permissionMatrix = permissionMatrix;
     }
 
     @Transactional
@@ -127,16 +128,19 @@ public class CircleService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(UserNotFoundException::new);
 
-        CircleMember membership = circleMemberRepository
-                .findByCircleIdAndUserId(circleId, user.getId())
-                .orElseThrow(CircleNotFoundException::new);
+        CircleRole role = permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Action.READ
+        );
 
         Circle circle = circleRepository.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new);
 
         long membersCount = circleMemberRepository.countByCircleId(circleId);
 
-        return CircleResponse.from(circle, membership.getRole(), (int) membersCount);
+        return CircleResponse.from(circle, role, (int) membersCount);
     }
 
     public CircleResponse updateCircle(
@@ -147,13 +151,12 @@ public class CircleService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(UserNotFoundException::new);
 
-        CircleMember membership = circleMemberRepository
-                .findByCircleIdAndUserId(circleId, user.getId())
-                .orElseThrow(CircleNotFoundException::new);
-
-        if (membership.getRole() != CircleRole.OWNER) {
-            throw new AccessDeniedException("Only the circle owner can update it");
-        }
+        CircleRole role = permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Action.UPDATE
+        );
 
         Circle circle = circleRepository.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new);
@@ -182,7 +185,7 @@ public class CircleService {
 
         return CircleResponse.from(
                 updatedCircle,
-                membership.getRole(),
+                role,
                 (int) membersCount
         );
     }

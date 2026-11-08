@@ -1,12 +1,21 @@
 package ru.mipt.carebridge.dto;
 
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public class UpdateCircleRequest {
 
+    @Pattern(
+            regexp = "(?s).*\\S.*",
+            message = "Поле не должно быть пустым"
+    )
     @Size(max = 100)
     private String name;
 
+    @Pattern(
+            regexp = "(?s).*\\S.*",
+            message = "Поле не должно быть пустым"
+    )
     @Size(max = 100)
     private String careRecipientName;
 
