@@ -32,6 +32,7 @@ public class PermissionMatrix {
         CREATE,
         UPDATE,
         DELETE,
+        LEAVE,
         CANCEL,
         RESOLVE
     }
@@ -81,6 +82,8 @@ public class PermissionMatrix {
                 new EnumMap<>(Action.class);
         circle.put(Action.READ, EnumSet.copyOf(allRoles));
         circle.put(Action.UPDATE, EnumSet.of(CircleRole.OWNER));
+        circle.put(Action.DELETE, EnumSet.of(CircleRole.OWNER));
+        circle.put(Action.LEAVE, EnumSet.copyOf(allRoles));
         permissions.put(Section.CIRCLE, Map.copyOf(circle));
 
         EnumMap<Action, Set<CircleRole>> sos =

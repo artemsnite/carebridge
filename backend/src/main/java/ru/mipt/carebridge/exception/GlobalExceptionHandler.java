@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -229,5 +230,22 @@ public class GlobalExceptionHandler {
                 .status(status)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ProblemResponse> handleResponseStatusException(
+            ResponseStatusException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/circle-member-conflict",
+                "Конфликт операции с участником круга",
+                exception.getReason() == null
+                        ? "Операция не может быть выполнена"
+                        : exception.getReason(),
+                request,
+                List.of()
+        );
     }
 }

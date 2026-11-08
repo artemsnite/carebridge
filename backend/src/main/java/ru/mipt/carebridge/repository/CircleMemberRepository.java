@@ -14,6 +14,7 @@ public interface CircleMemberRepository
         extends JpaRepository<CircleMember, CircleMemberId> {
 
     List<CircleMember> findAllByUserId(UUID userId);
+    List<CircleMember> findAllByCircleId(UUID circleId);
 
     @Query("""
         select count(member)

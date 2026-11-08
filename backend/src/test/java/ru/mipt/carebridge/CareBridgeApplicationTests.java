@@ -1,8 +1,7 @@
 package ru.mipt.carebridge;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -390,6 +389,339 @@ class CareBridgeApplicationTests {
                   "careRecipientName": %s
                 }
                 """.formatted(jsonValue(name), jsonValue(careRecipientName));
+    }
+
+    @Test
+    void listCircleMembersReturnsOwner() throws Exception {
+        MvcResult registration = register("members-owner@example.com");
+        UUID circleId = createCircle(
+                registration,
+                "Family",
+                "Alice"
+        );
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}/members", circleId)
+                        .session(sessionOf(registration)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON
+                ))
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].email")
+                        .value("members-owner@example.com"))
+                .andExpect(jsonPath("$[0].name").value("Test User"))
+                .andExpect(jsonPath("$[0].role").value("OWNER"))
+                .andExpect(jsonPath("$[0].userId").isNotEmpty())
+                .andExpect(jsonPath("$[0].joinedAt").isNotEmpty());
+    }
+
+    @Test
+    void listCircleMembersForNonMemberReturnsNotFound() throws Exception {
+        MvcResult owner = register("members-private-owner@example.com");
+        UUID circleId = createCircle(owner, "Private family", "Alice");
+
+        MvcResult otherUser = register("members-outsider@example.com");
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}/members", circleId)
+                        .session(sessionOf(otherUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void ownerCanUpdateMemberRole() throws Exception {
+        MvcResult owner = register("members-role-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        MvcResult member = register("members-role-relative@example.com");
+
+        var memberUser = userRepository
+                .findByEmail("members-role-relative@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(memberUser.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(patch(
+                        "/api/v1/circles/{circleId}/members/{userId}",
+                        circleId,
+                        memberUser.getId()
+                )
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                          "role": "CAREGIVER"
+                        }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(memberUser.getId().toString()))
+                .andExpect(jsonPath("$.role").value("CAREGIVER"));
+    }
+
+    @Test
+    void regularMemberCannotUpdateMemberRole() throws Exception {
+        MvcResult owner = register("members-forbidden-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        MvcResult member = register("members-forbidden-relative@example.com");
+        var memberUser = userRepository
+                .findByEmail("members-forbidden-relative@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(memberUser.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(patch(
+                        "/api/v1/circles/{circleId}/members/{userId}",
+                        circleId,
+                        memberUser.getId()
+                )
+                        .session(sessionOf(member))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "role": "CAREGIVER"
+                            }
+                            """))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void memberCanLeaveCircle() throws Exception {
+        MvcResult owner = register("members-leave-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        MvcResult member = register("members-leave-relative@example.com");
+        var memberUser = userRepository
+                .findByEmail("members-leave-relative@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(memberUser.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(delete(
+                        "/api/v1/circles/{circleId}/members/{userId}",
+                        circleId,
+                        memberUser.getId()
+                )
+                        .session(sessionOf(member))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        org.junit.jupiter.api.Assertions.assertFalse(
+                circleMemberRepository.existsByCircleIdAndUserId(
+                        circleId,
+                        memberUser.getId()
+                )
+        );
+    }
+
+    @Test
+    void ownerCannotLeaveCircle() throws Exception {
+        MvcResult owner = register("members-owner-cannot-leave@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        var ownerUser = userRepository
+                .findByEmail("members-owner-cannot-leave@example.com")
+                .orElseThrow();
+
+        mockMvc.perform(delete(
+                        "/api/v1/circles/{circleId}/members/{userId}",
+                        circleId,
+                        ownerUser.getId()
+                )
+                        .session(sessionOf(owner))
+                        .with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(409));
+
+        org.junit.jupiter.api.Assertions.assertTrue(
+                circleMemberRepository.existsByCircleIdAndUserId(
+                        circleId,
+                        ownerUser.getId()
+                )
+        );
+    }
+
+    @Test
+    void ownerCanRemoveAnotherMember() throws Exception {
+        MvcResult owner = register("members-remove-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        register("members-remove-relative@example.com");
+        var memberUser = userRepository
+                .findByEmail("members-remove-relative@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(memberUser.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(delete(
+                        "/api/v1/circles/{circleId}/members/{userId}",
+                        circleId,
+                        memberUser.getId()
+                )
+                        .session(sessionOf(owner))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        org.junit.jupiter.api.Assertions.assertFalse(
+                circleMemberRepository.existsByCircleIdAndUserId(
+                        circleId,
+                        memberUser.getId()
+                )
+        );
+    }
+    @Test
+    void ownerCanTransferOwnership() throws Exception {
+        MvcResult owner = register("members-transfer-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        register("members-transfer-relative@example.com");
+        var newOwner = userRepository
+                .findByEmail("members-transfer-relative@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(newOwner.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(put(
+                        "/api/v1/circles/{circleId}/owner",
+                        circleId
+                )
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "userId": "%s"
+                            }
+                            """.formatted(newOwner.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.userId == '%s')].role"
+                        .formatted(newOwner.getId())).value(
+                        org.hamcrest.Matchers.contains("OWNER")
+                ));
+
+        var oldOwner = userRepository
+                .findByEmail("members-transfer-owner@example.com")
+                .orElseThrow();
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                ru.mipt.carebridge.entity.CircleRole.RELATIVE,
+                circleMemberRepository
+                        .findByCircleIdAndUserId(circleId, oldOwner.getId())
+                        .orElseThrow()
+                        .getRole()
+        );
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                ru.mipt.carebridge.entity.CircleRole.OWNER,
+                circleMemberRepository
+                        .findByCircleIdAndUserId(circleId, newOwner.getId())
+                        .orElseThrow()
+                        .getRole()
+        );
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                1,
+                circleMemberRepository.findAllByCircleId(circleId).stream()
+                        .filter(member ->
+                                member.getRole() == ru.mipt.carebridge.entity.CircleRole.OWNER)
+                        .count()
+        );
+    }
+
+    @Test
+    void regularMemberCannotTransferOwnership() throws Exception {
+        MvcResult owner = register("transfer-forbidden-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alice");
+
+        MvcResult member = register("transfer-forbidden-member@example.com");
+        var memberUser = userRepository
+                .findByEmail("transfer-forbidden-member@example.com")
+                .orElseThrow();
+
+        var membership = new ru.mipt.carebridge.entity.CircleMember();
+        membership.setCircleId(circleId);
+        membership.setUserId(memberUser.getId());
+        membership.setRole(ru.mipt.carebridge.entity.CircleRole.RELATIVE);
+        membership.setJoinedAt(java.time.Instant.now());
+        circleMemberRepository.saveAndFlush(membership);
+
+        mockMvc.perform(put(
+                        "/api/v1/circles/{circleId}/owner",
+                        circleId
+                )
+                        .session(sessionOf(member))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "userId": "%s"
+                            }
+                            """.formatted(memberUser.getId())))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(403));
+
+        var oldOwner = userRepository
+                .findByEmail("transfer-forbidden-owner@example.com")
+                .orElseThrow();
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                ru.mipt.carebridge.entity.CircleRole.OWNER,
+                circleMemberRepository
+                        .findByCircleIdAndUserId(circleId, oldOwner.getId())
+                        .orElseThrow()
+                        .getRole()
+        );
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                ru.mipt.carebridge.entity.CircleRole.RELATIVE,
+                circleMemberRepository
+                        .findByCircleIdAndUserId(circleId, memberUser.getId())
+                        .orElseThrow()
+                        .getRole()
+        );
     }
 
     private String jsonValue(String value) {
