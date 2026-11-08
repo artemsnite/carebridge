@@ -14,7 +14,8 @@ import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.service.InvitationService;
 import ru.mipt.carebridge.service.PermissionMatrix;
 import ru.mipt.carebridge.service.VerificationTokenService;
-import ru.mipt.carebridge.service.InvitationEmailService;
+import org.springframework.context.ApplicationEventPublisher;
+import ru.mipt.carebridge.event.InvitationCreatedEvent;
 
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class InvitationServiceTests {
     private VerificationTokenService verificationTokenService;
 
     @Mock
-    private InvitationEmailService invitationEmailService;
+    private ApplicationEventPublisher eventPublisher;
 
     private InvitationService invitationService;
 
@@ -75,7 +76,7 @@ class InvitationServiceTests {
                 userRepository,
                 permissionMatrix,
                 verificationTokenService,
-                invitationEmailService
+                eventPublisher
         );
     }
 
@@ -126,9 +127,7 @@ class InvitationServiceTests {
         assertEquals("Test Owner", response.getCreatedBy().getName());
 
         verify(invitationRepository).save(any());
-        verify(invitationEmailService, never()).sendInvitation(
-                any(), any(), any(), any()
-        );
+        verify(eventPublisher, never()).publishEvent(any(InvitationCreatedEvent.class));
     }
 
     @Test
@@ -165,12 +164,13 @@ class InvitationServiceTests {
                 "owner@mail.com"
         );
 
-        verify(invitationEmailService).sendInvitation(
-                eq("relative@mail.com"),
-                eq("Test Circle"),
-                eq("Owner"),
-                eq("http://localhost:8080/invite/test-token")
-        );
+        verify(eventPublisher).publishEvent(argThat(
+                (InvitationCreatedEvent event) ->
+                        event.email().equals("relative@mail.com")
+                                && event.circleName().equals("Test Circle")
+                                && event.inviterName().equals("Owner")
+                                && event.inviteUrl().equals("http://localhost:8080/invite/test-token")
+        ));
     }
 
     @Test

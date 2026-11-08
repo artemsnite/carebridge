@@ -350,4 +350,19 @@ public class GlobalExceptionHandler {
                 List.of()
         );
     }
+
+    @ExceptionHandler(InvitationNotPendingException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationNotPending(
+            InvitationNotPendingException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/invitation-not-pending",
+                "Invitation is not pending",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
 }

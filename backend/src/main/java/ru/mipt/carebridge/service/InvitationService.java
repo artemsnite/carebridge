@@ -2,6 +2,8 @@ package ru.mipt.carebridge.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
+import ru.mipt.carebridge.event.InvitationCreatedEvent;
 
 import ru.mipt.carebridge.dto.*;
 import ru.mipt.carebridge.entity.*;
@@ -10,6 +12,7 @@ import ru.mipt.carebridge.repository.InvitationRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+
 
 import java.time.Duration;
 import java.time.Instant;
@@ -26,7 +29,7 @@ public class InvitationService {
     private final UserRepository userRepository;
     private final PermissionMatrix permissionMatrix;
     private final VerificationTokenService verificationTokenService;
-    private final InvitationEmailService invitationEmailService;
+    private final ApplicationEventPublisher eventPublisher;
     private final String appUrl;
 
     public InvitationService(
@@ -39,7 +42,7 @@ public class InvitationService {
             UserRepository userRepository,
             PermissionMatrix permissionMatrix,
             VerificationTokenService verificationTokenService,
-            InvitationEmailService invitationEmailService
+            ApplicationEventPublisher eventPublisher
     ) {
         this.appUrl = appUrl.replaceAll("/$", "");
         this.invitationRepository = invitationRepository;
@@ -48,7 +51,7 @@ public class InvitationService {
         this.userRepository = userRepository;
         this.permissionMatrix = permissionMatrix;
         this.verificationTokenService = verificationTokenService;
-        this.invitationEmailService = invitationEmailService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -78,6 +81,18 @@ public class InvitationService {
             invitationEmail = invitationEmail.trim().toLowerCase(Locale.ROOT);
         } else {
             invitationEmail = null;
+        }
+
+        if (invitationEmail != null) {
+            userRepository.findByEmail(invitationEmail)
+                    .ifPresent(invitedUser -> {
+                        if (circleMemberRepository.existsByCircleIdAndUserId(
+                                circleId,
+                                invitedUser.getId()
+                        )) {
+                            throw new AlreadyMemberException();
+                        }
+                    });
         }
 
         if (invitationEmail != null
@@ -116,11 +131,13 @@ public class InvitationService {
         String inviteUrl = appUrl + "/invite/" + rawToken;
 
         if (invitationEmail != null) {
-            invitationEmailService.sendInvitation(
-                    invitationEmail,
-                    circle.getName(),
-                    creator.getName(),
-                    inviteUrl
+            eventPublisher.publishEvent(
+                    new InvitationCreatedEvent(
+                            invitationEmail,
+                            circle.getName(),
+                            creator.getName(),
+                            inviteUrl
+                    )
             );
         }
 
@@ -174,15 +191,15 @@ public class InvitationService {
                 .orElseThrow(InvitationNotFoundException::new);
 
         if (invitation.getAcceptedAt() != null) {
-            throw new InvitationAlreadyAcceptedException();
+            throw new InvitationNotPendingException();
         }
 
         if (invitation.getRevokedAt() != null) {
-            throw new InvitationRevokedException();
+            throw new InvitationNotPendingException();
         }
 
         if (!invitation.getExpiresAt().isAfter(Instant.now())) {
-            throw new InvitationExpiredException();
+            throw new InvitationNotPendingException();
         }
 
         invitation.setRevokedAt(Instant.now());
