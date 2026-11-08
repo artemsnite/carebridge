@@ -5,6 +5,10 @@ import jakarta.validation.constraints.Size;
 
 public record UpdateProfileRequest(
         @Size(min = 1, max = 100, message = "Имя должно содержать от 1 до 100 символов")
+        @Pattern(
+                regexp = "(?s).*\\S.*",
+                message = "Поле не должно быть пустым"
+        )
         String name,
 
         @Pattern(
