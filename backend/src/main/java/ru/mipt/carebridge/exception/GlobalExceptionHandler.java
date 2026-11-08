@@ -310,32 +310,33 @@ public class GlobalExceptionHandler {
                 .body(body);
     }
 
-@ExceptionHandler(InvitationNotPendingException.class)
-public ResponseEntity<ProblemResponse> handleInvitationNotPending(
-        InvitationNotPendingException exception,
-        HttpServletRequest request
-) {
-    return problem(
-            HttpStatus.CONFLICT,
-            "https://carebridge.ru/problems/invitation-not-pending",
-            "Invitation is not pending",
-            exception.getMessage(),
-            request,
-            List.of()
-    );
-}
+    @ExceptionHandler(InvitationNotPendingException.class)
+    public ResponseEntity<ProblemResponse> handleInvitationNotPending(
+            InvitationNotPendingException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/invitation-not-pending",
+                "Invitation is not pending",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
 
-@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
-        HttpRequestMethodNotSupportedException exception,
-        HttpServletRequest request
-) {
-    return problem(
-            HttpStatus.METHOD_NOT_ALLOWED,
-            "https://carebridge.ru/problems/method-not-allowed",
-            "Метод не поддерживается",
-            "Для этого адреса HTTP-метод не разрешён",
-            request,
-            List.of()
-    );
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "https://carebridge.ru/problems/method-not-allowed",
+                "Метод не поддерживается",
+                "Для этого адреса HTTP-метод не разрешён",
+                request,
+                List.of()
+        );
+    }
 }
