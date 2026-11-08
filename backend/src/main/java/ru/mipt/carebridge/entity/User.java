@@ -31,6 +31,15 @@ public class User {
     @Column(name = "time_zone", nullable = false, length = 100)
     private String timeZone;
 
+    @Column(name = "phone", length = 16)
+    private String phone;
+
+    @Column(name = "address", length = 300)
+    private String address;
+
+    @Column(name = "photo_key", length = 500)
+    private String photoKey;
+
     @Column(name = "accepted_terms_at", nullable = false)
     private Instant acceptedTermsAt;
 
@@ -86,6 +95,30 @@ public class User {
 
     public void setTimeZone(String timeZone) {
         this.timeZone = timeZone;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getPhotoKey() {
+        return photoKey;
+    }
+
+    public void setPhotoKey(String photoKey) {
+        this.photoKey = photoKey;
     }
 
     public Instant getAcceptedTermsAt() {
