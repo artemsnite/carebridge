@@ -11,6 +11,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -299,6 +302,42 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/missing-header",
+                "Отсутствует обязательный заголовок",
+                "Не передан обязательный заголовок: " + exception.getHeaderName(),
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getHeaderName(),
+                        "Обязательный заголовок отсутствует"
+                ))
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/invalid-parameter",
+                "Некорректный параметр запроса",
+                "Параметр '" + exception.getName() + "' имеет недопустимый формат",
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getName(),
+                        "Проверьте формат значения"
+                ))
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,
@@ -324,5 +363,20 @@ public class GlobalExceptionHandler {
         return response
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "https://carebridge.ru/problems/method-not-allowed",
+                "Метод не поддерживается",
+                "Для этого адреса HTTP-метод не разрешён",
+                request,
+                List.of()
+        );
     }
 }
