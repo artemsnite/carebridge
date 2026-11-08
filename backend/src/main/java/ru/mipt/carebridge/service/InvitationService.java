@@ -3,16 +3,13 @@ package ru.mipt.carebridge.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ru.mipt.carebridge.dto.*;
 import ru.mipt.carebridge.entity.*;
 import ru.mipt.carebridge.exception.*;
 import ru.mipt.carebridge.repository.InvitationRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.UserRepository;
-import ru.mipt.carebridge.dto.CreateInvitationRequest;
-import ru.mipt.carebridge.dto.CreateInvitationResponse;
-import ru.mipt.carebridge.dto.InvitationResponse;
-import ru.mipt.carebridge.dto.InvitationPreviewResponse;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -55,7 +52,7 @@ public class InvitationService {
     }
 
     @Transactional
-    public CreateInvitationResponse createInvitation(
+    public InvitationResponse createInvitation(
             UUID circleId,
             CreateInvitationRequest request,
             String email
@@ -73,14 +70,7 @@ public class InvitationService {
         Circle circle = circleRepository.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new);
 
-        if (request.getRole() == CircleRole.OWNER) {
-            throw new IllegalArgumentException(
-                    "Cannot invite a user as OWNER"
-            );
-        }
-
         Instant now = Instant.now();
-        String rawToken = verificationTokenService.generateToken();
 
         String invitationEmail = request.getEmail();
 
@@ -90,6 +80,18 @@ public class InvitationService {
             invitationEmail = null;
         }
 
+        if (invitationEmail != null
+                && invitationRepository
+                .existsByCircle_IdAndEmailIgnoreCaseAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtAfter(
+                        circleId,
+                        invitationEmail,
+                        now
+                )) {
+            throw new AlreadyInvitedException();
+        }
+
+        String rawToken = verificationTokenService.generateToken();
+
         Invitation invitation = new Invitation();
         invitation.setId(UUID.randomUUID());
         invitation.setCircle(circle);
@@ -98,7 +100,14 @@ public class InvitationService {
                 verificationTokenService.hashToken(rawToken)
         );
         invitation.setEmail(invitationEmail);
-        invitation.setRole(request.getRole());
+
+        CircleRole invitationRole = switch (request.getRole()) {
+            case RELATIVE -> CircleRole.RELATIVE;
+            case CAREGIVER -> CircleRole.CAREGIVER;
+            case RECIPIENT -> CircleRole.RECIPIENT;
+        };
+
+        invitation.setRole(invitationRole);
         invitation.setCreatedAt(now);
         invitation.setExpiresAt(now.plus(Duration.ofDays(7)));
 
@@ -115,17 +124,14 @@ public class InvitationService {
             );
         }
 
-        CreateInvitationResponse response = new CreateInvitationResponse();
-        response.setInvitation(InvitationResponse.from(invitation));
-        response.setInviteUrl(inviteUrl);
-
-        return response;
+        return InvitationResponse.from(invitation, rawToken);
     }
 
     @Transactional(readOnly = true)
     public List<InvitationResponse> listInvitations(
             UUID circleId,
-            String email
+            String email,
+            InvitationStatus status
     ) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(UserNotFoundException::new);
@@ -141,11 +147,14 @@ public class InvitationService {
                 .findAllByCircle_IdOrderByCreatedAtDesc(circleId)
                 .stream()
                 .map(InvitationResponse::from)
+                .filter(response ->
+                        status == null || response.getStatus() == status
+                )
                 .toList();
     }
 
     @Transactional
-    public InvitationResponse revokeInvitation(
+    public void revokeInvitation(
             UUID circleId,
             UUID invitationId,
             String email
@@ -177,10 +186,7 @@ public class InvitationService {
         }
 
         invitation.setRevokedAt(Instant.now());
-
-        Invitation savedInvitation = invitationRepository.save(invitation);
-
-        return InvitationResponse.from(savedInvitation);
+        invitationRepository.save(invitation);
     }
 
     @Transactional(readOnly = true)
@@ -188,7 +194,7 @@ public class InvitationService {
         String tokenHash = verificationTokenService.hashToken(token);
 
         Invitation invitation = invitationRepository
-                .findByTokenHashForUpdate(tokenHash)
+                .findByTokenHash(tokenHash)
                 .orElseThrow(InvitationNotFoundException::new);
 
         if (invitation.getRevokedAt() != null) {
@@ -207,7 +213,7 @@ public class InvitationService {
     }
 
     @Transactional
-    public InvitationPreviewResponse acceptInvitation(
+    public CircleResponse acceptInvitation(
             String token,
             String email
     ) {
@@ -228,6 +234,15 @@ public class InvitationService {
             throw new InvitationRevokedException();
         }
 
+        UUID circleId = invitation.getCircle().getId();
+
+        if (circleMemberRepository.existsByCircleIdAndUserId(
+                circleId,
+                user.getId()
+        )) {
+            throw new AlreadyMemberException();
+        }
+
         if (invitation.getAcceptedAt() != null) {
             throw new InvitationAlreadyAcceptedException();
         }
@@ -241,27 +256,24 @@ public class InvitationService {
             throw new InvitationEmailMismatchException();
         }
 
-        UUID circleId = invitation.getCircle().getId();
+        CircleMember member = new CircleMember();
 
-        if (!circleMemberRepository.existsByCircleIdAndUserId(
-                circleId,
-                user.getId()
-        )) {
-            CircleMember member = new CircleMember();
+        member.setCircleId(circleId);
+        member.setUserId(user.getId());
+        member.setRole(invitation.getRole());
+        member.setJoinedAt(Instant.now());
 
-            member.setCircleId(circleId);
-            member.setUserId(user.getId());
-            member.setRole(invitation.getRole());
-            member.setJoinedAt(Instant.now());
-
-            circleMemberRepository.save(member);
-        }
+        circleMemberRepository.save(member);
 
         invitation.setAcceptedAt(Instant.now());
         invitation.setAcceptedBy(user);
 
         invitationRepository.save(invitation);
 
-        return InvitationPreviewResponse.from(invitation);
+        return CircleResponse.from(
+                invitation.getCircle(),
+                invitation.getRole(),
+                (int) circleMemberRepository.countByCircleId(circleId)
+        );
     }
 }

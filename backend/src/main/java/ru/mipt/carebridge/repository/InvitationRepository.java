@@ -10,6 +10,7 @@ import ru.mipt.carebridge.entity.Invitation;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
 
@@ -21,6 +22,14 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
         """)
     Optional<Invitation> findByTokenHashForUpdate(
             @Param("tokenHash") String tokenHash
+    );
+
+    Optional<Invitation> findByTokenHash(String tokenHash);
+
+    boolean existsByCircle_IdAndEmailIgnoreCaseAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtAfter(
+            UUID circleId,
+            String email,
+            Instant now
     );
 
     List<Invitation> findAllByCircle_IdOrderByCreatedAtDesc(UUID circleId);

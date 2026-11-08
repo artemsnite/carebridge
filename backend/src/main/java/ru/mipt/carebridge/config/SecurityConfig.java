@@ -63,7 +63,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/v1/invitations/preview"
+                                "/api/v1/invitations/*"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

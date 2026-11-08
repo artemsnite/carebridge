@@ -1,4 +1,4 @@
-﻿CREATE TABLE invitations (
+CREATE TABLE invitations (
     id UUID PRIMARY KEY,
     circle_id UUID NOT NULL,
     created_by UUID NOT NULL,

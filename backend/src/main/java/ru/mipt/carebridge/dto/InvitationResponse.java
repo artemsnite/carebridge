@@ -1,40 +1,74 @@
 package ru.mipt.carebridge.dto;
 
-import ru.mipt.carebridge.entity.CircleRole;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import ru.mipt.carebridge.entity.Invitation;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class InvitationResponse {
 
     private UUID id;
     private UUID circleId;
     private String email;
-    private CircleRole role;
+    private InvitableRole role;
+    private InvitationStatus status;
+    private String token;
     private Instant expiresAt;
     private Instant acceptedAt;
-    private Instant revokedAt;
+    private UserRef createdBy;
     private Instant createdAt;
 
     public InvitationResponse() {
     }
 
+    public static InvitationResponse from(Invitation invitation) {
+        return from(invitation, null);
+    }
+
     public static InvitationResponse from(
-            ru.mipt.carebridge.entity.Invitation invitation
+            Invitation invitation,
+            String token
     ) {
         InvitationResponse response = new InvitationResponse();
 
         response.setId(invitation.getId());
         response.setCircleId(invitation.getCircle().getId());
         response.setEmail(invitation.getEmail());
-        response.setRole(invitation.getRole());
+        response.setRole(
+                InvitableRole.valueOf(invitation.getRole().name())
+        );
+        response.setStatus(determineStatus(invitation));
+        response.setToken(token);
         response.setExpiresAt(invitation.getExpiresAt());
         response.setAcceptedAt(invitation.getAcceptedAt());
-        response.setRevokedAt(invitation.getRevokedAt());
+        response.setCreatedBy(new UserRef(
+                invitation.getCreatedBy().getId(),
+                invitation.getCreatedBy().getName()
+        ));
         response.setCreatedAt(invitation.getCreatedAt());
 
         return response;
     }
+
+    private static InvitationStatus determineStatus(Invitation invitation) {
+        if (invitation.getAcceptedAt() != null) {
+            return InvitationStatus.ACCEPTED;
+        }
+
+        if (invitation.getRevokedAt() != null) {
+            return InvitationStatus.REVOKED;
+        }
+
+        if (!invitation.getExpiresAt().isAfter(Instant.now())) {
+            return InvitationStatus.EXPIRED;
+        }
+
+        return InvitationStatus.PENDING;
+    }
+
+    // Getters and setters
 
     public UUID getId() {
         return id;
@@ -60,12 +94,28 @@ public class InvitationResponse {
         this.email = email;
     }
 
-    public CircleRole getRole() {
+    public InvitableRole getRole() {
         return role;
     }
 
-    public void setRole(CircleRole role) {
+    public void setRole(InvitableRole role) {
         this.role = role;
+    }
+
+    public InvitationStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(InvitationStatus status) {
+        this.status = status;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
     }
 
     public Instant getExpiresAt() {
@@ -84,12 +134,12 @@ public class InvitationResponse {
         this.acceptedAt = acceptedAt;
     }
 
-    public Instant getRevokedAt() {
-        return revokedAt;
+    public UserRef getCreatedBy() {
+        return createdBy;
     }
 
-    public void setRevokedAt(Instant revokedAt) {
-        this.revokedAt = revokedAt;
+    public void setCreatedBy(UserRef createdBy) {
+        this.createdBy = createdBy;
     }
 
     public Instant getCreatedAt() {

@@ -238,9 +238,9 @@ public class GlobalExceptionHandler {
     ) {
         return problem(
                 HttpStatus.NOT_FOUND,
-                "https://carebridge.ru/problems/invitation-not-found",
+                "https://carebridge.ru/problems/not-found",
                 "Invitation not found",
-                exception.getMessage(),
+                "Invitation is unavailable",
                 request,
                 List.of()
         );
@@ -252,10 +252,10 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/invitation-expired",
-                "Invitation expired",
-                exception.getMessage(),
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Invitation not found",
+                "Invitation is unavailable",
                 request,
                 List.of()
         );
@@ -267,10 +267,10 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/invitation-revoked",
-                "Invitation revoked",
-                exception.getMessage(),
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Invitation not found",
+                "Invitation is unavailable",
                 request,
                 List.of()
         );
@@ -282,10 +282,10 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/invitation-already-accepted",
-                "Invitation already accepted",
-                exception.getMessage(),
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Invitation not found",
+                "Invitation is unavailable",
                 request,
                 List.of()
         );
@@ -313,8 +313,38 @@ public class GlobalExceptionHandler {
     ) {
         return problem(
                 HttpStatus.FORBIDDEN,
-                "https://carebridge.ru/problems/invitation-email-mismatch",
+                "https://carebridge.ru/problems/invitation-other-email",
                 "Invitation email mismatch",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(AlreadyMemberException.class)
+    public ResponseEntity<ProblemResponse> handleAlreadyMember(
+            AlreadyMemberException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/already-member",
+                "Already a member",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(AlreadyInvitedException.class)
+    public ResponseEntity<ProblemResponse> handleAlreadyInvited(
+            AlreadyInvitedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/already-invited",
+                "Already invited",
                 exception.getMessage(),
                 request,
                 List.of()

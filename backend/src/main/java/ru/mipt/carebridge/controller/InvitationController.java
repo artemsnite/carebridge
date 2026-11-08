@@ -7,10 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 
-import ru.mipt.carebridge.dto.CreateInvitationRequest;
-import ru.mipt.carebridge.dto.CreateInvitationResponse;
-import ru.mipt.carebridge.dto.InvitationResponse;
-import ru.mipt.carebridge.dto.InvitationPreviewResponse;
+import ru.mipt.carebridge.dto.*;
 import ru.mipt.carebridge.service.InvitationService;
 
 import java.util.List;
@@ -27,17 +24,16 @@ public class InvitationController {
     }
 
     @PostMapping("/circles/{circleId}/invitations")
-    public ResponseEntity<CreateInvitationResponse> createInvitation(
+    public ResponseEntity<InvitationResponse> createInvitation(
             @PathVariable UUID circleId,
             @Valid @RequestBody CreateInvitationRequest request,
             Authentication authentication
     ) {
-        CreateInvitationResponse response =
-                invitationService.createInvitation(
-                        circleId,
-                        request,
-                        authentication.getName()
-                );
+        InvitationResponse response = invitationService.createInvitation(
+                circleId,
+                request,
+                authentication.getName()
+        );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -45,43 +41,45 @@ public class InvitationController {
     @GetMapping("/circles/{circleId}/invitations")
     public ResponseEntity<List<InvitationResponse>> listInvitations(
             @PathVariable UUID circleId,
+            @RequestParam(required = false) InvitationStatus status,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
                 invitationService.listInvitations(
                         circleId,
-                        authentication.getName()
+                        authentication.getName(),
+                        status
                 )
         );
     }
 
     @DeleteMapping("/circles/{circleId}/invitations/{invitationId}")
-    public ResponseEntity<InvitationResponse> revokeInvitation(
+    public ResponseEntity<Void> revokeInvitation(
             @PathVariable UUID circleId,
             @PathVariable UUID invitationId,
             Authentication authentication
     ) {
-        return ResponseEntity.ok(
-                invitationService.revokeInvitation(
-                        circleId,
-                        invitationId,
-                        authentication.getName()
-                )
+        invitationService.revokeInvitation(
+                circleId,
+                invitationId,
+                authentication.getName()
         );
+
+        return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/invitations/preview")
+    @GetMapping("/invitations/{token}")
     public ResponseEntity<InvitationPreviewResponse> getInvitationPreview(
-            @RequestParam String token
+            @PathVariable String token
     ) {
         return ResponseEntity.ok(
                 invitationService.getInvitationPreview(token)
         );
     }
 
-    @PostMapping("/invitations/accept")
-    public ResponseEntity<InvitationPreviewResponse> acceptInvitation(
-            @RequestParam String token,
+    @PostMapping("/invitations/{token}/accept")
+    public ResponseEntity<CircleResponse> acceptInvitation(
+            @PathVariable String token,
             Authentication authentication
     ) {
         return ResponseEntity.ok(

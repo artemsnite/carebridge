@@ -5,8 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import ru.mipt.carebridge.dto.InvitationPreviewResponse;
-import ru.mipt.carebridge.dto.InvitationResponse;
+import ru.mipt.carebridge.dto.*;
 import ru.mipt.carebridge.entity.Invitation;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
@@ -19,8 +18,6 @@ import ru.mipt.carebridge.service.InvitationEmailService;
 
 import org.junit.jupiter.api.Test;
 
-import ru.mipt.carebridge.dto.CreateInvitationRequest;
-import ru.mipt.carebridge.dto.CreateInvitationResponse;
 import ru.mipt.carebridge.entity.Circle;
 import ru.mipt.carebridge.entity.CircleRole;
 import ru.mipt.carebridge.entity.User;
@@ -89,13 +86,14 @@ class InvitationServiceTests {
         User creator = new User();
         creator.setId(UUID.randomUUID());
         creator.setEmail("owner@mail.com");
+        creator.setName("Test Owner");
 
         Circle circle = new Circle();
         circle.setId(circleId);
         circle.setName("Test Circle");
 
         CreateInvitationRequest request = new CreateInvitationRequest();
-        request.setRole(CircleRole.RELATIVE);
+        request.setRole(InvitableRole.RELATIVE);
 
         when(userRepository.findByEmail("owner@mail.com"))
                 .thenReturn(Optional.of(creator));
@@ -112,19 +110,20 @@ class InvitationServiceTests {
         when(invitationRepository.save(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        CreateInvitationResponse response =
-                invitationService.createInvitation(
-                        circleId,
-                        request,
-                        "owner@mail.com"
-                );
+        InvitationResponse response = invitationService.createInvitation(
+                circleId,
+                request,
+                "owner@mail.com"
+        );
 
         assertNotNull(response);
-        assertNotNull(response.getInvitation());
-        assertEquals(
-                "http://localhost:8080/invite/test-token",
-                response.getInviteUrl()
-        );
+        assertNotNull(response.getId());
+        assertEquals(circleId, response.getCircleId());
+        assertEquals("test-token", response.getToken());
+        assertEquals(InvitationStatus.PENDING, response.getStatus());
+        assertEquals(InvitableRole.RELATIVE, response.getRole());
+        assertEquals(creator.getId(), response.getCreatedBy().getId());
+        assertEquals("Test Owner", response.getCreatedBy().getName());
 
         verify(invitationRepository).save(any());
         verify(invitationEmailService, never()).sendInvitation(
@@ -146,7 +145,7 @@ class InvitationServiceTests {
         circle.setName("Test Circle");
 
         CreateInvitationRequest request = new CreateInvitationRequest();
-        request.setRole(CircleRole.RELATIVE);
+        request.setRole(InvitableRole.RELATIVE);
         request.setEmail("relative@mail.com");
 
         when(userRepository.findByEmail("owner@mail.com"))
@@ -202,14 +201,64 @@ class InvitationServiceTests {
                 .thenReturn(List.of(invitation));
 
         List<InvitationResponse> result =
-                invitationService.listInvitations(circleId, "owner@mail.com");
+                invitationService.listInvitations(circleId, "owner@mail.com", null);
 
         assertEquals(1, result.size());
         assertEquals("relative@mail.com", result.get(0).getEmail());
-        assertEquals(CircleRole.RELATIVE, result.get(0).getRole());
+        assertEquals(InvitableRole.RELATIVE, result.get(0).getRole());
 
         verify(invitationRepository)
                 .findAllByCircle_IdOrderByCreatedAtDesc(circleId);
+    }
+
+    @Test
+    void listInvitationsShouldFilterByStatus() {
+        UUID circleId = UUID.randomUUID();
+
+        User owner = new User();
+        owner.setId(UUID.randomUUID());
+        owner.setEmail("owner@mail.com");
+
+        Circle circle = new Circle();
+        circle.setId(circleId);
+        circle.setName("Test Circle");
+
+        // Приглашение со статусом PENDING
+        Invitation pendingInvitation = new Invitation();
+        pendingInvitation.setId(UUID.randomUUID());
+        pendingInvitation.setCircle(circle);
+        pendingInvitation.setCreatedBy(owner);
+        pendingInvitation.setEmail("pending@mail.com");
+        pendingInvitation.setRole(CircleRole.RELATIVE);
+        pendingInvitation.setCreatedAt(Instant.now());
+        pendingInvitation.setExpiresAt(Instant.now().plusSeconds(3600));
+
+        // Приглашение со статусом REVOKED
+        Invitation revokedInvitation = new Invitation();
+        revokedInvitation.setId(UUID.randomUUID());
+        revokedInvitation.setCircle(circle);
+        revokedInvitation.setCreatedBy(owner);
+        revokedInvitation.setEmail("revoked@mail.com");
+        revokedInvitation.setRole(CircleRole.RELATIVE);
+        revokedInvitation.setCreatedAt(Instant.now());
+        revokedInvitation.setExpiresAt(Instant.now().plusSeconds(3600));
+        revokedInvitation.setRevokedAt(Instant.now());
+
+        when(userRepository.findByEmail("owner@mail.com"))
+                .thenReturn(Optional.of(owner));
+
+        when(invitationRepository.findAllByCircle_IdOrderByCreatedAtDesc(circleId))
+                .thenReturn(List.of(pendingInvitation, revokedInvitation));
+
+        List<InvitationResponse> result = invitationService.listInvitations(
+                circleId,
+                "owner@mail.com",
+                InvitationStatus.PENDING
+        );
+
+        assertEquals(1, result.size());
+        assertEquals("pending@mail.com", result.get(0).getEmail());
+        assertEquals(InvitationStatus.PENDING, result.get(0).getStatus());
     }
 
     @Test
@@ -243,13 +292,14 @@ class InvitationServiceTests {
         when(invitationRepository.save(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        InvitationResponse response = invitationService.revokeInvitation(
+        invitationService.revokeInvitation(
                 circleId,
                 invitationId,
                 "owner@mail.com"
         );
 
-        assertNotNull(response.getRevokedAt());
+        assertNotNull(invitation.getRevokedAt());
+
         verify(invitationRepository).save(invitation);
     }
 
@@ -258,6 +308,7 @@ class InvitationServiceTests {
         Circle circle = new Circle();
         circle.setId(UUID.randomUUID());
         circle.setName("Test Circle");
+        circle.setCareRecipientName("Recipient");
 
         User creator = new User();
         creator.setId(UUID.randomUUID());
@@ -274,16 +325,17 @@ class InvitationServiceTests {
         when(verificationTokenService.hashToken("test-token"))
                 .thenReturn("hashed-token");
 
-        when(invitationRepository.findByTokenHashForUpdate("hashed-token"))
+        when(invitationRepository.findByTokenHash("hashed-token"))
                 .thenReturn(Optional.of(invitation));
 
         InvitationPreviewResponse response =
                 invitationService.getInvitationPreview("test-token");
 
         assertEquals("Test Circle", response.getCircleName());
-        assertEquals("Owner", response.getInviterName());
-        assertEquals(CircleRole.RELATIVE, response.getRole());
+        assertEquals("Owner", response.getInvitedBy());
+        assertEquals(InvitableRole.RELATIVE, response.getRole());
         assertEquals(invitation.getExpiresAt(), response.getExpiresAt());
+        assertEquals("Recipient", response.getCareRecipientName());
     }
 
     @Test
@@ -299,6 +351,7 @@ class InvitationServiceTests {
         Circle circle = new Circle();
         circle.setId(circleId);
         circle.setName("Test Circle");
+        circle.setCareRecipientName("Recipient");
 
         Invitation invitation = new Invitation();
         invitation.setId(UUID.randomUUID());
@@ -322,13 +375,13 @@ class InvitationServiceTests {
         when(invitationRepository.save(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        InvitationPreviewResponse response =
-                invitationService.acceptInvitation(
+        CircleResponse response = invitationService.acceptInvitation(
                         "test-token",
                         "relative@mail.com"
                 );
 
-        assertEquals("Test Circle", response.getCircleName());
+        assertEquals("Test Circle", response.getName());
+        assertEquals(CircleRole.RELATIVE, response.getRole());
         assertNotNull(invitation.getAcceptedAt());
         assertEquals(userId, invitation.getAcceptedBy().getId());
 
@@ -420,7 +473,7 @@ class InvitationServiceTests {
         when(verificationTokenService.hashToken("test-token"))
                 .thenReturn("hashed-token");
 
-        when(invitationRepository.findByTokenHashForUpdate("hashed-token"))
+        when(invitationRepository.findByTokenHash("hashed-token"))
                 .thenReturn(Optional.of(invitation));
 
         assertThrows(
@@ -451,7 +504,7 @@ class InvitationServiceTests {
         when(verificationTokenService.hashToken("test-token"))
                 .thenReturn("hashed-token");
 
-        when(invitationRepository.findByTokenHashForUpdate("hashed-token"))
+            when(invitationRepository.findByTokenHash("hashed-token"))
                 .thenReturn(Optional.of(invitation));
 
         assertThrows(
@@ -505,7 +558,7 @@ class InvitationServiceTests {
         when(verificationTokenService.hashToken("unknown-token"))
                 .thenReturn("unknown-hash");
 
-        when(invitationRepository.findByTokenHashForUpdate("unknown-hash"))
+        when(invitationRepository.findByTokenHash("unknown-hash"))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -591,39 +644,5 @@ class InvitationServiceTests {
 
         verify(circleMemberRepository, never()).save(any());
         verify(invitationRepository, never()).save(any());
-    }
-
-    @Test
-    void createInvitationShouldRejectOwnerRole() {
-        UUID circleId = UUID.randomUUID();
-
-        User creator = new User();
-        creator.setId(UUID.randomUUID());
-        creator.setEmail("owner@mail.com");
-
-        Circle circle = new Circle();
-        circle.setId(circleId);
-        circle.setName("Test Circle");
-
-        CreateInvitationRequest request = new CreateInvitationRequest();
-        request.setRole(CircleRole.OWNER);
-
-        when(userRepository.findByEmail("owner@mail.com"))
-                .thenReturn(Optional.of(creator));
-
-        when(circleRepository.findById(circleId))
-                .thenReturn(Optional.of(circle));
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> invitationService.createInvitation(
-                        circleId,
-                        request,
-                        "owner@mail.com"
-                )
-        );
-
-        verify(invitationRepository, never()).save(any());
-        verify(verificationTokenService, never()).generateToken();
     }
 }

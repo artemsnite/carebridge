@@ -1,15 +1,16 @@
 package ru.mipt.carebridge.dto;
 
 import ru.mipt.carebridge.entity.Invitation;
-import ru.mipt.carebridge.entity.CircleRole;
 
 import java.time.Instant;
 
 public class InvitationPreviewResponse {
 
     private String circleName;
-    private String inviterName;
-    private CircleRole role;
+    private String careRecipientName;
+    private InvitableRole role;
+    private String invitedBy;
+    private String email;
     private Instant expiresAt;
 
     public InvitationPreviewResponse() {
@@ -20,8 +21,14 @@ public class InvitationPreviewResponse {
                 new InvitationPreviewResponse();
 
         response.setCircleName(invitation.getCircle().getName());
-        response.setInviterName(invitation.getCreatedBy().getName());
-        response.setRole(invitation.getRole());
+        response.setCareRecipientName(
+                invitation.getCircle().getCareRecipientName()
+        );
+        response.setRole(InvitableRole.valueOf(
+                invitation.getRole().name()
+        ));
+        response.setInvitedBy(invitation.getCreatedBy().getName());
+        response.setEmail(invitation.getEmail());
         response.setExpiresAt(invitation.getExpiresAt());
 
         return response;
@@ -35,20 +42,36 @@ public class InvitationPreviewResponse {
         this.circleName = circleName;
     }
 
-    public String getInviterName() {
-        return inviterName;
+    public String getCareRecipientName() {
+        return careRecipientName;
     }
 
-    public void setInviterName(String inviterName) {
-        this.inviterName = inviterName;
+    public void setCareRecipientName(String careRecipientName) {
+        this.careRecipientName = careRecipientName;
     }
 
-    public CircleRole getRole() {
+    public InvitableRole getRole() {
         return role;
     }
 
-    public void setRole(CircleRole role) {
+    public void setRole(InvitableRole role) {
         this.role = role;
+    }
+
+    public String getInvitedBy() {
+        return invitedBy;
+    }
+
+    public void setInvitedBy(String invitedBy) {
+        this.invitedBy = invitedBy;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public Instant getExpiresAt() {

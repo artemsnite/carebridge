@@ -3,7 +3,6 @@ package ru.mipt.carebridge.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import ru.mipt.carebridge.entity.CircleRole;
 
 public class CreateInvitationRequest {
 
@@ -12,7 +11,7 @@ public class CreateInvitationRequest {
     private String email;
 
     @NotNull
-    private CircleRole role;
+    private InvitableRole role;
 
     public CreateInvitationRequest() {
     }
@@ -25,11 +24,11 @@ public class CreateInvitationRequest {
         this.email = email;
     }
 
-    public CircleRole getRole() {
+    public InvitableRole getRole() {
         return role;
     }
 
-    public void setRole(CircleRole role) {
+    public void setRole(InvitableRole role) {
         this.role = role;
     }
 }
