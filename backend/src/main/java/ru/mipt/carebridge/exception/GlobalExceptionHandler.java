@@ -3,12 +3,16 @@ package ru.mipt.carebridge.exception;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -69,8 +73,43 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(HttpStatus.TOO_MANY_REQUESTS,
-                "https://carebridge.ru/problems/rate-limit",
+                "https://carebridge.ru/problems/too-many-requests",
                 "Слишком много запросов", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(PasswordResetTokenNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenNotFound(
+            PasswordResetTokenNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Ссылка недействительна", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(PasswordResetTokenExpiredException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenExpired(
+            PasswordResetTokenExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/token-expired",
+                "Ссылка устарела", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemResponse> handleRateLimitExceeded(
+            RateLimitExceededException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "https://carebridge.ru/problems/too-many-requests",
+                "Слишком много запросов",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -208,6 +247,42 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/missing-header",
+                "Отсутствует обязательный заголовок",
+                "Не передан обязательный заголовок: " + exception.getHeaderName(),
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getHeaderName(),
+                        "Обязательный заголовок отсутствует"
+                ))
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/invalid-parameter",
+                "Некорректный параметр запроса",
+                "Параметр '" + exception.getName() + "' имеет недопустимый формат",
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getName(),
+                        "Проверьте формат значения"
+                ))
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,
@@ -225,144 +300,42 @@ public class GlobalExceptionHandler {
                 errors
         );
 
-        return ResponseEntity
-                .status(status)
+        ResponseEntity.BodyBuilder response = ResponseEntity
+                .status(status);
+        if (status == HttpStatus.TOO_MANY_REQUESTS) {
+            response.header(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return response
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
     }
 
-    @ExceptionHandler(InvitationNotFoundException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationNotFound(
-            InvitationNotFoundException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.NOT_FOUND,
-                "https://carebridge.ru/problems/not-found",
-                "Invitation not found",
-                "Invitation is unavailable",
-                request,
-                List.of()
-        );
-    }
+@ExceptionHandler(InvitationNotPendingException.class)
+public ResponseEntity<ProblemResponse> handleInvitationNotPending(
+        InvitationNotPendingException exception,
+        HttpServletRequest request
+) {
+    return problem(
+            HttpStatus.CONFLICT,
+            "https://carebridge.ru/problems/invitation-not-pending",
+            "Invitation is not pending",
+            exception.getMessage(),
+            request,
+            List.of()
+    );
+}
 
-    @ExceptionHandler(InvitationExpiredException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationExpired(
-            InvitationExpiredException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.NOT_FOUND,
-                "https://carebridge.ru/problems/not-found",
-                "Invitation not found",
-                "Invitation is unavailable",
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(InvitationRevokedException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationRevoked(
-            InvitationRevokedException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.NOT_FOUND,
-                "https://carebridge.ru/problems/not-found",
-                "Invitation not found",
-                "Invitation is unavailable",
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(InvitationAlreadyAcceptedException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationAlreadyAccepted(
-            InvitationAlreadyAcceptedException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.NOT_FOUND,
-                "https://carebridge.ru/problems/not-found",
-                "Invitation not found",
-                "Invitation is unavailable",
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(EmailNotVerifiedException.class)
-    public ResponseEntity<ProblemResponse> handleEmailNotVerified(
-            EmailNotVerifiedException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.FORBIDDEN,
-                "https://carebridge.ru/problems/email-not-verified",
-                "Email not verified",
-                exception.getMessage(),
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(InvitationEmailMismatchException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationEmailMismatch(
-            InvitationEmailMismatchException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.FORBIDDEN,
-                "https://carebridge.ru/problems/invitation-other-email",
-                "Invitation email mismatch",
-                exception.getMessage(),
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(AlreadyMemberException.class)
-    public ResponseEntity<ProblemResponse> handleAlreadyMember(
-            AlreadyMemberException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/already-member",
-                "Already a member",
-                exception.getMessage(),
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(AlreadyInvitedException.class)
-    public ResponseEntity<ProblemResponse> handleAlreadyInvited(
-            AlreadyInvitedException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/already-invited",
-                "Already invited",
-                exception.getMessage(),
-                request,
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(InvitationNotPendingException.class)
-    public ResponseEntity<ProblemResponse> handleInvitationNotPending(
-            InvitationNotPendingException exception,
-            HttpServletRequest request
-    ) {
-        return problem(
-                HttpStatus.CONFLICT,
-                "https://carebridge.ru/problems/invitation-not-pending",
-                "Invitation is not pending",
-                exception.getMessage(),
-                request,
-                List.of()
-        );
-    }
+@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
+        HttpRequestMethodNotSupportedException exception,
+        HttpServletRequest request
+) {
+    return problem(
+            HttpStatus.METHOD_NOT_ALLOWED,
+            "https://carebridge.ru/problems/method-not-allowed",
+            "Метод не поддерживается",
+            "Для этого адреса HTTP-метод не разрешён",
+            request,
+            List.of()
+    );
 }

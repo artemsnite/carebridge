@@ -81,7 +81,13 @@ public class PermissionMatrix {
         EnumMap<Action, Set<CircleRole>> circle =
                 new EnumMap<>(Action.class);
         circle.put(Action.READ, EnumSet.copyOf(allRoles));
-        circle.put(Action.UPDATE, EnumSet.of(CircleRole.OWNER));
+        circle.put(
+                Action.UPDATE,
+                EnumSet.of(
+                        CircleRole.OWNER,
+                        CircleRole.RELATIVE
+                )
+        );
         permissions.put(Section.CIRCLE, Map.copyOf(circle));
 
         EnumMap<Action, Set<CircleRole>> sos =
