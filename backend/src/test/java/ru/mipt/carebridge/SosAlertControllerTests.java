@@ -101,4 +101,49 @@ class SosAlertControllerTests {
 
         verify(sosAlertService).resolve(circleId, alertId, email);
     }
+
+    @Test
+    void createWithoutIdempotencyKeyReturnsBadRequestProblem() throws Exception {
+        mockMvc.perform(post("/api/v1/circles/{circleId}/sos", circleId)
+                        .with(user(email))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        "application/problem+json"));
+    }
+
+    @Test
+    void createWithInvalidIdempotencyKeyReturnsBadRequestProblem() throws Exception {
+        mockMvc.perform(post("/api/v1/circles/{circleId}/sos", circleId)
+                        .with(user(email))
+                        .with(csrf())
+                        .header("Idempotency-Key", "not-a-uuid")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        "application/problem+json"));
+    }
+
+    @Test
+    void listWithInvalidCircleIdReturnsBadRequestProblem() throws Exception {
+        mockMvc.perform(get("/api/v1/circles/{circleId}/sos", "not-a-uuid")
+                        .with(user(email)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        "application/problem+json"));
+    }
+
+    @Test
+    void unsupportedMethodReturnsMethodNotAllowedProblem() throws Exception {
+        mockMvc.perform(get(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/cancel",
+                        circleId, alertId)
+                        .with(user(email)))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(
+                        "application/problem+json"));
+    }
 }

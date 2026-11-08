@@ -10,6 +10,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -166,6 +168,42 @@ public class GlobalExceptionHandler {
                 exception.getMessage(),
                 request,
                 List.of()
+        );
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/missing-header",
+                "Отсутствует обязательный заголовок",
+                "Не передан обязательный заголовок: " + exception.getHeaderName(),
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getHeaderName(),
+                        "Обязательный заголовок отсутствует"
+                ))
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/invalid-parameter",
+                "Некорректный параметр запроса",
+                "Параметр '" + exception.getName() + "' имеет недопустимый формат",
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getName(),
+                        "Проверьте формат значения"
+                ))
         );
     }
 
