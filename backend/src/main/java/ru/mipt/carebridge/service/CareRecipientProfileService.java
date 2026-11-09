@@ -103,7 +103,9 @@ public class CareRecipientProfileService {
         String key = "circles/" + circleId + "/care-recipient/photo";
         try { storage.put(key, file.getBytes(), file.getContentType()); }
         catch (IOException e) { throw new ProfileService.InvalidPhotoException("Не удалось прочитать фото"); }
-        if (circle.getPhotoKey() != null) storage.delete(circle.getPhotoKey());
+        if (circle.getPhotoKey() != null && !circle.getPhotoKey().equals(key)) {
+            storage.delete(circle.getPhotoKey());
+        }
         circle.setPhotoKey(key);
         return circles.save(circle);
     }
