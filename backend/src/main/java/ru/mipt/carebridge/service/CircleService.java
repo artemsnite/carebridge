@@ -31,17 +31,20 @@ public class CircleService {
     private final CircleMemberRepository circleMemberRepository;
     private final UserRepository userRepository;
     private final PermissionMatrix permissionMatrix;
+    private final GarageStorageService storage;
 
     public CircleService(
             CircleRepository circleRepository,
             CircleMemberRepository circleMemberRepository,
             UserRepository userRepository,
-            PermissionMatrix permissionMatrix
+            PermissionMatrix permissionMatrix,
+            GarageStorageService storage
     ) {
         this.circleRepository = circleRepository;
         this.circleMemberRepository = circleMemberRepository;
         this.userRepository = userRepository;
         this.permissionMatrix = permissionMatrix;
+        this.storage = storage;
     }
 
     @Transactional
@@ -118,7 +121,8 @@ public class CircleService {
                     return CircleResponse.from(
                             circle,
                             member.getRole(),
-                            membersCount
+                            membersCount,
+                            photoUrl(circle)
                     );
                 })
                 .toList();
@@ -140,7 +144,7 @@ public class CircleService {
 
         long membersCount = circleMemberRepository.countByCircleId(circleId);
 
-        return CircleResponse.from(circle, role, (int) membersCount);
+        return CircleResponse.from(circle, role, (int) membersCount, photoUrl(circle));
     }
 
     public CircleResponse updateCircle(
@@ -178,15 +182,26 @@ public class CircleService {
 
             circle.setTimeZone(request.getTimeZone());
         }
+        if (request.hasCareRecipientBirthDate()) {
+            circle.setBirthDate(request.getCareRecipientBirthDate());
+        }
+        if (request.hasCareRecipientAddress()) {
+            circle.setAddress(request.getCareRecipientAddress() == null
+                    ? null
+                    : request.getCareRecipientAddress().trim());
+        }
+        if (request.hasCareRecipientPhone()) {
+            circle.setPhone(request.getCareRecipientPhone());
+        }
 
         Circle updatedCircle = circleRepository.saveAndFlush(circle);
 
         long membersCount = circleMemberRepository.countByCircleId(circleId);
 
-        return CircleResponse.from(
-                updatedCircle,
-                role,
-                (int) membersCount
-        );
+        return CircleResponse.from(updatedCircle, role, (int) membersCount, photoUrl(updatedCircle));
+    }
+
+    private String photoUrl(Circle circle) {
+        return circle.getPhotoKey() == null ? null : storage.signedUrl(circle.getPhotoKey());
     }
 }

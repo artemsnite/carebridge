@@ -2,6 +2,7 @@ package ru.mipt.carebridge.dto;
 
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
+import java.time.LocalDate;
 
 public class UpdateCircleRequest {
 
@@ -21,6 +22,17 @@ public class UpdateCircleRequest {
 
     @Size(max = 100)
     private String timeZone;
+
+    private LocalDate careRecipientBirthDate;
+    private boolean careRecipientBirthDateSet;
+
+    @Size(max = 300)
+    private String careRecipientAddress;
+    private boolean careRecipientAddressSet;
+
+    @Pattern(regexp = "^\\+?[0-9]{10,15}$")
+    private String careRecipientPhone;
+    private boolean careRecipientPhoneSet;
 
     public String getName() {
         return name;
@@ -45,4 +57,23 @@ public class UpdateCircleRequest {
     public void setTimeZone(String timeZone) {
         this.timeZone = timeZone;
     }
+
+    public LocalDate getCareRecipientBirthDate() { return careRecipientBirthDate; }
+    public void setCareRecipientBirthDate(LocalDate value) {
+        this.careRecipientBirthDate = value;
+        this.careRecipientBirthDateSet = true;
+    }
+    public boolean hasCareRecipientBirthDate() { return careRecipientBirthDateSet; }
+    public String getCareRecipientAddress() { return careRecipientAddress; }
+    public void setCareRecipientAddress(String value) {
+        this.careRecipientAddress = value;
+        this.careRecipientAddressSet = true;
+    }
+    public boolean hasCareRecipientAddress() { return careRecipientAddressSet; }
+    public String getCareRecipientPhone() { return careRecipientPhone; }
+    public void setCareRecipientPhone(String value) {
+        this.careRecipientPhone = value;
+        this.careRecipientPhoneSet = true;
+    }
+    public boolean hasCareRecipientPhone() { return careRecipientPhoneSet; }
 }
