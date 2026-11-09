@@ -11,6 +11,7 @@ import ru.mipt.carebridge.controller.InvitationController;
 import ru.mipt.carebridge.exception.AlreadyInvitedException;
 import ru.mipt.carebridge.exception.InvitationNotFoundException;
 import ru.mipt.carebridge.service.InvitationService;
+import ru.mipt.carebridge.service.RateLimitService;
 
 import java.util.UUID;
 
@@ -28,6 +29,9 @@ class InvitationControllerTests {
 
     @MockitoBean
     private InvitationService invitationService;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
 
     private final UUID circleId = UUID.randomUUID();
     private final String email = "user@example.com";
