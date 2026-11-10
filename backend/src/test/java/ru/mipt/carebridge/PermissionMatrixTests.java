@@ -148,6 +148,12 @@ class PermissionMatrixTests {
                     || action == PermissionMatrix.Action.DELETE);
         }
 
+        if (section == PermissionMatrix.Section.CONSENT) {
+            return action == PermissionMatrix.Action.READ
+                    || (action == PermissionMatrix.Action.UPDATE
+                    && role == CircleRole.OWNER);
+        }
+
         return false;
     }
 }

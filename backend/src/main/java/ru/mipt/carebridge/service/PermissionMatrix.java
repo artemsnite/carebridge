@@ -25,7 +25,8 @@ public class PermissionMatrix {
     public enum Section {
         CIRCLE,
         SOS,
-        INVITATION
+        INVITATION,
+        CONSENT
     }
 
     public enum Action {
@@ -112,6 +113,14 @@ public class PermissionMatrix {
         invitations.put(Action.DELETE, EnumSet.of(CircleRole.OWNER));
 
         permissions.put(Section.INVITATION, Map.copyOf(invitations));
+
+        EnumMap<Action, Set<CircleRole>> consent =
+                new EnumMap<>(Action.class);
+
+        consent.put(Action.READ, EnumSet.copyOf(allRoles));
+        consent.put(Action.UPDATE, EnumSet.of(CircleRole.OWNER));
+
+        permissions.put(Section.CONSENT, Map.copyOf(consent));
 
         return Map.copyOf(permissions);
     }

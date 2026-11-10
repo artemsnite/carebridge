@@ -11,6 +11,7 @@ import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.InvitationRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.repository.ConsentRepository;
 import ru.mipt.carebridge.service.InvitationService;
 import ru.mipt.carebridge.service.PermissionMatrix;
 import ru.mipt.carebridge.service.VerificationTokenService;
@@ -64,6 +65,9 @@ class InvitationServiceTests {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private ConsentRepository consentRepository;
+
     private InvitationService invitationService;
 
     @BeforeEach
@@ -76,7 +80,8 @@ class InvitationServiceTests {
                 userRepository,
                 permissionMatrix,
                 verificationTokenService,
-                eventPublisher
+                eventPublisher,
+                consentRepository
         );
     }
 
