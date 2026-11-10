@@ -130,7 +130,15 @@ class PermissionMatrixTests {
             return action == PermissionMatrix.Action.READ
                     || (action == PermissionMatrix.Action.UPDATE
                     && (role == CircleRole.OWNER
-                    || role == CircleRole.RELATIVE));
+                    || role == CircleRole.RELATIVE))
+                    || (action == PermissionMatrix.Action.DELETE
+                    && role == CircleRole.OWNER)
+                    || action == PermissionMatrix.Action.LEAVE;
+        }
+
+        if (section == PermissionMatrix.Section.MEMBERS) {
+            return role == CircleRole.OWNER
+                    && action == PermissionMatrix.Action.UPDATE;
         }
 
         if (section == PermissionMatrix.Section.SOS) {
