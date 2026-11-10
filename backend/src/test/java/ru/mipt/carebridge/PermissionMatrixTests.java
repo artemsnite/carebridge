@@ -129,7 +129,8 @@ class PermissionMatrixTests {
         if (section == PermissionMatrix.Section.CIRCLE) {
             return action == PermissionMatrix.Action.READ
                     || (action == PermissionMatrix.Action.UPDATE
-                    && role == CircleRole.OWNER)
+                    && (role == CircleRole.OWNER
+                    || role == CircleRole.RELATIVE))
                     || (action == PermissionMatrix.Action.DELETE
                     && role == CircleRole.OWNER)
                     || action == PermissionMatrix.Action.LEAVE;

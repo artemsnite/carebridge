@@ -3,6 +3,7 @@ package ru.mipt.carebridge.exception;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -10,9 +11,15 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
+import ru.mipt.carebridge.service.GarageStorageService;
+import ru.mipt.carebridge.service.ProfileService;
 
 import java.util.List;
 
@@ -70,8 +77,43 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return problem(HttpStatus.TOO_MANY_REQUESTS,
-                "https://carebridge.ru/problems/rate-limit",
+                "https://carebridge.ru/problems/too-many-requests",
                 "Слишком много запросов", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(PasswordResetTokenNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenNotFound(
+            PasswordResetTokenNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/not-found",
+                "Ссылка недействительна", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(PasswordResetTokenExpiredException.class)
+    public ResponseEntity<ProblemResponse> handlePasswordResetTokenExpired(
+            PasswordResetTokenExpiredException exception,
+            HttpServletRequest request
+    ) {
+        return problem(HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/token-expired",
+                "Ссылка устарела", exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemResponse> handleRateLimitExceeded(
+            RateLimitExceededException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "https://carebridge.ru/problems/too-many-requests",
+                "Слишком много запросов",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -111,6 +153,58 @@ public class GlobalExceptionHandler {
                 "https://carebridge.ru/problems/validation-failed",
                 "Проверьте поля",
                 "Тело запроса отсутствует или содержит некорректный JSON",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(ProfileService.InvalidPhotoException.class)
+    public ResponseEntity<ProblemResponse> handleInvalidPhoto(
+            ProfileService.InvalidPhotoException exception,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = exception.isTooLarge()
+                ? HttpStatus.PAYLOAD_TOO_LARGE
+                : HttpStatus.UNSUPPORTED_MEDIA_TYPE;
+        return problem(
+                status,
+                status == HttpStatus.PAYLOAD_TOO_LARGE
+                        ? "https://carebridge.ru/problems/payload-too-large"
+                        : "https://carebridge.ru/problems/unsupported-media-type",
+                status == HttpStatus.PAYLOAD_TOO_LARGE
+                        ? "Файл слишком большой"
+                        : "Формат не поддерживается",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemResponse> handleMaxUploadSize(
+            MaxUploadSizeExceededException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "https://carebridge.ru/problems/payload-too-large",
+                "Файл слишком большой",
+                "Размер фото не должен превышать 5 МБ",
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(GarageStorageService.StorageUnavailableException.class)
+    public ResponseEntity<ProblemResponse> handleStorageUnavailable(
+            GarageStorageService.StorageUnavailableException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "https://carebridge.ru/problems/storage-unavailable",
+                "Хранилище недоступно",
+                exception.getMessage(),
                 request,
                 List.of()
         );
@@ -209,6 +303,42 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/missing-header",
+                "Отсутствует обязательный заголовок",
+                "Не передан обязательный заголовок: " + exception.getHeaderName(),
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getHeaderName(),
+                        "Обязательный заголовок отсутствует"
+                ))
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/invalid-parameter",
+                "Некорректный параметр запроса",
+                "Параметр '" + exception.getName() + "' имеет недопустимый формат",
+                request,
+                List.of(new FieldErrorResponse(
+                        exception.getName(),
+                        "Проверьте формат значения"
+                ))
+        );
+    }
+
     private ResponseEntity<ProblemResponse> problem(
             HttpStatus status,
             String type,
@@ -226,8 +356,12 @@ public class GlobalExceptionHandler {
                 errors
         );
 
-        return ResponseEntity
-                .status(status)
+        ResponseEntity.BodyBuilder response = ResponseEntity
+                .status(status);
+        if (status == HttpStatus.TOO_MANY_REQUESTS) {
+            response.header(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return response
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(body);
     }
@@ -244,6 +378,21 @@ public class GlobalExceptionHandler {
                 exception.getReason() == null
                         ? "Операция не может быть выполнена"
                         : exception.getReason(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemResponse> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "https://carebridge.ru/problems/method-not-allowed",
+                "Метод не поддерживается",
+                "Для этого адреса HTTP-метод не разрешён",
                 request,
                 List.of()
         );

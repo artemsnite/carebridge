@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.mipt.carebridge.entity.EmailVerificationToken;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.EmailAlreadyVerifiedException;
-import ru.mipt.carebridge.exception.VerificationEmailRateLimitException;
 import ru.mipt.carebridge.repository.EmailVerificationTokenRepository;
 import ru.mipt.carebridge.exception.VerificationTokenNotFoundException;
 import ru.mipt.carebridge.exception.VerificationTokenExpiredException;
@@ -31,12 +30,14 @@ public class EmailVerificationService {
     private final JavaMailSender mailSender;
     private final String appUrl;
     private final String mailFrom;
+    private final RateLimitService rateLimitService;
 
     public EmailVerificationService(
             EmailVerificationTokenRepository tokenRepository,
             VerificationTokenService verificationTokenService,
             UserRepository userRepository,
             JavaMailSender mailSender,
+            RateLimitService rateLimitService,
             @Value("${carebridge.app-url}") String appUrl,
             @Value("${carebridge.mail-from}") String mailFrom
     ) {
@@ -44,6 +45,7 @@ public class EmailVerificationService {
         this.verificationTokenService = verificationTokenService;
         this.userRepository = userRepository;
         this.mailSender = mailSender;
+        this.rateLimitService = rateLimitService;
         this.appUrl = appUrl.replaceAll("/$", "");
         this.mailFrom = mailFrom;
     }
@@ -61,13 +63,6 @@ public class EmailVerificationService {
         if (user.isEmailVerified()) {
             throw new EmailAlreadyVerifiedException();
         }
-
-        tokenRepository.findFirstByUser_IdOrderByCreatedAtDesc(user.getId())
-                .map(EmailVerificationToken::getCreatedAt)
-                .filter(createdAt -> Duration.between(createdAt, Instant.now()).toSeconds() < 60)
-                .ifPresent(createdAt -> {
-                    throw new VerificationEmailRateLimitException();
-                });
 
         issueAndSend(user, true);
     }
@@ -95,6 +90,8 @@ public class EmailVerificationService {
         if (user.isEmailVerified()) {
             return;
         }
+
+        rateLimitService.checkEmail(user.getId());
 
         if (invalidatePrevious) {
             tokenRepository.findFirstByUser_IdOrderByCreatedAtDesc(user.getId())

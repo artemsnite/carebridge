@@ -3,6 +3,7 @@ package ru.mipt.carebridge;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailSendException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -29,10 +31,18 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
+import ru.mipt.carebridge.repository.PasswordResetTokenRepository;
+import ru.mipt.carebridge.service.VerificationTokenService;
 
 import java.util.UUID;
 import java.util.Properties;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.ArgumentCaptor;
 
 /** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
@@ -56,6 +66,12 @@ class CareBridgeApplicationTests {
     @Autowired
     private CircleRepository circleRepository;
 
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
+    private VerificationTokenService verificationTokenService;
+
     @MockitoBean
     private JavaMailSender mailSender;
 
@@ -65,6 +81,7 @@ class CareBridgeApplicationTests {
                 .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         circleMemberRepository.deleteAll();
         circleRepository.deleteAll();
+        passwordResetTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -119,6 +136,222 @@ class CareBridgeApplicationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").isArray())
                 .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void passwordResetLinkIsOneTimeAndExpiresInOneHour() throws Exception {
+        register("reset@example.com");
+        clearInvocations(mailSender);
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "RESET@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        var messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        String message = (String) messageCaptor.getValue().getContent();
+        String token = message.substring(
+                        message.indexOf("token=") + "token=".length(),
+                        message.indexOf("\n\nСсылка")
+                )
+                .trim();
+
+        var storedToken = passwordResetTokenRepository.findAll().stream()
+                .findFirst()
+                .orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                storedToken.getExpiresAt().isAfter(
+                        java.time.Instant.now().plus(java.time.Duration.ofMinutes(59))
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                verificationTokenService.hashToken(token),
+                storedToken.getTokenHash()
+        );
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "another-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/token-expired"));
+    }
+
+    @Test
+    void newPasswordWorksAndOldPasswordDoesNotAfterReset() throws Exception {
+        register("password-change@example.com");
+        clearInvocations(mailSender);
+        String token = requestResetToken("password-change@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "password-change@example.com", "password": "password123"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "password-change@example.com", "password": "new-password-123"}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void passwordResetExpiresAllExistingSessions() throws Exception {
+        MvcResult firstRegistration = register("session-reset@example.com");
+        MockHttpSession firstSession = sessionOf(firstRegistration);
+        MvcResult secondLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "session-reset@example.com", "password": "password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession secondSession = sessionOf(secondLogin);
+        clearInvocations(mailSender);
+        String token = requestResetToken("session-reset@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/me")
+                        .session(firstSession))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/me")
+                        .session(secondSession))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgotPasswordForUnknownEmailReturnsAcceptedWithoutSendingMail()
+            throws Exception {
+        clearInvocations(mailSender);
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "unknown@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        verifyNoInteractions(mailSender);
+    }
+
+    @Test
+    void unknownPasswordResetTokenReturnsNotFound() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "unknown-token-value-that-is-long-enough", "password": "new-password-123"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void mailFailureDoesNotTurnForgotPasswordIntoServerError()
+            throws Exception {
+        register("mail-failure@example.com");
+        clearInvocations(mailSender);
+        doThrow(new MailSendException("SMTP unavailable"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "mail-failure@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void sixthLoginAttemptReturnsTooManyRequestsWithRetryAfter() throws Exception {
+        String email = "rate-limit-login@example.com";
+        register(email);
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .with(request -> {
+                                request.setRemoteAddr("192.0.2.10");
+                                return request;
+                            })
+                            .header("X-Forwarded-For", "192.0.2.10")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"rate-limit-login@example.com","password":"wrong"}
+                                    """))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr("192.0.2.10");
+                            return request;
+                        })
+                        .header("X-Forwarded-For", "192.0.2.10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"rate-limit-login@example.com","password":"wrong"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/too-many-requests"));
+    }
+
+    @Test
+    void interceptorLimitsTheOneHundredAndFirstApiRequest() throws Exception {
+        MvcResult registration = register("rate-limit-api@example.com");
+        MockHttpSession session = sessionOf(registration);
+
+        for (int request = 0; request < 100; request++) {
+            mockMvc.perform(get("/api/v1/me").session(session))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/api/v1/me").session(session))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/too-many-requests"));
     }
 
     @Test
@@ -367,6 +600,26 @@ class CareBridgeApplicationTests {
 
     private MockHttpSession sessionOf(MvcResult result) {
         return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    private String requestResetToken(String email) throws Exception {
+        clearInvocations(mailSender);
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s"}
+                                """.formatted(email)))
+                .andExpect(status().isAccepted());
+
+        var messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        String message = (String) messageCaptor.getValue().getContent();
+        return message.substring(
+                        message.indexOf("token=") + "token=".length(),
+                        message.indexOf("\n\nСсылка")
+                )
+                .trim();
     }
 
     private String circleJson(String name, String careRecipientName) {
@@ -726,5 +979,150 @@ class CareBridgeApplicationTests {
 
     private String jsonValue(String value) {
         return value == null ? "null" : "\"%s\"".formatted(value);
+    }
+
+    private void addCircleMember(
+            UUID circleId,
+            String email,
+            ru.mipt.carebridge.entity.CircleRole role
+    ) {
+        var user = userRepository.findByEmail(email.toLowerCase())
+                .orElseThrow();
+
+        var member = new ru.mipt.carebridge.entity.CircleMember();
+        member.setCircleId(circleId);
+        member.setUserId(user.getId());
+        member.setRole(role);
+        member.setJoinedAt(java.time.Instant.now());
+
+        circleMemberRepository.saveAndFlush(member);
+    }
+
+    @Test
+    void relativeCanUpdateCircle() throws Exception {
+        var owner = register("owner-circle@example.com");
+        var relative = register("relative-circle@example.com");
+
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        addCircleMember(
+                circleId,
+                "relative-circle@example.com",
+                ru.mipt.carebridge.entity.CircleRole.RELATIVE
+        );
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(relative))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Updated family"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated family"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(
+            value = ru.mipt.carebridge.entity.CircleRole.class,
+            names = {"CAREGIVER", "RECIPIENT"}
+    )
+    void caregiverAndRecipientCannotUpdateCircle(
+            ru.mipt.carebridge.entity.CircleRole role
+    ) throws Exception {
+        var owner = register("owner-" + role + "@example.com");
+        var member = register("member-" + role + "@example.com");
+
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        addCircleMember(
+                circleId,
+                "member-" + role + "@example.com",
+                role
+        );
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(member))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Updated family"
+                            }
+                            """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void nonMemberCannotGetOrUpdateCircle() throws Exception {
+        var owner = register("private-owner@example.com");
+        var otherUser = register("private-other@example.com");
+
+        UUID circleId = createCircle(owner, "Private family", "Alex");
+
+        mockMvc.perform(get("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(otherUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(otherUser))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Hacked name"
+                            }
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void invalidTimeZoneReturnsBadRequest() throws Exception {
+        var owner = register("timezone-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "timeZone": "Invalid/TimeZone"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"", "   "})
+    void updateCircleRejectsBlankNames(String invalidValue) throws Exception {
+        var owner = register("blank-name-owner@example.com");
+        UUID circleId = createCircle(owner, "Family", "Alex");
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": %s
+                            }
+                            """.formatted(jsonValue(invalidValue))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(patch("/api/v1/circles/{circleId}", circleId)
+                        .session(sessionOf(owner))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "careRecipientName": %s
+                            }
+                            """.formatted(jsonValue(invalidValue))))
+                .andExpect(status().isBadRequest());
     }
 }
