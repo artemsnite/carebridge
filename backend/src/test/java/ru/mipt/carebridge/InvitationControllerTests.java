@@ -1,4 +1,3 @@
-
 package ru.mipt.carebridge;
 
 import org.junit.jupiter.api.Test;
@@ -10,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import ru.mipt.carebridge.controller.InvitationController;
 import ru.mipt.carebridge.exception.AlreadyInvitedException;
 import ru.mipt.carebridge.exception.InvitationNotFoundException;
+import ru.mipt.carebridge.exception.InvitationNotPendingException;
 import ru.mipt.carebridge.service.InvitationService;
 import ru.mipt.carebridge.service.RateLimitService;
 
@@ -82,5 +82,28 @@ class InvitationControllerTests {
                 any(),
                 eq(email)
         );
+    }
+
+    @Test
+    void revokeInvitationNotPendingReturnsConflict() throws Exception {
+        UUID invitationId = UUID.randomUUID();
+
+        doThrow(new InvitationNotPendingException())
+                .when(invitationService)
+                .revokeInvitation(circleId, invitationId, email);
+
+        mockMvc.perform(delete(
+                        "/api/v1/circles/{circleId}/invitations/{invitationId}",
+                        circleId,
+                        invitationId)
+                        .with(user(email))
+                        .with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.type")
+                        .value("https://carebridge.ru/problems/invitation-not-pending"));
+
+        verify(invitationService)
+                .revokeInvitation(circleId, invitationId, email);
     }
 }
