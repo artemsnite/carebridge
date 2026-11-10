@@ -302,6 +302,36 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(OwnerRoleImmutableException.class)
+    public ResponseEntity<ProblemResponse> handleOwnerRoleImmutable(
+            OwnerRoleImmutableException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/owner-role-immutable",
+                "Роль владельца неизменяема",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(OwnerCannotLeaveException.class)
+    public ResponseEntity<ProblemResponse> handleOwnerCannotLeave(
+            OwnerCannotLeaveException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/owner-cannot-leave",
+                "Владелец не может покинуть круг",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ResponseEntity<ProblemResponse> handleMissingRequestHeader(
             MissingRequestHeaderException exception,

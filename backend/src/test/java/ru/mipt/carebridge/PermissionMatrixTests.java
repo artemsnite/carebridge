@@ -136,6 +136,11 @@ class PermissionMatrixTests {
                     || action == PermissionMatrix.Action.LEAVE;
         }
 
+        if (section == PermissionMatrix.Section.MEMBERS) {
+            return role == CircleRole.OWNER
+                    && action == PermissionMatrix.Action.UPDATE;
+        }
+
         if (section == PermissionMatrix.Section.SOS) {
             return action == PermissionMatrix.Action.READ
                     || action == PermissionMatrix.Action.CREATE

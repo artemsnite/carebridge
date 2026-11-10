@@ -6,7 +6,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
 import ru.mipt.carebridge.dto.TransferOwnershipRequest;
 import ru.mipt.carebridge.dto.UpdateMemberRoleRequest;
@@ -14,6 +13,8 @@ import ru.mipt.carebridge.dto.InvitableRole;
 import ru.mipt.carebridge.entity.CircleMember;
 import ru.mipt.carebridge.entity.CircleRole;
 import ru.mipt.carebridge.entity.User;
+import ru.mipt.carebridge.exception.OwnerCannotLeaveException;
+import ru.mipt.carebridge.exception.OwnerRoleImmutableException;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.service.CircleMemberService;
@@ -101,16 +102,14 @@ class CircleMemberServiceTests {
                 PermissionMatrix.Action.LEAVE
         )).thenReturn(CircleRole.OWNER);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        OwnerCannotLeaveException exception = assertThrows(
+                OwnerCannotLeaveException.class,
                 () -> service.removeMember(
                         circleId,
                         ownerId,
                         owner.getEmail()
                 )
         );
-
-        assertEquals(409, exception.getStatusCode().value());
 
         verify(circleMemberRepository, never()).delete(any());
         verify(circleMemberRepository, never())
@@ -166,7 +165,7 @@ class CircleMemberServiceTests {
         when(permissionMatrix.require(
                 circleId,
                 ownerId,
-                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Section.MEMBERS,
                 PermissionMatrix.Action.UPDATE
         )).thenReturn(CircleRole.OWNER);
 
@@ -178,8 +177,8 @@ class CircleMemberServiceTests {
         UpdateMemberRoleRequest request = new UpdateMemberRoleRequest();
         request.setRole(InvitableRole.CAREGIVER);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        OwnerRoleImmutableException exception = assertThrows(
+                OwnerRoleImmutableException.class,
                 () -> service.updateMemberRole(
                         circleId,
                         memberId,
@@ -187,8 +186,6 @@ class CircleMemberServiceTests {
                         owner.getEmail()
                 )
         );
-
-        assertEquals(409, exception.getStatusCode().value());
 
         verify(circleMemberRepository, never()).saveAndFlush(any());
     }
@@ -281,16 +278,14 @@ class CircleMemberServiceTests {
                 PermissionMatrix.Action.LEAVE
         )).thenReturn(CircleRole.OWNER);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                OwnerCannotLeaveException.class,
                 () -> service.removeMember(
                         circleId,
                         ownerId,
                         owner.getEmail()
                 )
         );
-
-        assertEquals(409, exception.getStatusCode().value());
 
         verify(circleMemberRepository, never()).delete(any());
     }
@@ -309,7 +304,7 @@ class CircleMemberServiceTests {
         when(permissionMatrix.require(
                 circleId,
                 ownerId,
-                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Section.MEMBERS,
                 PermissionMatrix.Action.UPDATE
         )).thenReturn(CircleRole.OWNER);
 
@@ -363,16 +358,14 @@ class CircleMemberServiceTests {
                 memberId
         )).thenReturn(Optional.of(targetOwner));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                OwnerCannotLeaveException.class,
                 () -> service.removeMember(
                         circleId,
                         memberId,
                         owner.getEmail()
                 )
         );
-
-        assertEquals(409, exception.getStatusCode().value());
 
         verify(circleMemberRepository, never()).delete(any());
     }

@@ -1,9 +1,7 @@
 package ru.mipt.carebridge.service;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import ru.mipt.carebridge.dto.CircleMemberResponse;
 import ru.mipt.carebridge.dto.InvitableRole;
@@ -16,6 +14,8 @@ import ru.mipt.carebridge.exception.CircleNotFoundException;
 import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.exception.OwnerCannotLeaveException;
+import ru.mipt.carebridge.exception.OwnerRoleImmutableException;
 
 import java.util.List;
 import java.util.UUID;
@@ -69,17 +69,14 @@ public class CircleMemberService {
         permissionMatrix.require(
                 circleId,
                 actor.getId(),
-                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Section.MEMBERS,
                 PermissionMatrix.Action.UPDATE
         );
 
         CircleMember target = getMember(circleId, targetUserId);
 
         if (target.getRole() == CircleRole.OWNER) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "owner-role-immutable"
-            );
+            throw new OwnerRoleImmutableException();
         }
 
         InvitableRole requestedRole = request.getRole();
@@ -106,10 +103,7 @@ public class CircleMemberService {
             );
 
             if (actorRole == CircleRole.OWNER) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "owner-cannot-leave"
-                );
+                throw new OwnerCannotLeaveException();
             }
 
             CircleMember target = getMember(circleId, targetUserId);
@@ -127,10 +121,7 @@ public class CircleMemberService {
         CircleMember target = getMember(circleId, targetUserId);
 
         if (target.getRole() == CircleRole.OWNER) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "owner-cannot-leave"
-            );
+            throw new OwnerCannotLeaveException();
         }
 
         circleMemberRepository.delete(target);
@@ -147,7 +138,7 @@ public class CircleMemberService {
         permissionMatrix.require(
                 circleId,
                 actor.getId(),
-                PermissionMatrix.Section.CIRCLE,
+                PermissionMatrix.Section.MEMBERS,
                 PermissionMatrix.Action.UPDATE
         );
 
