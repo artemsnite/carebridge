@@ -4,6 +4,7 @@ import ru.mipt.carebridge.entity.Circle;
 import ru.mipt.carebridge.entity.CircleRole;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public class CircleResponse {
@@ -12,6 +13,10 @@ public class CircleResponse {
     private String name;
     private String careRecipientName;
     private String timeZone;
+    private LocalDate careRecipientBirthDate;
+    private String careRecipientAddress;
+    private String careRecipientPhone;
+    private String careRecipientPhotoUrl;
     private CircleRole role;
     private boolean consentRecorded;
     private Integer membersCount;
@@ -30,10 +35,21 @@ public class CircleResponse {
         response.setName(circle.getName());
         response.setCareRecipientName(circle.getCareRecipientName());
         response.setTimeZone(circle.getTimeZone());
+        response.setCareRecipientBirthDate(circle.getBirthDate());
+        response.setCareRecipientAddress(circle.getAddress());
+        response.setCareRecipientPhone(circle.getPhone());
         response.setRole(role);
         response.setConsentRecorded(false);
         response.setMembersCount(membersCount);
         response.setCreatedAt(circle.getCreatedAt());
+        return response;
+    }
+
+    public static CircleResponse from(
+            Circle circle, CircleRole role, int membersCount, String photoUrl
+    ) {
+        CircleResponse response = from(circle, role, membersCount);
+        response.setCareRecipientPhotoUrl(photoUrl);
         return response;
     }
 
@@ -68,6 +84,33 @@ public class CircleResponse {
     public void setTimeZone(String timeZone) {
         this.timeZone = timeZone;
     }
+
+    public LocalDate getCareRecipientBirthDate() {
+        return careRecipientBirthDate;
+    }
+
+    public void setCareRecipientBirthDate(LocalDate birthDate) {
+        this.careRecipientBirthDate = birthDate;
+    }
+
+    public String getCareRecipientAddress() {
+        return careRecipientAddress;
+    }
+
+    public void setCareRecipientAddress(String address) {
+        this.careRecipientAddress = address;
+    }
+
+    public String getCareRecipientPhone() {
+        return careRecipientPhone;
+    }
+
+    public void setCareRecipientPhone(String phone) {
+        this.careRecipientPhone = phone;
+    }
+
+    public String getCareRecipientPhotoUrl() { return careRecipientPhotoUrl; }
+    public void setCareRecipientPhotoUrl(String value) { careRecipientPhotoUrl = value; }
 
     public CircleRole getRole() {
         return role;

@@ -32,7 +32,15 @@ import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.PasswordResetTokenRepository;
+import ru.mipt.carebridge.repository.MedicalCardRepository;
+import ru.mipt.carebridge.repository.CircleContactRepository;
 import ru.mipt.carebridge.service.VerificationTokenService;
+import ru.mipt.carebridge.entity.BloodType;
+import ru.mipt.carebridge.entity.Circle;
+import ru.mipt.carebridge.entity.CircleContact;
+import ru.mipt.carebridge.entity.ContactKind;
+import ru.mipt.carebridge.entity.MedicalCard;
+import ru.mipt.carebridge.entity.User;
 
 import java.util.UUID;
 import java.util.Properties;
@@ -67,6 +75,12 @@ class CareBridgeApplicationTests {
     private CircleRepository circleRepository;
 
     @Autowired
+    private MedicalCardRepository medicalCardRepository;
+
+    @Autowired
+    private CircleContactRepository circleContactRepository;
+
+    @Autowired
     private PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
@@ -79,10 +93,86 @@ class CareBridgeApplicationTests {
     void cleanDatabase() {
         when(mailSender.createMimeMessage())
                 .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
+        circleContactRepository.deleteAll();
+        medicalCardRepository.deleteAll();
         circleMemberRepository.deleteAll();
         circleRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
         userRepository.deleteAll();
+    }
+
+    @Test
+    void medicalCardStoresAndReadsPostgresArraysAndEnum() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+        user.setEmail("medical-card-db@example.com");
+        user.setPasswordHash("test");
+        user.setName("Test User");
+        user.setTimeZone("Europe/Moscow");
+        user.setAcceptedTermsAt(java.time.Instant.now());
+        user.setCreatedAt(java.time.Instant.now());
+        user = userRepository.saveAndFlush(user);
+
+        Circle circle = new Circle();
+        circle.setId(UUID.randomUUID());
+        circle.setName("Family");
+        circle.setCareRecipientName("Alice");
+        circle.setTimeZone("Europe/Moscow");
+        circle.setCreatedBy(user.getId());
+        circle.setCreatedAt(java.time.Instant.now());
+        circle = circleRepository.saveAndFlush(circle);
+
+        MedicalCard card = new MedicalCard();
+        card.setCircleId(circle.getId());
+        card.setDiagnoses(java.util.List.of("Гипертония", "Диабет"));
+        card.setAllergies(java.util.List.of("Пенициллин"));
+        card.setBloodType(BloodType.A_POSITIVE);
+        card.setOmsPolicyNumber("1234567890123456");
+        card.setNotes("Слуховой аппарат");
+        card = medicalCardRepository.saveAndFlush(card);
+
+        MedicalCard reloaded = medicalCardRepository.findById(circle.getId()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(card.getDiagnoses(), reloaded.getDiagnoses());
+        org.junit.jupiter.api.Assertions.assertEquals(card.getAllergies(), reloaded.getAllergies());
+        org.junit.jupiter.api.Assertions.assertEquals(BloodType.A_POSITIVE, reloaded.getBloodType());
+        org.junit.jupiter.api.Assertions.assertEquals("1234567890123456", reloaded.getOmsPolicyNumber());
+    }
+
+    @Test
+    void contactStoresAndReadsPostgresContactKindEnum() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+        user.setEmail("contact-db@example.com");
+        user.setPasswordHash("test");
+        user.setName("Test User");
+        user.setTimeZone("Europe/Moscow");
+        user.setAcceptedTermsAt(java.time.Instant.now());
+        user.setCreatedAt(java.time.Instant.now());
+        user = userRepository.saveAndFlush(user);
+
+        Circle circle = new Circle();
+        circle.setId(UUID.randomUUID());
+        circle.setName("Family");
+        circle.setCareRecipientName("Alice");
+        circle.setTimeZone("Europe/Moscow");
+        circle.setCreatedBy(user.getId());
+        circle.setCreatedAt(java.time.Instant.now());
+        circleRepository.saveAndFlush(circle);
+
+        CircleContact contact = new CircleContact();
+        contact.setId(UUID.randomUUID());
+        contact.setCircleId(circle.getId());
+        contact.setKind(ContactKind.DOCTOR);
+        contact.setName("Иванов Иван Иванович");
+        contact.setPhone("+74951234567");
+        contact.setCreatedAt(java.time.Instant.now());
+        circleContactRepository.saveAndFlush(contact);
+
+        CircleContact reloaded = circleContactRepository.findById(contact.getId())
+                .orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(ContactKind.DOCTOR, reloaded.getKind());
+        org.junit.jupiter.api.Assertions.assertEquals(contact.getName(), reloaded.getName());
+        org.junit.jupiter.api.Assertions.assertEquals(contact.getPhone(), reloaded.getPhone());
     }
 
     @Test
