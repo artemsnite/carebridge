@@ -78,7 +78,7 @@ public class CircleService {
         circle.setCreatedBy(user.getId());
         circle.setCreatedAt(now);
 
-        circle = circleRepository.saveAndFlush(circle);
+        circle = circleRepository.save(circle);
 
         CircleMember member = new CircleMember();
         member.setCircleId(circle.getId());
@@ -86,7 +86,7 @@ public class CircleService {
         member.setRole(CircleRole.OWNER);
         member.setJoinedAt(now);
 
-        circleMemberRepository.saveAndFlush(member);
+        circleMemberRepository.save(member);
 
         return CircleResponse.from(
                 circle,
@@ -107,7 +107,7 @@ public class CircleService {
                 .map(member -> {
                     Circle circle = circleRepository
                             .findById(member.getCircleId())
-                            .orElseThrow();
+                            .orElseThrow(CircleNotFoundException::new);;
 
                     int membersCount = Math.toIntExact(
                             circleMemberRepository.countByCircleId(

@@ -133,10 +133,21 @@ class PermissionMatrixTests {
                     || role == CircleRole.RELATIVE));
         }
 
-        return action == PermissionMatrix.Action.READ
-                || action == PermissionMatrix.Action.CREATE
-                || action == PermissionMatrix.Action.CANCEL
-                || (action == PermissionMatrix.Action.RESOLVE
-                && role != CircleRole.RECIPIENT);
+        if (section == PermissionMatrix.Section.SOS) {
+            return action == PermissionMatrix.Action.READ
+                    || action == PermissionMatrix.Action.CREATE
+                    || action == PermissionMatrix.Action.CANCEL
+                    || (action == PermissionMatrix.Action.RESOLVE
+                    && role != CircleRole.RECIPIENT);
+        }
+
+        if (section == PermissionMatrix.Section.INVITATION) {
+            return role == CircleRole.OWNER
+                    && (action == PermissionMatrix.Action.READ
+                    || action == PermissionMatrix.Action.CREATE
+                    || action == PermissionMatrix.Action.DELETE);
+        }
+
+        return false;
     }
 }
