@@ -30,16 +30,25 @@ public class CircleResponse {
             CircleRole role,
             int membersCount
     ) {
+        return from(circle, role, membersCount, false);
+    }
+
+    public static CircleResponse from(
+            Circle circle,
+            CircleRole role,
+            int membersCount,
+            boolean consentRecorded
+    ) {
         CircleResponse response = new CircleResponse();
         response.setId(circle.getId());
         response.setName(circle.getName());
-        response.setCareRecipientName(circle.getCareRecipientName());
         response.setTimeZone(circle.getTimeZone());
+        response.setCareRecipientName(circle.getCareRecipientName());
         response.setCareRecipientBirthDate(circle.getBirthDate());
         response.setCareRecipientAddress(circle.getAddress());
         response.setCareRecipientPhone(circle.getPhone());
         response.setRole(role);
-        response.setConsentRecorded(false);
+        response.setConsentRecorded(consentRecorded);
         response.setMembersCount(membersCount);
         response.setCreatedAt(circle.getCreatedAt());
         return response;
@@ -49,6 +58,23 @@ public class CircleResponse {
             Circle circle, CircleRole role, int membersCount, String photoUrl
     ) {
         CircleResponse response = from(circle, role, membersCount);
+        response.setCareRecipientPhotoUrl(photoUrl);
+        return response;
+    }
+
+    public static CircleResponse from(
+            Circle circle,
+            CircleRole role,
+            int membersCount,
+            String photoUrl,
+            boolean consentRecorded
+    ) {
+        CircleResponse response = from(
+                circle,
+                role,
+                membersCount,
+                consentRecorded
+        );
         response.setCareRecipientPhotoUrl(photoUrl);
         return response;
     }

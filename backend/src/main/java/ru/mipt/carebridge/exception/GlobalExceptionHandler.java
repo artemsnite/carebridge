@@ -272,6 +272,21 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(ConsentNotFoundException.class)
+    public ResponseEntity<ProblemResponse> handleConsentNotFound(
+            ConsentNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/consent-missing",
+                "Consent missing",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
     @ExceptionHandler(CircleAccessDeniedException.class)
     public ResponseEntity<ProblemResponse> handleCircleAccessDenied(
             CircleAccessDeniedException exception,

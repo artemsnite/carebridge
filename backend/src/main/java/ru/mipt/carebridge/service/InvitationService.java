@@ -12,6 +12,7 @@ import ru.mipt.carebridge.repository.InvitationRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.repository.ConsentRepository;
 
 
 import java.time.Duration;
@@ -31,6 +32,7 @@ public class InvitationService {
     private final VerificationTokenService verificationTokenService;
     private final ApplicationEventPublisher eventPublisher;
     private final String appUrl;
+    private final ConsentRepository consentRepository;
 
     public InvitationService(
 
@@ -42,7 +44,8 @@ public class InvitationService {
             UserRepository userRepository,
             PermissionMatrix permissionMatrix,
             VerificationTokenService verificationTokenService,
-            ApplicationEventPublisher eventPublisher
+            ApplicationEventPublisher eventPublisher,
+            ConsentRepository consentRepository
     ) {
         this.appUrl = appUrl.replaceAll("/$", "");
         this.invitationRepository = invitationRepository;
@@ -52,6 +55,7 @@ public class InvitationService {
         this.permissionMatrix = permissionMatrix;
         this.verificationTokenService = verificationTokenService;
         this.eventPublisher = eventPublisher;
+        this.consentRepository = consentRepository;
     }
 
     @Transactional
@@ -290,7 +294,10 @@ public class InvitationService {
         return CircleResponse.from(
                 invitation.getCircle(),
                 invitation.getRole(),
-                (int) circleMemberRepository.countByCircleId(circleId)
+                (int) circleMemberRepository.countByCircleId(circleId),
+                consentRepository
+                        .findTopByCircle_IdAndRevokedAtIsNullOrderByRecordedAtDesc(circleId)
+                        .isPresent()
         );
     }
 }

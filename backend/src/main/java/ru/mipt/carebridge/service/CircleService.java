@@ -16,6 +16,7 @@ import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
 import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.repository.ConsentRepository;
 
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -32,19 +33,22 @@ public class CircleService {
     private final UserRepository userRepository;
     private final PermissionMatrix permissionMatrix;
     private final GarageStorageService storage;
+    private final ConsentRepository consentRepository;
 
     public CircleService(
             CircleRepository circleRepository,
             CircleMemberRepository circleMemberRepository,
             UserRepository userRepository,
             PermissionMatrix permissionMatrix,
-            GarageStorageService storage
+            GarageStorageService storage,
+            ConsentRepository consentRepository
     ) {
         this.circleRepository = circleRepository;
         this.circleMemberRepository = circleMemberRepository;
         this.userRepository = userRepository;
         this.permissionMatrix = permissionMatrix;
         this.storage = storage;
+        this.consentRepository = consentRepository;
     }
 
     @Transactional
@@ -122,7 +126,8 @@ public class CircleService {
                             circle,
                             member.getRole(),
                             membersCount,
-                            photoUrl(circle)
+                            photoUrl(circle),
+                            hasActiveConsent(circle.getId())
                     );
                 })
                 .toList();
@@ -144,7 +149,13 @@ public class CircleService {
 
         long membersCount = circleMemberRepository.countByCircleId(circleId);
 
-        return CircleResponse.from(circle, role, (int) membersCount, photoUrl(circle));
+        return CircleResponse.from(
+                circle,
+                role,
+                (int) membersCount,
+                photoUrl(circle),
+                hasActiveConsent(circleId)
+        );
     }
 
     public CircleResponse updateCircle(
@@ -198,7 +209,19 @@ public class CircleService {
 
         long membersCount = circleMemberRepository.countByCircleId(circleId);
 
-        return CircleResponse.from(updatedCircle, role, (int) membersCount, photoUrl(updatedCircle));
+        return CircleResponse.from(
+                updatedCircle,
+                role,
+                (int) membersCount,
+                photoUrl(updatedCircle),
+                hasActiveConsent(circleId)
+        );
+    }
+
+    private boolean hasActiveConsent(UUID circleId) {
+        return consentRepository
+                .findTopByCircle_IdAndRevokedAtIsNullOrderByRecordedAtDesc(circleId)
+                .isPresent();
     }
 
     private String photoUrl(Circle circle) {
