@@ -1,4 +1,3 @@
-
 package ru.mipt.carebridge.service;
 
 import org.springframework.stereotype.Service;
@@ -13,6 +12,11 @@ import ru.mipt.carebridge.exception.SosAlertNotFoundException;
 import ru.mipt.carebridge.exception.SosStateConflictException;
 import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.entity.SosResponse;
+import ru.mipt.carebridge.repository.SosResponseRepository;
+import ru.mipt.carebridge.repository.SosResponseRepository;
+import ru.mipt.carebridge.entity.SosResponse;
+import ru.mipt.carebridge.dto.SosResponseDto;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,15 +28,18 @@ public class SosAlertService {
     private final SosAlertRepository sosAlertRepository;
     private final PermissionMatrix permissionMatrix;
     private final UserRepository userRepository;
+    private final SosResponseRepository sosResponseRepository;
 
     public SosAlertService(
             SosAlertRepository sosAlertRepository,
             PermissionMatrix permissionMatrix,
-            UserRepository userRepository
+            UserRepository userRepository,
+            SosResponseRepository sosResponseRepository
     ) {
         this.sosAlertRepository = sosAlertRepository;
         this.permissionMatrix = permissionMatrix;
         this.userRepository = userRepository;
+        this.sosResponseRepository = sosResponseRepository;
     }
 
     @Transactional
@@ -131,9 +138,11 @@ public class SosAlertService {
     public SosAlertResponse resolve(
             UUID circleId,
             UUID alertId,
+            String resolutionComment,
             String email
     ) {
         User user = getUser(email);
+
         permissionMatrix.require(
                 circleId,
                 user.getId(),
@@ -150,6 +159,7 @@ public class SosAlertService {
         alert.setStatus(SosStatus.RESOLVED);
         alert.setResolvedAt(Instant.now());
         alert.setResolvedBy(user.getId());
+        alert.setResolutionComment(resolutionComment);
 
         return toResponse(sosAlertRepository.save(alert));
     }
@@ -169,9 +179,21 @@ public class SosAlertService {
         UserRef resolvedBy = toUserRef(alert.getResolvedBy());
         UserRef cancelledBy = toUserRef(alert.getCancelledBy());
 
-        return SosAlertResponse.from(
+        List<SosResponseDto> responses = sosResponseRepository
+                .findAllByAlertId(alert.getId())
+                .stream()
+                .map(response -> SosResponseDto.from(
+                        response,
+                        toUserRef(response.getUserId())
+                ))
+                .toList();
+
+        SosAlertResponse result = SosAlertResponse.from(
                 alert, createdBy, resolvedBy, cancelledBy
         );
+        result.setResponses(responses);
+
+        return result;
     }
 
     private UserRef toUserRef(UUID userId) {
@@ -183,5 +205,48 @@ public class SosAlertService {
                 .orElseThrow(() -> new SosAlertNotFoundException());
 
         return new UserRef(user.getId(), user.getName());
+    }
+
+    @Transactional
+    public void respond(
+            UUID circleId,
+            UUID alertId,
+            String response,
+            String email
+    ) {
+        User user = getUser(email);
+
+        permissionMatrix.require(
+                circleId,
+                user.getId(),
+                PermissionMatrix.Section.SOS,
+                PermissionMatrix.Action.READ
+        );
+
+        SosAlert alert = getAlert(circleId, alertId);
+
+        if (alert.getStatus() != SosStatus.ACTIVE) {
+            throw new SosStateConflictException("Тревога уже завершена");
+        }
+
+        if (!List.of("GOING", "CALLING", "UNABLE").contains(response)) {
+            throw new IllegalArgumentException("Недопустимый ответ на тревогу");
+        }
+
+        SosResponse savedResponse = sosResponseRepository
+                .findByAlertIdAndUserId(alertId, user.getId())
+                .orElseGet(() -> {
+                    SosResponse newResponse = new SosResponse();
+                    newResponse.setId(UUID.randomUUID());
+                    newResponse.setAlertId(alertId);
+                    newResponse.setUserId(user.getId());
+                    newResponse.setCreatedAt(Instant.now());
+                    return newResponse;
+                });
+
+        savedResponse.setResponse(response);
+        savedResponse.setUpdatedAt(Instant.now());
+
+        sosResponseRepository.save(savedResponse);
     }
 }

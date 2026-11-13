@@ -9,6 +9,8 @@ import ru.mipt.carebridge.dto.CreateSosAlertRequest;
 import ru.mipt.carebridge.dto.SosAlertResponse;
 import ru.mipt.carebridge.entity.SosStatus;
 import ru.mipt.carebridge.service.SosAlertService;
+import ru.mipt.carebridge.dto.ResolveSosAlertRequest;
+import ru.mipt.carebridge.dto.SosResponseRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -63,10 +65,33 @@ public class SosAlertController {
     public ResponseEntity<SosAlertResponse> resolve(
             @PathVariable UUID circleId,
             @PathVariable UUID alertId,
+            @Valid @RequestBody ResolveSosAlertRequest request,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
-                sosAlertService.resolve(circleId, alertId, authentication.getName())
+                sosAlertService.resolve(
+                        circleId,
+                        alertId,
+                        request.getComment(),
+                        authentication.getName()
+                )
         );
+    }
+
+    @PostMapping("/{alertId}/responses")
+    public ResponseEntity<Void> respond(
+            @PathVariable UUID circleId,
+            @PathVariable UUID alertId,
+            @Valid @RequestBody SosResponseRequest request,
+            Authentication authentication
+    ) {
+        sosAlertService.respond(
+                circleId,
+                alertId,
+                request.getResponse(),
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok().build();
     }
 }

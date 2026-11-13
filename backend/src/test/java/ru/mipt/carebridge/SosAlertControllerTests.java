@@ -93,17 +93,21 @@ class SosAlertControllerTests {
 
     @Test
     void resolveReturnsOk() throws Exception {
-        when(sosAlertService.resolve(circleId, alertId, email))
+        String comment = "Помощь больше не нужна";
+
+        when(sosAlertService.resolve(circleId, alertId, comment, email))
                 .thenReturn(null);
 
         mockMvc.perform(post(
                         "/api/v1/circles/{circleId}/sos/{alertId}/resolve",
                         circleId, alertId)
                         .with(user(email))
-                        .with(csrf()))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{\"comment\":\"" + comment + "\"}"))
                 .andExpect(status().isOk());
 
-        verify(sosAlertService).resolve(circleId, alertId, email);
+        verify(sosAlertService).resolve(circleId, alertId, comment, email);
     }
 
     @Test
