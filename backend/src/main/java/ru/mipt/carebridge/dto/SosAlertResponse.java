@@ -5,6 +5,7 @@ import ru.mipt.carebridge.entity.SosStatus;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 public class SosAlertResponse {
 
@@ -12,6 +13,8 @@ public class SosAlertResponse {
     private UUID circleId;
     private SosStatus status;
     private String comment;
+    private String resolutionComment;
+    private List<SosResponseDto> responses;
     private UserRef createdBy;
     private Instant createdAt;
     private Instant resolvedAt;
@@ -33,6 +36,7 @@ public class SosAlertResponse {
         response.setCircleId(alert.getCircleId());
         response.setStatus(alert.getStatus());
         response.setComment(alert.getComment());
+        response.setResolutionComment(alert.getResolutionComment());
         response.setCreatedBy(createdBy);
         response.setCreatedAt(alert.getCreatedAt());
         response.setResolvedAt(alert.getResolvedAt());
@@ -71,4 +75,20 @@ public class SosAlertResponse {
 
     public UserRef getCancelledBy() { return cancelledBy; }
     public void setCancelledBy(UserRef cancelledBy) { this.cancelledBy = cancelledBy; }
+
+    public String getResolutionComment() {
+        return resolutionComment;
+    }
+
+    public void setResolutionComment(String resolutionComment) {
+        this.resolutionComment = resolutionComment;
+    }
+
+    public List<SosResponseDto> getResponses() {
+        return responses;
+    }
+
+    public void setResponses(List<SosResponseDto> responses) {
+        this.responses = responses;
+    }
 }
