@@ -9,6 +9,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import ru.mipt.carebridge.controller.SosAlertController;
 import ru.mipt.carebridge.service.RateLimitService;
 import ru.mipt.carebridge.service.SosAlertService;
+import ru.mipt.carebridge.dto.SosAlertResponse;
+import ru.mipt.carebridge.entity.SosResponseKind;
 
 import java.util.List;
 import java.util.UUID;
@@ -153,5 +155,55 @@ class SosAlertControllerTests {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentTypeCompatibleWith(
                         "application/problem+json"));
+    }
+
+    @Test
+    void respondReturnsOk() throws Exception {
+        when(sosAlertService.respond(
+                circleId,
+                alertId,
+                SosResponseKind.GOING,
+                email
+        )).thenReturn(null);
+
+        mockMvc.perform(post(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/responses",
+                        circleId, alertId)
+                        .with(user(email))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{\"kind\":\"GOING\"}"))
+                .andExpect(status().isOk());
+
+        verify(sosAlertService).respond(
+                circleId,
+                alertId,
+                SosResponseKind.GOING,
+                email
+        );
+    }
+
+    @Test
+    void respondWithInvalidKindReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/responses",
+                        circleId, alertId)
+                        .with(user(email))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{\"kind\":\"UNABLE\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void respondWithoutKindReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(
+                        "/api/v1/circles/{circleId}/sos/{alertId}/responses",
+                        circleId, alertId)
+                        .with(user(email))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }

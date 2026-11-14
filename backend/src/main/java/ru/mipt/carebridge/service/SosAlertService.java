@@ -14,9 +14,8 @@ import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.entity.SosResponse;
 import ru.mipt.carebridge.repository.SosResponseRepository;
-import ru.mipt.carebridge.repository.SosResponseRepository;
-import ru.mipt.carebridge.entity.SosResponse;
 import ru.mipt.carebridge.dto.SosResponseDto;
+import ru.mipt.carebridge.entity.SosResponseKind;
 
 import java.time.Instant;
 import java.util.List;
@@ -208,10 +207,10 @@ public class SosAlertService {
     }
 
     @Transactional
-    public void respond(
+    public SosAlertResponse respond(
             UUID circleId,
             UUID alertId,
-            String response,
+            SosResponseKind kind,
             String email
     ) {
         User user = getUser(email);
@@ -220,17 +219,13 @@ public class SosAlertService {
                 circleId,
                 user.getId(),
                 PermissionMatrix.Section.SOS,
-                PermissionMatrix.Action.READ
+                PermissionMatrix.Action.RESOLVE
         );
 
         SosAlert alert = getAlert(circleId, alertId);
 
         if (alert.getStatus() != SosStatus.ACTIVE) {
             throw new SosStateConflictException("Тревога уже завершена");
-        }
-
-        if (!List.of("GOING", "CALLING", "UNABLE").contains(response)) {
-            throw new IllegalArgumentException("Недопустимый ответ на тревогу");
         }
 
         SosResponse savedResponse = sosResponseRepository
@@ -240,13 +235,15 @@ public class SosAlertService {
                     newResponse.setId(UUID.randomUUID());
                     newResponse.setAlertId(alertId);
                     newResponse.setUserId(user.getId());
-                    newResponse.setCreatedAt(Instant.now());
+                    newResponse.setRespondedAt(Instant.now());
                     return newResponse;
                 });
 
-        savedResponse.setResponse(response);
-        savedResponse.setUpdatedAt(Instant.now());
+        savedResponse.setKind(kind);
+        savedResponse.setRespondedAt(Instant.now());
 
         sosResponseRepository.save(savedResponse);
+
+        return toResponse(alert);
     }
 }

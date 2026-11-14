@@ -1,6 +1,7 @@
 package ru.mipt.carebridge.dto;
 
 import ru.mipt.carebridge.entity.SosResponse;
+import ru.mipt.carebridge.entity.SosResponseKind;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -9,8 +10,8 @@ public class SosResponseDto {
 
     private UUID id;
     private UserRef user;
-    private String response;
-    private Instant updatedAt;
+    private SosResponseKind kind;
+    private Instant respondedAt;
 
     public SosResponseDto() {
     }
@@ -19,8 +20,8 @@ public class SosResponseDto {
         SosResponseDto dto = new SosResponseDto();
         dto.setId(entity.getId());
         dto.setUser(user);
-        dto.setResponse(entity.getResponse());
-        dto.setUpdatedAt(entity.getUpdatedAt());
+        dto.setKind(entity.getKind());
+        dto.setRespondedAt(entity.getRespondedAt());
         return dto;
     }
 
@@ -40,19 +41,19 @@ public class SosResponseDto {
         this.user = user;
     }
 
-    public String getResponse() {
-        return response;
+    public SosResponseKind getKind() {
+        return kind;
     }
 
-    public void setResponse(String response) {
-        this.response = response;
+    public void setKind(SosResponseKind kind) {
+        this.kind = kind;
     }
 
-    public Instant getUpdatedAt() {
-        return updatedAt;
+    public Instant getRespondedAt() {
+        return respondedAt;
     }
 
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setRespondedAt(Instant respondedAt) {
+        this.respondedAt = respondedAt;
     }
 }

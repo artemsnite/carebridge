@@ -1,22 +1,18 @@
 package ru.mipt.carebridge.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotNull;
+import ru.mipt.carebridge.entity.SosResponseKind;
 
 public class SosResponseRequest {
 
-    @NotBlank
-    @Pattern(regexp = "GOING|CALLING|UNABLE")
-    private String response;
+    @NotNull
+    private SosResponseKind kind;
 
-    public SosResponseRequest() {
+    public SosResponseKind getKind() {
+        return kind;
     }
 
-    public String getResponse() {
-        return response;
-    }
-
-    public void setResponse(String response) {
-        this.response = response;
+    public void setKind(SosResponseKind kind) {
+        this.kind = kind;
     }
 }

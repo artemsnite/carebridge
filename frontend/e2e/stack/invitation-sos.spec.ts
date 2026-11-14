@@ -7,7 +7,6 @@ import { createCircle, linkFromMail, register, uniqueEmail } from './helpers'
  * Два браузера — два контекста с разными сессиями.
  */
 test('приглашение и тревога между двумя участниками', async ({ browser }) => {
-  test.fixme(true, 'ждёт бэкенд: почта и Mailpit (#17), приглашения (#22), ответы на тревогу (#25)')
   test.setTimeout(120_000)
 
   const anna = await (await browser.newContext()).newPage()

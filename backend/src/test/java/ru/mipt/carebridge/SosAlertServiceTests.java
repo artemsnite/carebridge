@@ -1,3 +1,4 @@
+
 package ru.mipt.carebridge;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -7,33 +8,30 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import ru.mipt.carebridge.dto.SosAlertResponse;
+import ru.mipt.carebridge.entity.CircleRole;
 import ru.mipt.carebridge.entity.SosAlert;
+import ru.mipt.carebridge.entity.SosResponse;
+import ru.mipt.carebridge.entity.SosResponseKind;
 import ru.mipt.carebridge.entity.SosStatus;
 import ru.mipt.carebridge.entity.User;
-import ru.mipt.carebridge.repository.CircleMemberRepository;
+import ru.mipt.carebridge.exception.SosStateConflictException;
 import ru.mipt.carebridge.repository.SosAlertRepository;
+import ru.mipt.carebridge.repository.SosResponseRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.service.PermissionMatrix;
 import ru.mipt.carebridge.service.SosAlertService;
-import ru.mipt.carebridge.exception.SosStateConflictException;
-import ru.mipt.carebridge.repository.SosResponseRepository;
-import ru.mipt.carebridge.entity.SosResponse;
-import ru.mipt.carebridge.dto.SosAlertResponse;
-import ru.mipt.carebridge.dto.SosResponseDto;
-import ru.mipt.carebridge.entity.SosResponse;
-import ru.mipt.carebridge.entity.CircleRole;
-import org.springframework.security.access.AccessDeniedException;
-import java.util.List;
 
-import java.util.List;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,19 +41,16 @@ class SosAlertServiceTests {
     private SosAlertRepository sosAlertRepository;
 
     @Mock
-    private CircleMemberRepository circleMemberRepository;
-
-    @Mock
     private PermissionMatrix permissionMatrix;
 
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
-    private SosAlertService sosAlertService;
-
     @Mock
     private SosResponseRepository sosResponseRepository;
+
+    @InjectMocks
+    private SosAlertService sosAlertService;
 
     private final UUID circleId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
@@ -82,7 +77,7 @@ class SosAlertServiceTests {
                 eq(userId),
                 any(PermissionMatrix.Section.class),
                 any(PermissionMatrix.Action.class)
-        )).thenReturn(ru.mipt.carebridge.entity.CircleRole.OWNER);
+        )).thenReturn(CircleRole.OWNER);
     }
 
     @Test
@@ -255,12 +250,18 @@ class SosAlertServiceTests {
 
         when(sosAlertRepository.findByIdAndCircleId(alertId, circleId))
                 .thenReturn(Optional.of(alert));
+
         when(sosResponseRepository.findByAlertIdAndUserId(alertId, userId))
                 .thenReturn(Optional.empty());
+
         when(sosResponseRepository.save(any(SosResponse.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        sosAlertService.respond(circleId, alertId, "GOING", email);
+        SosAlertResponse result = sosAlertService.respond(
+                circleId, alertId, SosResponseKind.GOING, email
+        );
+
+        assertNotNull(result);
 
         ArgumentCaptor<SosResponse> captor =
                 ArgumentCaptor.forClass(SosResponse.class);
@@ -268,11 +269,11 @@ class SosAlertServiceTests {
         verify(sosResponseRepository).save(captor.capture());
 
         SosResponse saved = captor.getValue();
+
         assertEquals(alertId, saved.getAlertId());
         assertEquals(userId, saved.getUserId());
-        assertEquals("GOING", saved.getResponse());
-        assertNotNull(saved.getCreatedAt());
-        assertNotNull(saved.getUpdatedAt());
+        assertEquals(SosResponseKind.GOING, saved.getKind());
+        assertNotNull(saved.getRespondedAt());
     }
 
     @Test
@@ -284,25 +285,35 @@ class SosAlertServiceTests {
         alert.setCircleId(circleId);
         alert.setStatus(SosStatus.ACTIVE);
 
+        Instant previousRespondedAt =
+                Instant.parse("2025-01-01T10:00:00Z");
+
         SosResponse existing = new SosResponse();
         existing.setId(UUID.randomUUID());
         existing.setAlertId(alertId);
         existing.setUserId(userId);
-        existing.setResponse("GOING");
-        existing.setCreatedAt(Instant.now());
+        existing.setKind(SosResponseKind.GOING);
+        existing.setRespondedAt(previousRespondedAt);
 
         when(sosAlertRepository.findByIdAndCircleId(alertId, circleId))
                 .thenReturn(Optional.of(alert));
+
         when(sosResponseRepository.findByAlertIdAndUserId(alertId, userId))
                 .thenReturn(Optional.of(existing));
+
         when(sosResponseRepository.save(any(SosResponse.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        sosAlertService.respond(circleId, alertId, "CALLING", email);
+        SosAlertResponse result = sosAlertService.respond(
+                circleId, alertId, SosResponseKind.CALLING, email
+        );
+
+        assertNotNull(result);
 
         verify(sosResponseRepository).save(existing);
-        assertEquals("CALLING", existing.getResponse());
-        assertNotNull(existing.getUpdatedAt());
+        assertEquals(SosResponseKind.CALLING, existing.getKind());
+        assertNotNull(existing.getRespondedAt());
+        assertFalse(existing.getRespondedAt().isBefore(previousRespondedAt));
     }
 
     @Test
@@ -319,10 +330,37 @@ class SosAlertServiceTests {
 
         assertThrows(
                 SosStateConflictException.class,
-                () -> sosAlertService.respond(circleId, alertId, "GOING", email)
+                () -> sosAlertService.respond(
+                        circleId, alertId, SosResponseKind.GOING, email
+                )
         );
 
         verify(sosResponseRepository, never()).save(any(SosResponse.class));
+    }
+
+    @Test
+    void recipientCannotRespondToAlert() {
+        UUID alertId = UUID.randomUUID();
+
+        when(permissionMatrix.require(
+                eq(circleId),
+                eq(userId),
+                eq(PermissionMatrix.Section.SOS),
+                eq(PermissionMatrix.Action.RESOLVE)
+        )).thenThrow(new AccessDeniedException("Недостаточно прав"));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> sosAlertService.respond(
+                        circleId, alertId, SosResponseKind.GOING, email
+                )
+        );
+
+        verify(sosAlertRepository, never())
+                .findByIdAndCircleId(any(UUID.class), any(UUID.class));
+
+        verify(sosResponseRepository, never())
+                .save(any(SosResponse.class));
     }
 
     @Test
@@ -340,10 +378,12 @@ class SosAlertServiceTests {
         savedResponse.setId(UUID.randomUUID());
         savedResponse.setAlertId(alertId);
         savedResponse.setUserId(userId);
-        savedResponse.setResponse("GOING");
+        savedResponse.setKind(SosResponseKind.GOING);
+        savedResponse.setRespondedAt(Instant.now());
 
         when(sosAlertRepository.findAllByCircleIdOrderByCreatedAtDesc(circleId))
                 .thenReturn(List.of(alert));
+
         when(sosResponseRepository.findAllByAlertId(alertId))
                 .thenReturn(List.of(savedResponse));
 
@@ -353,9 +393,14 @@ class SosAlertServiceTests {
         assertEquals(1, result.size());
         assertNotNull(result.get(0).getResponses());
         assertEquals(1, result.get(0).getResponses().size());
+
         assertEquals(
-                "GOING",
-                result.get(0).getResponses().get(0).getResponse()
+                SosResponseKind.GOING,
+                result.get(0).getResponses().get(0).getKind()
+        );
+
+        assertNotNull(
+                result.get(0).getResponses().get(0).getRespondedAt()
         );
     }
 
@@ -400,6 +445,7 @@ class SosAlertServiceTests {
 
         when(sosAlertRepository.findByIdAndCircleId(alertId, circleId))
                 .thenReturn(Optional.of(alert));
+
         when(sosAlertRepository.save(any(SosAlert.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

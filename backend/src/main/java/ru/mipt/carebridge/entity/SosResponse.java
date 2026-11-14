@@ -2,6 +2,8 @@ package ru.mipt.carebridge.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -22,14 +24,12 @@ public class SosResponse {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "response", nullable = false, length = 20)
-    private String response;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 20)
+    private SosResponseKind kind;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @Column(name = "responded_at", nullable = false)
+    private Instant respondedAt;
 
     public SosResponse() {
     }
@@ -58,27 +58,19 @@ public class SosResponse {
         this.userId = userId;
     }
 
-    public String getResponse() {
-        return response;
+    public SosResponseKind getKind() {
+        return kind;
     }
 
-    public void setResponse(String response) {
-        this.response = response;
+    public void setKind(SosResponseKind kind) {
+        this.kind = kind;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
+    public Instant getRespondedAt() {
+        return respondedAt;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setRespondedAt(Instant respondedAt) {
+        this.respondedAt = respondedAt;
     }
 }

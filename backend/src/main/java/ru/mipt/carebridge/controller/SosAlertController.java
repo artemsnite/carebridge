@@ -65,33 +65,33 @@ public class SosAlertController {
     public ResponseEntity<SosAlertResponse> resolve(
             @PathVariable UUID circleId,
             @PathVariable UUID alertId,
-            @Valid @RequestBody ResolveSosAlertRequest request,
+            @Valid @RequestBody(required = false) ResolveSosAlertRequest request,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
                 sosAlertService.resolve(
                         circleId,
                         alertId,
-                        request.getComment(),
+                        request == null ? null : request.getComment(),
                         authentication.getName()
                 )
         );
     }
 
     @PostMapping("/{alertId}/responses")
-    public ResponseEntity<Void> respond(
+    public ResponseEntity<SosAlertResponse> respond(
             @PathVariable UUID circleId,
             @PathVariable UUID alertId,
             @Valid @RequestBody SosResponseRequest request,
             Authentication authentication
     ) {
-        sosAlertService.respond(
+        SosAlertResponse response = sosAlertService.respond(
                 circleId,
                 alertId,
-                request.getResponse(),
+                request.getKind(),
                 authentication.getName()
         );
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(response);
     }
 }
