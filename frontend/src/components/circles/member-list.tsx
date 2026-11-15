@@ -113,7 +113,7 @@ export function MemberList({
           // Ссылка без адресата — её владелец переслал сам
           title={invitation.email ?? 'Ссылка-приглашение'}
           note={`${ROLE_LABELS[invitation.role]} · приглашение отправлено ${format(new Date(invitation.createdAt), 'd MMMM', { locale: ru })}`}
-          link={canManage ? inviteLink(invitation.token) : undefined}
+          link={canManage ? invitationLink(invitation) : undefined}
           onRevoke={canManage ? () => onRevoke(invitation.id) : undefined}
         />
       ))}
@@ -133,6 +133,23 @@ export function MemberList({
 /** Ссылка-приглашение, как её собирает фронтенд (см. createInvitation в openapi.json) */
 export function inviteLink(token: string) {
   return `${window.location.origin}/invite/${token}`
+}
+
+/**
+ * Токены приглашений, созданных в этой вкладке. Бэкенд хранит только хеш токена и отдаёт сам токен
+ * лишь в ответе createInvitation — в listInvitations его нет. Поэтому «Скопировать ссылку» есть только
+ * у приглашений, созданных здесь, до перезагрузки страницы; у остальных — только «Отозвать».
+ */
+const createdTokens = new Map<string, string>()
+
+/** Запомнить токен из ответа createInvitation, чтобы ссылку можно было скопировать из списка */
+export function rememberInvitation(invitation: Invitation) {
+  if (invitation.token) createdTokens.set(invitation.id, invitation.token)
+}
+
+function invitationLink(invitation: Invitation) {
+  const token = invitation.token ?? createdTokens.get(invitation.id)
+  return token ? inviteLink(token) : undefined
 }
 
 function PendingRow({
