@@ -2,6 +2,9 @@ package ru.mipt.carebridge.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -24,6 +27,8 @@ import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ResponseEntity<ProblemResponse> handleEmailAlreadyRegistered(
@@ -199,6 +204,7 @@ public class GlobalExceptionHandler {
             GarageStorageService.StorageUnavailableException exception,
             HttpServletRequest request
     ) {
+        log.warn("Хранилище отклонило запрос {}", request.getRequestURI(), exception.getCause());
         return problem(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "https://carebridge.ru/problems/storage-unavailable",
