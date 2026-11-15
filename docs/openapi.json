@@ -1230,7 +1230,7 @@
         "tags": ["invitations"],
         "operationId": "listInvitations",
         "summary": "Приглашения круга",
-        "description": "Доступ: владелец круга.",
+        "description": "Приглашения приходят без `token`: бэкенд хранит только его хеш (см. `Invitation.token`).\n\nДоступ: владелец круга.",
         "parameters": [
           {
             "name": "status",
@@ -2136,7 +2136,7 @@
       },
       "Invitation": {
         "type": "object",
-        "required": ["id", "circleId", "role", "status", "token", "expiresAt", "createdBy", "createdAt"],
+        "required": ["id", "circleId", "role", "status", "expiresAt", "createdBy", "createdAt"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "circleId": { "type": "string", "format": "uuid" },
@@ -2150,7 +2150,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Часть ссылки-приглашения: `https://<домен>/invite/<token>`. Знание токена даёт право войти в круг, поэтому отдаётся только владельцу круга.",
+            "description": "Часть ссылки-приглашения: `https://<домен>/invite/<token>`. Знание токена даёт право войти в круг, поэтому отдаётся только владельцу круга и только в ответе `createInvitation`: в базе хранится лишь хеш токена, и в `listInvitations` поля нет. Скопировать ссылку можно сразу после создания; потерянную ссылку не восстановить — отзовите приглашение и создайте новое.",
             "example": "b7f1c3a9d2e84f5ab6c0d1e2f3a4b5c6"
           },
           "expiresAt": {

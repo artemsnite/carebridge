@@ -41,7 +41,7 @@ import { ConsentSection } from './consent-section'
 import { ContactsSection } from './contacts-section'
 import { DangerZone } from './danger-zone'
 import { InviteForm } from './invite-form'
-import { type DraftInvite, MemberList } from './member-list'
+import { type DraftInvite, MemberList, rememberInvitation } from './member-list'
 import {
   type CareRecipientInput,
   type CareRecipientValues,
@@ -172,7 +172,7 @@ export function CircleForm({
 
     try {
       for (const invite of draft.invites) {
-        await createInvitation(created.id, invite)
+        rememberInvitation(await createInvitation(created.id, invite))
       }
     } catch {
       // Круг уже есть — открываем его настройки: там видно, какие приглашения не ушли
@@ -228,7 +228,7 @@ export function CircleForm({
         left.revoked = left.revoked.filter((id) => id !== invitationId)
       }
       for (const invite of draft.invites) {
-        await createInvitation(circleId, invite)
+        rememberInvitation(await createInvitation(circleId, invite))
         left.invites = left.invites.filter((value) => value.email !== invite.email)
       }
     } finally {

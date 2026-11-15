@@ -43,12 +43,16 @@ export function NotebookPage({ className, children }: { className?: string; chil
   )
 }
 
-/** Заголовок формы: на компьютере — на две строки тетради, на телефоне — над подписью «Семейная тетрадь» */
+/**
+ * Заголовок формы: на компьютере — на две строки тетради, на телефоне — над подписью «Семейная тетрадь».
+ * Длинный заголовок («Почта подтверждена») переносится: каждая его строка — ещё две строки тетради,
+ * поэтому высота минимальная, а не фиксированная — иначе перенос наезжает на текст ниже.
+ */
 export function NotebookTitle({ children }: { children: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-0.5 md:mb-0">
       <span className="cb-eyebrow md:hidden">Семейная тетрадь</span>
-      <h1 className="font-serif text-(length:--type-page-title-size) leading-(--type-page-title-leading) font-semibold tracking-(--tracking-tight) text-ink md:h-20 md:translate-y-4.5 md:text-3xl md:leading-20">
+      <h1 className="font-serif text-(length:--type-page-title-size) leading-(--type-page-title-leading) font-semibold tracking-(--tracking-tight) text-ink md:min-h-20 md:translate-y-4.5 md:text-3xl md:leading-20">
         {children}
       </h1>
     </div>

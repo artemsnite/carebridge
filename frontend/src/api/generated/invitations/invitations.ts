@@ -79,6 +79,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * Приглашения приходят без `token`: бэкенд хранит только его хеш (см. `Invitation.token`).
+ *
  * Доступ: владелец круга.
  * @summary Приглашения круга
  */
