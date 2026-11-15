@@ -251,7 +251,7 @@
 | MAINT-01 | Структура репозитория | Монорепо: frontend (Vite + React SPA), backend (Spring Boot), infra (docker compose, nginx)                                                             |
 | MAINT-02 | Контракт API          | OpenAPI генерируется из Spring (springdoc); типы и хуки для фронтенда генерирует orval                                                                  |
 | MAINT-03 | Миграции              | Схемой БД владеет бэкенд, миграции через Flyway                                                                                                         |
-| MAINT-04 | Тесты                 | Бэкенд: JUnit + Testcontainers, доменная логика ≥ 70 %; фронтенд: Vitest; e2e на Playwright: регистрация, приём лекарства, SOS, задача, приглашение     |
+| MAINT-04 | Тесты                 | Бэкенд: JUnit + Testcontainers, тест на каждое ключевое поведение доменной логики; фронтенд: Vitest; e2e на Playwright: регистрация, приём лекарства, SOS, задача, приглашение     |
 | MAINT-05 | CI/CD                 | Линтер, типы, тесты и сборка на каждый PR; main автоматически уходит на staging                                                                         |
 | MAINT-06 | Локальный запуск      | Весь стек одной командой docker compose up                                                                                                              |
 | MAINT-07 | Наблюдаемость         | JSON-логи; метрики Prometheus через Spring Actuator и Micrometer (SSE-соединения, задержка доставки, очередь напоминаний); ошибки в loki или openreplay |

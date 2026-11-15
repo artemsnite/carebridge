@@ -197,7 +197,7 @@ SPA и API на одном домене (nginx), поэтому сессия Spr
 - Java, Spring Boot: Web, Security, Data JPA, Validation, Actuator.
 - Flyway — миграции схемы БД. springdoc-openapi — спецификация API.
 - `@Scheduled` (+ ShedLock с P1), `SseEmitter` (P1), `@TransactionalEventListener`.
-- Тесты: JUnit + Testcontainers; доменная логика ≥ 70 % покрытия.
+- Тесты: JUnit + Testcontainers; тест на каждое ключевое поведение доменной логики, порога покрытия нет.
 
 **Telegram-бот** (`bot/`)
 - Python, aiogram (long polling), python-dotenv; токен — в переменной окружения `BOT_TOKEN`.
