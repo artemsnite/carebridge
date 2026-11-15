@@ -51,11 +51,11 @@
 
 | Миграция | Что в ней | Ветка |
 |---|---|---|
-| `V13__events.sql` | `events` с правилом повторения, `event_participants` | `feature/CAL-01-02-events` |
-| `V14__duties.sql` | `duties` | `feature/CAL-03-duties` |
-| `V15__diary.sql` | `diary_entries`, `vitals` | `feature/LOG-01-02-diary` |
-| `V16__tasks.sql` | `tasks` | `feature/TASK-01-03-tasks` |
-| `V17__push_subscriptions.sql` | `push_subscriptions` | `feature/NOTIF-02-web-push` |
+| `V14__events.sql` | `events` с правилом повторения, `event_participants` | `feature/CAL-01-02-events` |
+| `V15__duties.sql` | `duties` | `feature/CAL-03-duties` |
+| `V16__diary.sql` | `diary_entries`, `vitals` | `feature/LOG-01-02-diary` |
+| `V17__tasks.sql` | `tasks` | `feature/TASK-01-03-tasks` |
+| `V18__push_subscriptions.sql` | `push_subscriptions` | `feature/NOTIF-02-web-push` |
 
 ### Порядок
 

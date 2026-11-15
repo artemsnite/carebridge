@@ -50,9 +50,9 @@
 
 | Миграция | Что в ней | Ветка |
 |---|---|---|
-| `V10__medications.sql` | `medications`, `medication_schedules` | `feature/MED-01-03-medications` |
-| `V11__intakes.sql` | `intakes` (приём на конкретную дату и время, статус, `marked_by`), интервал эскалации у круга | `feature/MED-04-06-reminders-escalation` |
-| `V12__notifications.sql` | `notifications` с уникальным ключом события | `feature/NOTIF-07-dispatcher` |
+| `V11__medications.sql` | `medications`, `medication_schedules` | `feature/MED-01-03-medications` |
+| `V12__intakes.sql` | `intakes` (приём на конкретную дату и время, статус, `marked_by`), интервал эскалации у круга | `feature/MED-04-06-reminders-escalation` |
+| `V13__notifications.sql` | `notifications` с уникальным ключом события | `feature/NOTIF-07-dispatcher` |
 
 ### Порядок
 
@@ -86,7 +86,7 @@
 - Все новые экраны работают на телефоне и на компьютере и совпадают с дизайн-системой в Claude Design (компоненты `DoseRow`, `Stamp`, `Mark`, `DaySummary`, `ElderAction`; тексты — по разделу Voice). Отличия записаны в «Решениях».
 - Счётчик непрочитанных в колокольчике совпадает с центром уведомлений; переход из уведомления к приёму или тревоге — не больше 2 нажатий до действия (UX-03).
 - Фронтенд использует только клиент orval; `openapi.json` 0.4.0 валиден, 0.5.0 готов к началу спринта 5.
-- Схема БД меняется только миграциями `V10`–`V12`.
+- Схема БД меняется только миграциями `V11`–`V13` (`V10` занят `telegram_links` из спринта 3).
 - CI зелёный, e2e: регистрация, приглашение, SOS (из спринта 3) и приём лекарства.
 
 ## Чего не делаем на этом спринте
