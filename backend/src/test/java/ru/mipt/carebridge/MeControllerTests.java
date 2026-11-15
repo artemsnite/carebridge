@@ -20,6 +20,7 @@ import ru.mipt.carebridge.service.AuthService;
 import ru.mipt.carebridge.service.GarageStorageService;
 import ru.mipt.carebridge.service.ProfileService;
 import ru.mipt.carebridge.service.RateLimitService;
+import ru.mipt.carebridge.service.TelegramLinkService;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,6 +53,9 @@ class MeControllerTests {
 
     @MockitoBean
     private RateLimitService rateLimitService;
+
+    @MockitoBean
+    private TelegramLinkService telegramLinkService;
 
     private final String email = "user@example.com";
     private User user;
