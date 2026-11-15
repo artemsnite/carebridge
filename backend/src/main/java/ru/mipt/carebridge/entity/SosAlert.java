@@ -37,6 +37,9 @@ public class SosAlert {
     @Column(name = "comment", length = 500)
     private String comment;
 
+    @Column(name = "resolution_comment", length = 500)
+    private String resolutionComment;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -144,5 +147,13 @@ public class SosAlert {
 
     public void setIdempotencyKey(UUID idempotencyKey) {
         this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getResolutionComment() {
+        return resolutionComment;
+    }
+
+    public void setResolutionComment(String resolutionComment) {
+        this.resolutionComment = resolutionComment;
     }
 }
