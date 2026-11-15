@@ -20,6 +20,9 @@ public class TelegramLink {
     @Column(name = "telegram_user_id", nullable = false, unique = true)
     private Long telegramUserId;
 
+    @Column(name = "telegram_username")
+    private String telegramUsername;
+
     @Column(name = "chat_id", nullable = false)
     private Long chatId;
 
@@ -51,6 +54,14 @@ public class TelegramLink {
 
     public void setTelegramUserId(Long telegramUserId) {
         this.telegramUserId = telegramUserId;
+    }
+
+    public String getTelegramUsername() {
+        return telegramUsername;
+    }
+
+    public void setTelegramUsername(String telegramUsername) {
+        this.telegramUsername = telegramUsername;
     }
 
     public Long getChatId() {

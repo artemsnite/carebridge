@@ -1,11 +1,13 @@
 package ru.mipt.carebridge.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.Valid;
 
+import ru.mipt.carebridge.dto.TelegramStatusResponse;
 import ru.mipt.carebridge.dto.UpdateProfileRequest;
 import ru.mipt.carebridge.dto.UserProfileResponse;
 import ru.mipt.carebridge.entity.User;
@@ -23,6 +25,9 @@ public class MeController {
     private final AuthService authService;
     private final ProfileService profileService;
     private final TelegramLinkService telegramLinkService;
+
+    @Value("${telegram.bot.username}")
+    private String telegramBotUsername;
 
     public MeController(
             AuthService authService,
@@ -72,10 +77,22 @@ public class MeController {
             Authentication authentication
     ) {
         User user = authService.getMe(authentication.getName());
-        String code = telegramLinkService.createCode(user);
 
-        return ResponseEntity.ok(
-                new TelegramLinkCodeResponse(code, 600)
+        TelegramLinkService.LinkCodeResult result =
+                telegramLinkService.createCode(user);
+
+        String username = telegramBotUsername.startsWith("@")
+                ? telegramBotUsername.substring(1)
+                : telegramBotUsername;
+
+        String deepLink = "https://t.me/" + username + "?start=" + result.code();
+
+        return ResponseEntity.status(201).body(
+                new TelegramLinkCodeResponse(
+                        result.code(),
+                        deepLink,
+                        result.expiresAt()
+                )
         );
     }
 
@@ -87,12 +104,22 @@ public class MeController {
     }
 
     @GetMapping("/telegram")
-    public ResponseEntity<Map<String, Boolean>> getTelegramStatus(
+    public ResponseEntity<TelegramStatusResponse> getTelegramStatus(
             Authentication authentication
     ) {
         User user = authService.getMe(authentication.getName());
-        boolean linked = telegramLinkService.isLinked(user.getId());
-        return ResponseEntity.ok(Map.of("linked", linked));
+
+        return telegramLinkService.getLink(user.getId())
+                .map(link -> ResponseEntity.ok(
+                        new TelegramStatusResponse(
+                                true,
+                                link.getTelegramUsername(),
+                                link.getLinkedAt()
+                        )
+                ))
+                .orElseGet(() -> ResponseEntity.ok(
+                        new TelegramStatusResponse(false, null, null)
+                ));
     }
 
 

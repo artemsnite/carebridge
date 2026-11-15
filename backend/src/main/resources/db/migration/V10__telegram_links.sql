@@ -1,6 +1,7 @@
 CREATE TABLE telegram_links (
                                 user_id UUID PRIMARY KEY,
                                 telegram_user_id BIGINT NOT NULL UNIQUE,
+                                telegram_username VARCHAR(255),
                                 chat_id BIGINT NOT NULL,
                                 linked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 

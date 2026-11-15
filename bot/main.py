@@ -74,6 +74,7 @@ async def start_handler(message: Message):
         "code": code,
         "telegramUserId": message.from_user.id,
         "chatId": message.chat.id,
+        "username": message.from_user.username,
     }
 
     timeout = aiohttp.ClientTimeout(total=5)

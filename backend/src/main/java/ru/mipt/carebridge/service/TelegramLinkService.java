@@ -14,12 +14,19 @@ import ru.mipt.carebridge.event.TelegramLinkedEvent;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 public class TelegramLinkService {
 
     private static final Duration CODE_LIFETIME = Duration.ofMinutes(10);
+
+    public record LinkCodeResult(
+            String code,
+            Instant expiresAt
+    ) {
+    }
 
     private final TelegramLinkCodeRepository codeRepository;
     private final TelegramLinkRepository linkRepository;
@@ -39,26 +46,39 @@ public class TelegramLinkService {
     }
 
     @Transactional
-    public String createCode(User user) {
+    public LinkCodeResult createCode(User user) {
+        if (linkRepository.existsByUser_Id(user.getId())) {
+            throw new TelegramAlreadyLinkedException(
+                    "Telegram уже привязан к этому профилю"
+            );
+        }
+
         codeRepository.findFirstByUser_IdOrderByCreatedAtDesc(user.getId())
                 .ifPresent(previous -> previous.setUsedAt(Instant.now()));
 
         Instant now = Instant.now();
         String rawCode = tokenService.generateToken();
+        Instant expiresAt = now.plus(CODE_LIFETIME);
 
         TelegramLinkCode code = new TelegramLinkCode();
         code.setId(UUID.randomUUID());
         code.setUser(user);
         code.setTokenHash(tokenService.hashToken(rawCode));
         code.setCreatedAt(now);
-        code.setExpiresAt(now.plus(CODE_LIFETIME));
+        code.setExpiresAt(expiresAt);
 
         codeRepository.save(code);
-        return rawCode;
+
+        return new LinkCodeResult(rawCode, expiresAt);
     }
 
     @Transactional
-    public User completeLink(String rawCode, Long telegramUserId, Long chatId) {
+    public User completeLink(
+            String rawCode,
+            Long telegramUserId,
+            Long chatId,
+            String username
+    ) {
         String tokenHash = tokenService.hashToken(rawCode);
 
         TelegramLinkCode code = codeRepository.findByTokenHashForUpdate(tokenHash)
@@ -85,6 +105,7 @@ public class TelegramLinkService {
         TelegramLink link = new TelegramLink();
         link.setUser(user);
         link.setTelegramUserId(telegramUserId);
+        link.setTelegramUsername(username);
         link.setChatId(chatId);
         link.setLinkedAt(now);
 
@@ -100,6 +121,11 @@ public class TelegramLinkService {
     @Transactional(readOnly = true)
     public boolean isLinked(UUID userId) {
         return linkRepository.existsByUser_Id(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<TelegramLink> getLink(UUID userId) {
+        return linkRepository.findByUser_Id(userId);
     }
 
     @Transactional

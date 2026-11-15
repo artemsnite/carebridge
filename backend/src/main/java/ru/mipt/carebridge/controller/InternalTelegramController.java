@@ -19,7 +19,8 @@ public class InternalTelegramController {
         telegramLinkService.completeLink(
                 request.code(),
                 request.telegramUserId(),
-                request.chatId()
+                request.chatId(),
+                request.username()
         );
         return ResponseEntity.noContent().build();
     }
@@ -27,6 +28,7 @@ public class InternalTelegramController {
     public record TelegramLinkRequest(
             String code,
             Long telegramUserId,
-            Long chatId
+            Long chatId,
+            String username
     ) {}
 }

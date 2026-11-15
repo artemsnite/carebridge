@@ -13,4 +13,6 @@ public interface TelegramLinkRepository extends JpaRepository<TelegramLink, UUID
     boolean existsByUser_Id(UUID userId);
 
     void deleteByUser_Id(UUID userId);
+
+    Optional<TelegramLink> findByUser_Id(UUID userId);
 }

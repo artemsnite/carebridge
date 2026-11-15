@@ -87,3 +87,4 @@ internal:
 telegram:
   bot:
     internal-url: ${TELEGRAM_BOT_INTERNAL_URL:http://telegram-bot:8000}
+    username: ${TELEGRAM_BOT_USERNAME:CareBridge_testBot}
