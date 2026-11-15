@@ -19,6 +19,8 @@ import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
 import ru.mipt.carebridge.service.GarageStorageService;
 import ru.mipt.carebridge.service.ProfileService;
+import ru.mipt.carebridge.exception.TelegramLinkCodeInvalidException;
+import ru.mipt.carebridge.exception.TelegramAlreadyLinkedException;
 
 import java.util.List;
 
@@ -554,6 +556,36 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "https://carebridge.ru/problems/invitation-not-pending",
                 "Invitation is not pending",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(TelegramLinkCodeInvalidException.class)
+    public ResponseEntity<ProblemResponse> handleTelegramLinkCodeInvalid(
+            TelegramLinkCodeInvalidException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "https://carebridge.ru/problems/telegram-link-code-invalid",
+                "Код привязки недействителен",
+                exception.getMessage(),
+                request,
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(TelegramAlreadyLinkedException.class)
+    public ResponseEntity<ProblemResponse> handleTelegramAlreadyLinked(
+            TelegramAlreadyLinkedException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "https://carebridge.ru/problems/telegram-already-linked",
+                "Telegram уже привязан",
                 exception.getMessage(),
                 request,
                 List.of()

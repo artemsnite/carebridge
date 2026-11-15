@@ -2,13 +2,7 @@ package ru.mipt.carebridge.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.Valid;
 
@@ -17,6 +11,10 @@ import ru.mipt.carebridge.dto.UserProfileResponse;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.service.AuthService;
 import ru.mipt.carebridge.service.ProfileService;
+import ru.mipt.carebridge.dto.TelegramLinkCodeResponse;
+import ru.mipt.carebridge.service.TelegramLinkService;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/me")
@@ -24,10 +22,16 @@ public class MeController {
 
     private final AuthService authService;
     private final ProfileService profileService;
+    private final TelegramLinkService telegramLinkService;
 
-    public MeController(AuthService authService, ProfileService profileService) {
+    public MeController(
+            AuthService authService,
+            ProfileService profileService,
+            TelegramLinkService telegramLinkService
+    ) {
         this.authService = authService;
         this.profileService = profileService;
+        this.telegramLinkService = telegramLinkService;
     }
 
     @GetMapping
@@ -62,4 +66,34 @@ public class MeController {
         profileService.deletePhoto(authentication.getName());
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/telegram/link-code")
+    public ResponseEntity<TelegramLinkCodeResponse> createTelegramLinkCode(
+            Authentication authentication
+    ) {
+        User user = authService.getMe(authentication.getName());
+        String code = telegramLinkService.createCode(user);
+
+        return ResponseEntity.ok(
+                new TelegramLinkCodeResponse(code, 600)
+        );
+    }
+
+    @DeleteMapping("/telegram")
+    public ResponseEntity<Void> unlinkTelegram(Authentication authentication) {
+        User user = authService.getMe(authentication.getName());
+        telegramLinkService.unlink(user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/telegram")
+    public ResponseEntity<Map<String, Boolean>> getTelegramStatus(
+            Authentication authentication
+    ) {
+        User user = authService.getMe(authentication.getName());
+        boolean linked = telegramLinkService.isLinked(user.getId());
+        return ResponseEntity.ok(Map.of("linked", linked));
+    }
+
+
 }

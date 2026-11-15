@@ -79,3 +79,11 @@ logging:
 carebridge:
   app-url: ${APP_URL:http://localhost:8080}
   mail-from: ${MAIL_FROM:no-reply@carebridge.local}
+
+internal:
+  api:
+    token: ${INTERNAL_API_TOKEN:}
+
+telegram:
+  bot:
+    internal-url: ${TELEGRAM_BOT_INTERNAL_URL:http://telegram-bot:8000}
