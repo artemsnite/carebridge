@@ -102,6 +102,49 @@ class CareBridgeApplicationTests {
     }
 
     @Test
+    void medicationsPersistSchedulesAndCanBeUpdatedAndCancelled() throws Exception {
+        var registration = register("medication-db@example.com");
+        var session = sessionOf(registration);
+        var circleId = createCircle(registration, "Family", "Alice");
+        String path = "/api/v1/circles/" + circleId + "/medications";
+
+        var created = mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Препарат","form":"TABLET","dosage":"10 мг","mealRelation":"WITH_MEAL",
+                                 "schedule":{"asNeeded":false,"times":["07:00","20:00"],"daysOfWeek":[1,7],
+                                             "startDate":"2099-01-03","endDate":"2099-02-03"}}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String medicationId = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        String item = path + "/" + medicationId;
+
+        mockMvc.perform(get(item).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schedule.times[1]").value("20:00"))
+                .andExpect(jsonPath("$.schedule.daysOfWeek[1]").value(7))
+                .andExpect(jsonPath("$.schedule.endDate").value("2099-02-03"));
+
+        mockMvc.perform(put(item).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Препарат","form":"TABLET","dosage":"10 мг","mealRelation":"WITH_MEAL",
+                                 "schedule":{"asNeeded":true,"startDate":"2099-01-03"}}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(item).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schedule.asNeeded").value(true))
+                .andExpect(jsonPath("$.schedule.times").isEmpty())
+                .andExpect(jsonPath("$.schedule.daysOfWeek").isEmpty())
+                .andExpect(jsonPath("$.nextIntakeAt").doesNotExist());
+
+        mockMvc.perform(delete(item).session(session).with(csrf())).andExpect(status().isNoContent());
+        mockMvc.perform(get(item).session(session)).andExpect(status().isNotFound());
+        mockMvc.perform(get(path).session(session)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void medicalCardStoresAndReadsPostgresArraysAndEnum() {
         User user = new User();
         user.setId(UUID.randomUUID());

@@ -162,6 +162,13 @@ class PermissionMatrixTests {
                     && role == CircleRole.OWNER);
         }
 
+        if (section == PermissionMatrix.Section.MEDICATION) {
+            return action == PermissionMatrix.Action.READ
+                    || (EnumSet.of(PermissionMatrix.Action.CREATE, PermissionMatrix.Action.UPDATE,
+                                  PermissionMatrix.Action.DELETE).contains(action)
+                    && (role == CircleRole.OWNER || role == CircleRole.RELATIVE));
+        }
+
         return false;
     }
 }

@@ -55,7 +55,7 @@ public class ProfileService {
         validatePhoto(file);
         User user = findUser(email);
         String key = "users/" + user.getId() + "/photo";
-        storage.put(key, read(file), file.getContentType());
+        storage.put(key, readPhoto(file), file.getContentType());
         String previousKey = user.getPhotoKey();
         user.setPhotoKey(key);
         User saved = userRepository.save(user);
@@ -80,7 +80,7 @@ public class ProfileService {
                 .orElseThrow(UserNotFoundException::new);
     }
 
-    private void validatePhoto(MultipartFile file) {
+    static void validatePhoto(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new InvalidPhotoException("Файл фото обязателен");
         }
@@ -93,7 +93,7 @@ public class ProfileService {
         }
     }
 
-    private byte[] read(MultipartFile file) {
+    static byte[] readPhoto(MultipartFile file) {
         try {
             return file.getBytes();
         } catch (IOException exception) {
