@@ -49,7 +49,7 @@ function minutesOf(time: string) {
   return hours * 60 + minutes
 }
 
-function intakesFor(circleId: string, now = new Date()): Intake[] {
+export function intakesFor(circleId: string, now = new Date()): Intake[] {
   const circle = circleFor(circleId)
   const members = membersFor(circleId)
   const recipient = members.find((member) => member.role === 'RECIPIENT')
@@ -71,7 +71,8 @@ function intakesFor(circleId: string, now = new Date()): Intake[] {
       return []
 
     return (schedule.times ?? []).map((time): Intake => {
-      const id = `${medication.id.slice(0, 23)}-${time.replace(':', '')}${local.date.replaceAll('-', '').slice(2)}00`
+      // свой id у каждого препарата, времени и дня: «xxxxxxxx-0001-4000-8000-<№ препарата><ЧЧММ><ГГММДД>»
+      const id = `${medication.id.slice(0, 23)}-${medication.id.slice(-2)}${time.replace(':', '')}${local.date.replaceAll('-', '').slice(2)}`
       const scheduledAt = new Date(now.getTime() + (minutesOf(time) - local.minutes) * MINUTE)
       scheduledAt.setSeconds(0, 0)
       const base = {

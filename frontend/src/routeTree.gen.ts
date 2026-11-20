@@ -11,12 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CirclesRouteRouteImport } from './routes/circles/route'
+import { Route as NotificationsRouteRouteImport } from './routes/notifications/route'
 import { Route as ProfileRouteRouteImport } from './routes/profile/route'
 import { Route as CirclesIndexRouteImport } from './routes/circles/index'
 import { Route as CirclesCircleIdRouteRouteImport } from './routes/circles/$circleId/route'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as NotificationsIndexRouteImport } from './routes/notifications/index'
 import { Route as ProfileIndexRouteImport } from './routes/profile/index'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
@@ -41,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 const CirclesRouteRoute = CirclesRouteRouteImport.update({
   id: '/circles',
   path: '/circles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRouteRoute = NotificationsRouteRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRouteRoute = ProfileRouteRouteImport.update({
@@ -72,6 +79,11 @@ const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsIndexRoute = NotificationsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotificationsRouteRoute,
 } as any)
 const ProfileIndexRoute = ProfileIndexRouteImport.update({
   id: '/',
@@ -160,12 +172,14 @@ const CirclesCircleIdMedsNewIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/circles': typeof CirclesRouteRouteWithChildren
+  '/notifications': typeof NotificationsRouteRouteWithChildren
   '/profile': typeof ProfileRouteRouteWithChildren
   '/circles/$circleId': typeof CirclesCircleIdRouteRouteWithChildren
   '/circles/': typeof CirclesIndexRoute
   '/design/': typeof DesignIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/notifications/': typeof NotificationsIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
@@ -188,6 +202,7 @@ export interface FileRoutesByTo {
   '/design': typeof DesignIndexRoute
   '/forgot-password': typeof ForgotPasswordIndexRoute
   '/login': typeof LoginIndexRoute
+  '/notifications': typeof NotificationsIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/register': typeof RegisterIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
@@ -208,12 +223,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/circles': typeof CirclesRouteRouteWithChildren
+  '/notifications': typeof NotificationsRouteRouteWithChildren
   '/profile': typeof ProfileRouteRouteWithChildren
   '/circles/$circleId': typeof CirclesCircleIdRouteRouteWithChildren
   '/circles/': typeof CirclesIndexRoute
   '/design/': typeof DesignIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/notifications/': typeof NotificationsIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
@@ -235,12 +252,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/circles'
+    | '/notifications'
     | '/profile'
     | '/circles/$circleId'
     | '/circles/'
     | '/design/'
     | '/forgot-password/'
     | '/login/'
+    | '/notifications/'
     | '/profile/'
     | '/register/'
     | '/reset-password/'
@@ -263,6 +282,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/forgot-password'
     | '/login'
+    | '/notifications'
     | '/profile'
     | '/register'
     | '/reset-password'
@@ -282,12 +302,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/circles'
+    | '/notifications'
     | '/profile'
     | '/circles/$circleId'
     | '/circles/'
     | '/design/'
     | '/forgot-password/'
     | '/login/'
+    | '/notifications/'
     | '/profile/'
     | '/register/'
     | '/reset-password/'
@@ -308,6 +330,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CirclesRouteRoute: typeof CirclesRouteRouteWithChildren
+  NotificationsRouteRoute: typeof NotificationsRouteRouteWithChildren
   ProfileRouteRoute: typeof ProfileRouteRouteWithChildren
   DesignIndexRoute: typeof DesignIndexRoute
   ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
@@ -332,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/circles'
       fullPath: '/circles'
       preLoaderRoute: typeof CirclesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -375,6 +405,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/notifications/': {
+      id: '/notifications/'
+      path: '/'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof NotificationsIndexRouteImport
+      parentRoute: typeof NotificationsRouteRoute
     }
     '/profile/': {
       id: '/profile/'
@@ -528,6 +565,17 @@ const CirclesRouteRouteWithChildren = CirclesRouteRoute._addFileChildren(
   CirclesRouteRouteChildren,
 )
 
+interface NotificationsRouteRouteChildren {
+  NotificationsIndexRoute: typeof NotificationsIndexRoute
+}
+
+const NotificationsRouteRouteChildren: NotificationsRouteRouteChildren = {
+  NotificationsIndexRoute: NotificationsIndexRoute,
+}
+
+const NotificationsRouteRouteWithChildren =
+  NotificationsRouteRoute._addFileChildren(NotificationsRouteRouteChildren)
+
 interface ProfileRouteRouteChildren {
   ProfileIndexRoute: typeof ProfileIndexRoute
 }
@@ -543,6 +591,7 @@ const ProfileRouteRouteWithChildren = ProfileRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CirclesRouteRoute: CirclesRouteRouteWithChildren,
+  NotificationsRouteRoute: NotificationsRouteRouteWithChildren,
   ProfileRouteRoute: ProfileRouteRouteWithChildren,
   DesignIndexRoute: DesignIndexRoute,
   ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,

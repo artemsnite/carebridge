@@ -4,6 +4,7 @@ import { VerifyEmailNotice } from '@/components/auth/verify-email-notice'
 import { Notice } from '@/components/feedback'
 import { useWaitingCount } from '@/components/meds/intakes'
 import { TabBar } from '@/components/navigation'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 import { AlarmLayer } from '@/components/sos/alarm-layer'
 import { useOnline } from '@/lib/use-online'
 import { AccountMenu } from './account-menu'
@@ -42,6 +43,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {!subScreen && (
           <div className="flex items-center gap-1 border-b border-rule py-1 pr-1 pl-1.5 md:hidden">
             <CircleSwitcher current={current} circles={circles} className="min-w-0 flex-1" />
+            <NotificationBell />
             <AccountMenu />
           </div>
         )}

@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
+import { useEffect } from 'react'
+import { z } from 'zod'
 import { useListMedications } from '@/api/generated'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
 import { buttonVariants } from '@/components/core'
@@ -13,7 +15,15 @@ import { SectionRule } from '@/components/navigation'
 import { DaySummary } from '@/components/record/day-summary'
 import { RaiseSos } from '@/components/sos/raise-sos'
 
+const searchSchema = z.object({
+  /** Приём, к которому пришли из уведомления: строка подсвечена и прокручена к середине экрана */
+  intake: z.string().optional().catch(undefined),
+  /** Тревога из уведомления — её открывает AlarmLayer */
+  alert: z.string().optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/circles/$circleId/today/')({
+  validateSearch: searchSchema,
   component: TodayPage,
 })
 
@@ -31,6 +41,14 @@ function TodayPage() {
   const date = format(new Date(), 'EEEE, d MMMM', { locale: ru })
   const list = intakes.data ?? []
   const loaded = intakes.data !== undefined && medications.data !== undefined
+  const highlighted = Route.useSearch().intake
+  const found = list.some((intake) => intake.id === highlighted)
+
+  // из уведомления — сразу к строке приёма: следующее нажатие — «Мама приняла» (UX-03)
+  useEffect(() => {
+    if (found)
+      document.getElementById(`intake-${highlighted}`)?.scrollIntoView?.({ block: 'center' })
+  }, [found, highlighted])
 
   return (
     <>
@@ -68,7 +86,14 @@ function TodayPage() {
               Сегодня по расписанию ничего нет.
             </p>
           )}
-          {list.length > 0 && <DoseList circle={circle} intakes={list} />}
+          {highlighted && intakes.isSuccess && !found && (
+            <p className="px-(--gutter) py-3 text-base text-ink-2">
+              Этого приёма нет в сегодняшнем дне — возможно, он был вчера или препарат отменили.
+            </p>
+          )}
+          {list.length > 0 && (
+            <DoseList circle={circle} intakes={list} highlightedId={highlighted} />
+          )}
         </section>
 
         <section aria-label="Тревога" className="md:border-l md:border-rule">

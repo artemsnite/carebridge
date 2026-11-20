@@ -20,7 +20,7 @@ export function circleFor(circleId: string) {
 }
 
 /** Круги, в которых состоит вошедший: два постоянных, чтобы переключатель и разделы вели в них же */
-const mine = [
+export const mine = [
   circleFor('7c1e0b6e-0000-4000-8000-000000000001'),
   {
     ...circleFor('7c1e0b6e-0000-4000-8000-000000000002'),
