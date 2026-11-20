@@ -1,11 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import type {
-  MealRelation,
-  Medication,
-  MedicationForm,
-  MedicationSchedule,
-} from '@/api/generated/model'
+import type { MealRelation, MedicationForm, MedicationSchedule } from '@/api/generated/model'
 
 /** Форма выпуска — как в подписи к полю (MED-01) */
 export const FORM_LABELS: Record<MedicationForm, string> = {
@@ -50,7 +45,11 @@ export function joinWords(items: string[]) {
 }
 
 /** «500 мг · 1 таблетка · во время еды» — строка под названием препарата */
-export function describeDose(medication: Pick<Medication, 'dosage' | 'amount' | 'mealRelation'>) {
+export function describeDose(medication: {
+  dosage: string
+  amount?: string
+  mealRelation?: MealRelation
+}) {
   return [medication.dosage, medication.amount, mealNote(medication.mealRelation)]
     .filter(Boolean)
     .join(' · ')

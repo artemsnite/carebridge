@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'msw'
 import * as generated from '@/api/generated/index.msw'
 import { circleHandlers } from './circles'
+import { intakeHandlers } from './intakes'
 import { medsHandlers } from './meds'
 import { sosHandlers } from './sos'
 
@@ -13,11 +14,12 @@ import { sosHandlers } from './sos'
  *
  * Ручные хендлеры идут первыми: MSW берёт первый подходящий. Они нужны там, где случайный
  * ответ ломает поведение экрана (круг из адреса — `circles.ts`, тревоги — `sos.ts`,
- * препараты — `meds.ts`).
+ * препараты — `meds.ts`, приёмы — `intakes.ts`).
  */
 export const handlers: RequestHandler[] = [
   ...circleHandlers,
   ...sosHandlers,
   ...medsHandlers,
+  ...intakeHandlers,
   ...Object.values(generated).flatMap((getMock) => getMock()),
 ]

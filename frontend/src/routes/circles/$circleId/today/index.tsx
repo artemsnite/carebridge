@@ -1,24 +1,81 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
+import { useListMedications } from '@/api/generated'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
+import { buttonVariants } from '@/components/core'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { LoadError, Skeleton, SkeletonList, StaleNotice } from '@/components/feedback'
+import { intakeSummary } from '@/components/meds/day-lines'
+import { DoseList, usePeople } from '@/components/meds/dose-list'
+import { useDayIntakes } from '@/components/meds/intakes'
+import { SectionRule } from '@/components/navigation'
+import { DaySummary } from '@/components/record/day-summary'
 import { RaiseSos } from '@/components/sos/raise-sos'
 
 export const Route = createFileRoute('/circles/$circleId/today/')({
   component: TodayPage,
 })
 
-/** «Сегодня» — пока шапка с датой и SOS; день по часам появится вместе с лекарствами и дневником. */
+/**
+ * «Сегодня» (MED-04, MED-05): сводка дня словами, «День по часам» — приёмы с отметкой в одно
+ * нажатие и цепочкой «кого уже предупредили», рядом — SOS. На компьютере две колонки, как в
+ * макете; «Самочувствие» и «Дела» правой колонки появятся в спринте 5.
+ */
 function TodayPage() {
   const circle = useCurrentCircle()
+  const people = usePeople(circle)
+  const intakes = useDayIntakes(circle.id)
+  const medications = useListMedications(circle.id)
   // «четверг, 23 октября» → «Четверг, 23 октября»
   const date = format(new Date(), 'EEEE, d MMMM', { locale: ru })
+  const list = intakes.data ?? []
+  const loaded = intakes.data !== undefined && medications.data !== undefined
 
   return (
     <>
       <PageHeader eyebrow={circle.name} title={date.charAt(0).toUpperCase() + date.slice(1)} />
-      <RaiseSos circleId={circle.id} />
+      {loaded ? (
+        <DaySummary lines={intakeSummary(list, people, (medications.data?.length ?? 0) > 0)} />
+      ) : (
+        <div className="flex flex-col gap-2.5 px-(--gutter)">
+          <Skeleton width="60%" height={16} />
+          <Skeleton width="45%" height={16} />
+        </div>
+      )}
+
+      <div className="pb-7 md:grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-start">
+        <section aria-label="День по часам">
+          <SectionRule
+            label="День по часам"
+            action={
+              <Link
+                to="/circles/$circleId/meds"
+                params={{ circleId: circle.id }}
+                className={buttonVariants({ variant: 'quiet', size: 'sm' })}
+              >
+                Лекарства
+              </Link>
+            }
+          />
+          <StaleNotice query={intakes} />
+          {intakes.isPending && <SkeletonList />}
+          {intakes.isError && intakes.data === undefined && (
+            <LoadError onRetry={() => intakes.refetch()} retrying={intakes.isFetching} />
+          )}
+          {intakes.isSuccess && list.length === 0 && (
+            <p className="px-(--gutter) py-3 text-base text-ink-2">
+              Сегодня по расписанию ничего нет.
+            </p>
+          )}
+          {list.length > 0 && <DoseList circle={circle} intakes={list} />}
+        </section>
+
+        <section aria-label="Тревога" className="md:border-l md:border-rule">
+          <SectionRule label="Если нужна помощь" />
+          <RaiseSos circleId={circle.id} />
+        </section>
+      </div>
     </>
   )
 }

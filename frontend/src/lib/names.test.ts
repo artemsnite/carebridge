@@ -1,4 +1,4 @@
-import { dative, firstName, lowerFirst } from './names'
+import { dative, firstName, lowerFirst, pastTense } from './names'
 
 describe('names', () => {
   it('дательный падеж для подписей эскалации и звонка', () => {
@@ -13,5 +13,13 @@ describe('names', () => {
   it('имя без отчества и строчная буква внутри фразы', () => {
     expect(firstName('Нина Сергеевна')).toBe('Нина')
     expect(lowerFirst('Мама')).toBe('мама')
+  })
+
+  it('род глагола по тому, как называют подопечного', () => {
+    expect(pastTense('Мама', 'принял', 'приняла')).toBe('приняла')
+    expect(pastTense('Бабушка Зоя', 'принял', 'приняла')).toBe('приняла')
+    expect(pastTense('Папа', 'принял', 'приняла')).toBe('принял')
+    expect(pastTense('Дедушка Коля', 'принял', 'приняла')).toBe('принял')
+    expect(pastTense('Иван Петрович', 'принял', 'приняла')).toBe('принял')
   })
 })

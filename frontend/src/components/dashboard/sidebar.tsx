@@ -3,6 +3,7 @@ import { useMe } from '@/api/me'
 import { useSignOut } from '@/api/session'
 import { Monogram } from '@/components/core'
 import { Logo } from '@/components/logo'
+import { useWaitingCount } from '@/components/meds/intakes'
 import { cn } from '@/lib/utils'
 import { CircleSwitcher } from './circle-switcher'
 import { SECTIONS } from './sections'
@@ -18,6 +19,7 @@ export function Sidebar({ className }: { className?: string }) {
   const me = useMe()
   const signOut = useSignOut()
   const { circles, circleId, current } = useNavCircle()
+  const waiting = useWaitingCount(circleId)
 
   return (
     <nav
@@ -40,6 +42,12 @@ export function Sidebar({ className }: { className?: string }) {
               >
                 <Icon size={22} className="cb-icon" />
                 <span>{label}</span>
+                {to === '/circles/$circleId/meds' && waiting > 0 && (
+                  <span className="ml-auto grid h-5.5 min-w-5.5 place-items-center rounded-xs bg-marker px-1.5 text-[13px] font-bold text-ink">
+                    {waiting}
+                    <span className="cb-sr"> ждёт отметки</span>
+                  </span>
+                )}
               </Link>
             ) : (
               // Без круга разделам нечего показывать

@@ -2,6 +2,7 @@ import { useMatches } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice'
 import { Notice } from '@/components/feedback'
+import { useWaitingCount } from '@/components/meds/intakes'
 import { TabBar } from '@/components/navigation'
 import { AlarmLayer } from '@/components/sos/alarm-layer'
 import { useOnline } from '@/lib/use-online'
@@ -30,6 +31,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const subScreen = useMatches({ select: (matches) => matches.some((m) => m.staticData.subScreen) })
   const { circles, circleId, current } = useNavCircle()
   const online = useOnline()
+  // жёлтый счётчик у «Лекарств» — сколько приёмов ждёт отметки (MED-04)
+  const waiting = useWaitingCount(circleId)
 
   return (
     <div className="flex h-dvh flex-col md:grid md:grid-cols-[248px_minmax(0,1fr)]">
@@ -58,7 +61,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       {!subScreen && circleId && (
         <TabBar
           className="md:hidden"
-          items={SECTIONS.map(({ to, label, icon }) => ({ to, label, icon, params: { circleId } }))}
+          items={SECTIONS.map(({ to, label, icon }) => ({
+            to,
+            label,
+            icon,
+            params: { circleId },
+            count: to === '/circles/$circleId/meds' ? waiting : undefined,
+          }))}
         />
       )}
     </div>

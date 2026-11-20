@@ -40,6 +40,7 @@ import { CareRecipientPhoto } from './care-recipient-photo'
 import { ConsentSection } from './consent-section'
 import { ContactsSection } from './contacts-section'
 import { DangerZone } from './danger-zone'
+import { EscalationSetting } from './escalation-setting'
 import { InviteForm } from './invite-form'
 import { type DraftInvite, MemberList, rememberInvitation } from './member-list'
 import {
@@ -406,6 +407,7 @@ export function CircleForm({
             </p>
           )}
           <ContactsSection circleId={circleId} canEdit={canEditProfile} />
+          <EscalationSetting circle={circle} />
         </>
       )}
 
