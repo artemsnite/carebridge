@@ -25,6 +25,7 @@ import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
 import { Route as CirclesCircleIdIndexRouteImport } from './routes/circles/$circleId/index'
 import { Route as CirclesNewIndexRouteImport } from './routes/circles/new/index'
+import { Route as ElderCircleIdIndexRouteImport } from './routes/elder/$circleId/index'
 import { Route as InviteTokenIndexRouteImport } from './routes/invite/$token/index'
 import { Route as CirclesCircleIdCalendarIndexRouteImport } from './routes/circles/$circleId/calendar/index'
 import { Route as CirclesCircleIdDiaryIndexRouteImport } from './routes/circles/$circleId/diary/index'
@@ -115,6 +116,11 @@ const CirclesNewIndexRoute = CirclesNewIndexRouteImport.update({
   path: '/new/',
   getParentRoute: () => CirclesRouteRoute,
 } as any)
+const ElderCircleIdIndexRoute = ElderCircleIdIndexRouteImport.update({
+  id: '/elder/$circleId/',
+  path: '/elder/$circleId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenIndexRoute = InviteTokenIndexRouteImport.update({
   id: '/invite/$token/',
   path: '/invite/$token/',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/circles/$circleId/': typeof CirclesCircleIdIndexRoute
   '/circles/new/': typeof CirclesNewIndexRoute
+  '/elder/$circleId/': typeof ElderCircleIdIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/verify-email': typeof VerifyEmailIndexRoute
   '/circles/$circleId': typeof CirclesCircleIdIndexRoute
   '/circles/new': typeof CirclesNewIndexRoute
+  '/elder/$circleId': typeof ElderCircleIdIndexRoute
   '/invite/$token': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary': typeof CirclesCircleIdDiaryIndexRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/circles/$circleId/': typeof CirclesCircleIdIndexRoute
   '/circles/new/': typeof CirclesNewIndexRoute
+  '/elder/$circleId/': typeof ElderCircleIdIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/verify-email/'
     | '/circles/$circleId/'
     | '/circles/new/'
+    | '/elder/$circleId/'
     | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/circles/$circleId'
     | '/circles/new'
+    | '/elder/$circleId'
     | '/invite/$token'
     | '/circles/$circleId/calendar'
     | '/circles/$circleId/diary'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/verify-email/'
     | '/circles/$circleId/'
     | '/circles/new/'
+    | '/elder/$circleId/'
     | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
@@ -338,6 +350,7 @@ export interface RootRouteChildren {
   RegisterIndexRoute: typeof RegisterIndexRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
   VerifyEmailIndexRoute: typeof VerifyEmailIndexRoute
+  ElderCircleIdIndexRoute: typeof ElderCircleIdIndexRoute
   InviteTokenIndexRoute: typeof InviteTokenIndexRoute
 }
 
@@ -454,6 +467,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/circles/new/'
       preLoaderRoute: typeof CirclesNewIndexRouteImport
       parentRoute: typeof CirclesRouteRoute
+    }
+    '/elder/$circleId/': {
+      id: '/elder/$circleId/'
+      path: '/elder/$circleId'
+      fullPath: '/elder/$circleId/'
+      preLoaderRoute: typeof ElderCircleIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/invite/$token/': {
       id: '/invite/$token/'
@@ -599,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterIndexRoute: RegisterIndexRoute,
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
   VerifyEmailIndexRoute: VerifyEmailIndexRoute,
+  ElderCircleIdIndexRoute: ElderCircleIdIndexRoute,
   InviteTokenIndexRoute: InviteTokenIndexRoute,
 }
 export const routeTree = rootRouteImport
