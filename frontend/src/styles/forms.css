@@ -215,4 +215,60 @@
     color: var(--text-2);
     white-space: nowrap;
   }
+
+  /* Выбор из нескольких вариантов кнопками-ярлыками: «Каждый день / По дням недели», «Пн … Вс».
+     Внутри — настоящие radio/checkbox, поэтому работают клавиатура и скринридер. */
+  .cb-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--touch-gap);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cb-choice__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0 14px;
+    border: 2px solid var(--control-border-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-1);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .cb-choice__item:hover {
+    background: var(--surface-band);
+  }
+
+  .cb-choice__item input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .cb-choice__item:has(input:checked) {
+    background: var(--text-1);
+    border-color: var(--text-1);
+    color: var(--surface-sheet);
+  }
+
+  .cb-choice__item:has(input:focus-visible) {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .cb-choice__item:has(input:disabled) {
+    cursor: default;
+    opacity: 0.7;
+  }
 }
