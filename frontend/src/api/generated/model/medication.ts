@@ -40,5 +40,7 @@ export interface Medication {
   /** Подписанная ссылка на фото упаковки, 15 минут (SEC-06); нет — фото не загружено */
   photoUrl?: string;
   schedule: MedicationSchedule;
+  /** Ближайший приём в UTC для показа в часовом поясе пользователя. Отсутствует, если курс завершён или препарат принимают по необходимости. */
+  nextIntakeAt?: string;
   createdAt: string;
 }

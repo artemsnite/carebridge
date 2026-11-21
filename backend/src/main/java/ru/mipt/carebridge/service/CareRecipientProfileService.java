@@ -8,7 +8,6 @@ import ru.mipt.carebridge.entity.*;
 import ru.mipt.carebridge.exception.CircleNotFoundException;
 import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.*;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -89,20 +88,10 @@ public class CareRecipientProfileService {
     @Transactional
     public Circle updatePhoto(UUID circleId, String email, MultipartFile file) {
         require(circleId, email, PermissionMatrix.Action.UPDATE);
-        if (file == null || file.isEmpty()) {
-            throw new ProfileService.InvalidPhotoException("Файл фото обязателен");
-        }
-        if (file.getSize() > 5 * 1024 * 1024) {
-            throw ProfileService.InvalidPhotoException.tooLarge();
-        }
-        if (!"image/jpeg".equals(file.getContentType())
-                && !"image/png".equals(file.getContentType())) {
-            throw new ProfileService.InvalidPhotoException("Подойдёт JPEG или PNG");
-        }
+        ProfileService.validatePhoto(file);
         Circle circle = circle(circleId);
         String key = "circles/" + circleId + "/care-recipient/photo";
-        try { storage.put(key, file.getBytes(), file.getContentType()); }
-        catch (IOException e) { throw new ProfileService.InvalidPhotoException("Не удалось прочитать фото"); }
+        storage.put(key, ProfileService.readPhoto(file), file.getContentType());
         if (circle.getPhotoKey() != null && !circle.getPhotoKey().equals(key)) {
             storage.delete(circle.getPhotoKey());
         }
