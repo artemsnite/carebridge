@@ -7,6 +7,7 @@ import {
   createMedication,
   deleteMedication,
   getGetMedicationQueryKey,
+  getListIntakesQueryKey,
   getListMedicationsQueryKey,
   updateMedication,
   uploadMedicationPhoto,
@@ -87,8 +88,11 @@ export function MedicationForm({
   const name = watch('name').trim()
 
   const back = () => navigate({ to: '/circles/$circleId/meds', params: { circleId: circle.id } })
-  const refreshList = () =>
+  // сервер сразу пересоздаёт приёмы по новому расписанию — «Сегодня» и счётчик тоже перечитываем
+  const refreshList = () => {
     queryClient.invalidateQueries({ queryKey: getListMedicationsQueryKey(circle.id) })
+    queryClient.invalidateQueries({ queryKey: getListIntakesQueryKey(circle.id) })
+  }
 
   const save = useMutation({
     mutationFn: async (values: MedicationValues) => {

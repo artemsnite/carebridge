@@ -90,4 +90,80 @@
     line-height: 1.45;
     color: var(--text-1);
   }
+
+  /* Цепочка эскалации: что уже отправлено и что будет дальше (MED-06) */
+  .cb-row__trail {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+    color: var(--text-2);
+  }
+
+  .cb-row__trail-item {
+    display: grid;
+    grid-template-columns: 3.1em minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cb-row__trail-item b {
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+  }
+
+  .cb-row__trail-item--next,
+  .cb-row__trail-item--next b {
+    color: var(--text-3);
+  }
+
+  .cb-row--attention {
+    background: color-mix(in oklch, var(--attention-mark) 14%, transparent);
+  }
+
+  .cb-row--missed .cb-row__time {
+    color: var(--missed);
+  }
+
+  /* Строка, к которой пришли из уведомления: рамка чернилами на пару секунд внимания */
+  .cb-row--highlight {
+    box-shadow: inset 3px 0 0 var(--text-1);
+    scroll-margin-top: 80px;
+  }
+
+  /* Сводка дня — серифом, словами */
+  .cb-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 46em;
+    padding: 0 var(--gutter);
+    font-family: var(--font-serif);
+    font-size: var(--type-lead-size);
+    line-height: var(--type-lead-leading);
+    color: var(--text-1);
+  }
+
+  .cb-summary p {
+    margin: 0;
+  }
+
+  .cb-summary b {
+    font-weight: var(--weight-semibold);
+  }
+
+  /* «Отмечено 2 из 5 · 1 ждёт» над листом приёмов */
+  .cb-tally {
+    padding: 16px var(--gutter) 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+  }
+
+  .cb-tally b {
+    font-weight: var(--weight-semibold);
+  }
 }

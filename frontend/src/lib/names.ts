@@ -31,3 +31,16 @@ export function dative(name: string) {
     })
     .join('')
 }
+
+/** Слова на «-а», которые всё равно мужского рода: «Папа принял», «Дедушка принял» */
+const MASCULINE = ['папа', 'дедушка', 'деда', 'дед', 'дядя', 'отец', 'батя']
+
+/**
+ * Прошедшее время по роду того, как называют подопечного: «Мама приняла», «Папа принял».
+ * Род угадываем по первому слову: на «-а»/«-я» — женский, кроме известных мужских.
+ */
+export function pastTense(name: string, masculine: string, feminine: string) {
+  const word = name.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+  const isFeminine = /[ая]$/.test(word) && !MASCULINE.includes(word)
+  return isFeminine ? feminine : masculine
+}
