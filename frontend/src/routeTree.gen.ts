@@ -30,6 +30,8 @@ import { Route as CirclesCircleIdMedsIndexRouteImport } from './routes/circles/$
 import { Route as CirclesCircleIdSettingsIndexRouteImport } from './routes/circles/$circleId/settings/index'
 import { Route as CirclesCircleIdTasksIndexRouteImport } from './routes/circles/$circleId/tasks/index'
 import { Route as CirclesCircleIdTodayIndexRouteImport } from './routes/circles/$circleId/today/index'
+import { Route as CirclesCircleIdMedsMedicationIdIndexRouteImport } from './routes/circles/$circleId/meds/$medicationId/index'
+import { Route as CirclesCircleIdMedsNewIndexRouteImport } from './routes/circles/$circleId/meds/new/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,6 +144,18 @@ const CirclesCircleIdTodayIndexRoute =
     path: '/today/',
     getParentRoute: () => CirclesCircleIdRouteRoute,
   } as any)
+const CirclesCircleIdMedsMedicationIdIndexRoute =
+  CirclesCircleIdMedsMedicationIdIndexRouteImport.update({
+    id: '/meds/$medicationId/',
+    path: '/meds/$medicationId/',
+    getParentRoute: () => CirclesCircleIdRouteRoute,
+  } as any)
+const CirclesCircleIdMedsNewIndexRoute =
+  CirclesCircleIdMedsNewIndexRouteImport.update({
+    id: '/meds/new/',
+    path: '/meds/new/',
+    getParentRoute: () => CirclesCircleIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -165,6 +179,8 @@ export interface FileRoutesByFullPath {
   '/circles/$circleId/settings/': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks/': typeof CirclesCircleIdTasksIndexRoute
   '/circles/$circleId/today/': typeof CirclesCircleIdTodayIndexRoute
+  '/circles/$circleId/meds/$medicationId/': typeof CirclesCircleIdMedsMedicationIdIndexRoute
+  '/circles/$circleId/meds/new/': typeof CirclesCircleIdMedsNewIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -185,6 +201,8 @@ export interface FileRoutesByTo {
   '/circles/$circleId/settings': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks': typeof CirclesCircleIdTasksIndexRoute
   '/circles/$circleId/today': typeof CirclesCircleIdTodayIndexRoute
+  '/circles/$circleId/meds/$medicationId': typeof CirclesCircleIdMedsMedicationIdIndexRoute
+  '/circles/$circleId/meds/new': typeof CirclesCircleIdMedsNewIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -209,6 +227,8 @@ export interface FileRoutesById {
   '/circles/$circleId/settings/': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks/': typeof CirclesCircleIdTasksIndexRoute
   '/circles/$circleId/today/': typeof CirclesCircleIdTodayIndexRoute
+  '/circles/$circleId/meds/$medicationId/': typeof CirclesCircleIdMedsMedicationIdIndexRoute
+  '/circles/$circleId/meds/new/': typeof CirclesCircleIdMedsNewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -234,6 +254,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/settings/'
     | '/circles/$circleId/tasks/'
     | '/circles/$circleId/today/'
+    | '/circles/$circleId/meds/$medicationId/'
+    | '/circles/$circleId/meds/new/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,6 +276,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/settings'
     | '/circles/$circleId/tasks'
     | '/circles/$circleId/today'
+    | '/circles/$circleId/meds/$medicationId'
+    | '/circles/$circleId/meds/new'
   id:
     | '__root__'
     | '/'
@@ -277,6 +301,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/settings/'
     | '/circles/$circleId/tasks/'
     | '/circles/$circleId/today/'
+    | '/circles/$circleId/meds/$medicationId/'
+    | '/circles/$circleId/meds/new/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -441,6 +467,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CirclesCircleIdTodayIndexRouteImport
       parentRoute: typeof CirclesCircleIdRouteRoute
     }
+    '/circles/$circleId/meds/$medicationId/': {
+      id: '/circles/$circleId/meds/$medicationId/'
+      path: '/meds/$medicationId'
+      fullPath: '/circles/$circleId/meds/$medicationId/'
+      preLoaderRoute: typeof CirclesCircleIdMedsMedicationIdIndexRouteImport
+      parentRoute: typeof CirclesCircleIdRouteRoute
+    }
+    '/circles/$circleId/meds/new/': {
+      id: '/circles/$circleId/meds/new/'
+      path: '/meds/new'
+      fullPath: '/circles/$circleId/meds/new/'
+      preLoaderRoute: typeof CirclesCircleIdMedsNewIndexRouteImport
+      parentRoute: typeof CirclesCircleIdRouteRoute
+    }
   }
 }
 
@@ -452,6 +492,8 @@ interface CirclesCircleIdRouteRouteChildren {
   CirclesCircleIdSettingsIndexRoute: typeof CirclesCircleIdSettingsIndexRoute
   CirclesCircleIdTasksIndexRoute: typeof CirclesCircleIdTasksIndexRoute
   CirclesCircleIdTodayIndexRoute: typeof CirclesCircleIdTodayIndexRoute
+  CirclesCircleIdMedsMedicationIdIndexRoute: typeof CirclesCircleIdMedsMedicationIdIndexRoute
+  CirclesCircleIdMedsNewIndexRoute: typeof CirclesCircleIdMedsNewIndexRoute
 }
 
 const CirclesCircleIdRouteRouteChildren: CirclesCircleIdRouteRouteChildren = {
@@ -462,6 +504,9 @@ const CirclesCircleIdRouteRouteChildren: CirclesCircleIdRouteRouteChildren = {
   CirclesCircleIdSettingsIndexRoute: CirclesCircleIdSettingsIndexRoute,
   CirclesCircleIdTasksIndexRoute: CirclesCircleIdTasksIndexRoute,
   CirclesCircleIdTodayIndexRoute: CirclesCircleIdTodayIndexRoute,
+  CirclesCircleIdMedsMedicationIdIndexRoute:
+    CirclesCircleIdMedsMedicationIdIndexRoute,
+  CirclesCircleIdMedsNewIndexRoute: CirclesCircleIdMedsNewIndexRoute,
 }
 
 const CirclesCircleIdRouteRouteWithChildren =

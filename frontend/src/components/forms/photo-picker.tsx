@@ -5,6 +5,17 @@ import { Upload04Icon } from '@/components/icons/bulk/upload-04'
 
 const MAX_SIZE = 5 * 1024 * 1024
 
+/**
+ * Те же проверки, что на сервере (413, 415), — до отправки, чтобы не гонять заведомо
+ * неподходящий файл. Возвращает текст ошибки или `undefined`, если файл подходит.
+ */
+export function checkPhoto(file: File) {
+  if (!['image/jpeg', 'image/png'].includes(file.type))
+    return 'Подойдёт фото в формате JPEG или PNG'
+  if (file.size > MAX_SIZE) return 'Фото больше 5 МБ — выберите поменьше'
+  return undefined
+}
+
 export interface PhotoPickerProps {
   /** Имя — для монограммы, пока фото нет */
   name: string
@@ -21,10 +32,7 @@ export interface PhotoPickerProps {
   onRemove: () => void
 }
 
-/**
- * Фото человека (AUTH-05, PROFILE-01): JPEG или PNG до 5 МБ. Те же проверки, что на сервере
- * (413, 415), делаем до отправки, чтобы не гонять заведомо неподходящий файл.
- */
+/** Фото человека (AUTH-05, PROFILE-01): JPEG или PNG до 5 МБ, монограмма, пока фото нет. */
 export function PhotoPicker({
   name,
   photoUrl,
@@ -41,14 +49,9 @@ export function PhotoPicker({
 
   const pick = (file: File | undefined) => {
     if (!file) return
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      setLocalError('Подойдёт фото в формате JPEG или PNG')
-    } else if (file.size > MAX_SIZE) {
-      setLocalError('Фото больше 5 МБ — выберите поменьше')
-    } else {
-      setLocalError(undefined)
-      onUpload(file)
-    }
+    const problem = checkPhoto(file)
+    setLocalError(problem)
+    if (!problem) onUpload(file)
   }
 
   const message = localError ?? error

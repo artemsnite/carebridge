@@ -1,5 +1,7 @@
 import type { RequestHandler } from 'msw'
 import * as generated from '@/api/generated/index.msw'
+import { circleHandlers } from './circles'
+import { medsHandlers } from './meds'
 import { sosHandlers } from './sos'
 
 /**
@@ -10,9 +12,12 @@ import { sosHandlers } from './sos'
  * Появился новый тег в `openapi.json` — он подхватится после `pnpm api`.
  *
  * Ручные хендлеры идут первыми: MSW берёт первый подходящий. Они нужны там, где случайный
- * ответ ломает поведение экрана (тревоги — см. `sos.ts`).
+ * ответ ломает поведение экрана (круг из адреса — `circles.ts`, тревоги — `sos.ts`,
+ * препараты — `meds.ts`).
  */
 export const handlers: RequestHandler[] = [
+  ...circleHandlers,
   ...sosHandlers,
+  ...medsHandlers,
   ...Object.values(generated).flatMap((getMock) => getMock()),
 ]

@@ -19,4 +19,75 @@
     min-width: 0;
     padding: var(--row-pad) var(--gutter) var(--row-pad) 14px;
   }
+
+  .cb-row__time {
+    font-family: var(--font-serif);
+    font-size: var(--type-time-size);
+    font-weight: var(--type-time-weight);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--text-1);
+    white-space: nowrap;
+  }
+
+  .cb-row__when {
+    margin-top: 4px;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  .cb-row__title {
+    font-size: var(--type-entry-size);
+    font-weight: var(--type-entry-weight);
+    line-height: var(--type-entry-leading);
+  }
+
+  .cb-row__meta {
+    margin-top: 2px;
+    font-size: var(--type-meta-size);
+    line-height: 1.35;
+    color: var(--text-2);
+  }
+
+  .cb-row__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 10px;
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+
+  .cb-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--touch-gap);
+    margin-top: 14px;
+  }
+
+  .cb-row--later .cb-row__time,
+  .cb-row--later .cb-row__title {
+    color: var(--text-2);
+  }
+
+  /* Строка-ссылка: вся строка ведёт на запись, без подчёркивания ссылки */
+  a.cb-row {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a.cb-row:hover {
+    background: var(--surface-band);
+  }
+
+  .cb-note {
+    margin: 8px 0 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--text-1);
+  }
 }
