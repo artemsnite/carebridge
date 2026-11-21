@@ -51,8 +51,8 @@ class NotificationControllerTests {
         var anotherCircle = createCircle(recipient);
         var first = new UUID(0, 2);
         var second = new UUID(0, 1);
-        insertNotification(first, recipient, circle, "IN_APP", "first");
-        insertNotification(second, recipient, anotherCircle, "IN_APP", "second");
+        insertNotification(first, recipient, circle, "APP", "first");
+        insertNotification(second, recipient, anotherCircle, "APP", "second");
         var telegram = UUID.randomUUID();
         insertNotification(telegram, recipient, circle, "TELEGRAM", "first");
 
@@ -110,7 +110,7 @@ class NotificationControllerTests {
         jdbc.sql("INSERT INTO circle_members (circle_id, user_id, role) VALUES (?, ?, 'RELATIVE')")
                 .params(circle, other).update();
         var notification = UUID.randomUUID();
-        insertNotification(notification, owner, circle, "IN_APP", "private");
+        insertNotification(notification, owner, circle, "APP", "private");
 
         mvc.perform(get(INBOX).with(user(otherEmail)))
                 .andExpect(status().isOk())
@@ -195,9 +195,11 @@ class NotificationControllerTests {
 
     private void insertNotification(UUID id, UUID recipient, UUID circle, String channel, String eventKey) {
         jdbc.sql("""
-                INSERT INTO notifications (id, recipient_id, circle_id, channel, event_key, type, title, created_at)
-                VALUES (?, ?, ?, ?, ?, 'MEMBER_JOINED', 'Новый участник', '2026-11-19T10:00:00Z')
-                """).params(id, recipient, circle, channel, eventKey).update();
+                INSERT INTO notifications (id, recipient_id, circle_id, channel, event_key, type, title, created_at,
+                                           delivery_status)
+                VALUES (?, ?, ?, ?, ?, 'MEMBER_JOINED', 'Новый участник', '2026-11-19T10:00:00Z', ?)
+                """).params(id, recipient, circle, channel, eventKey,
+                        "APP".equals(channel) ? "SENT" : "SKIPPED").update();
     }
 
     private String readTimestamp(UUID id) {

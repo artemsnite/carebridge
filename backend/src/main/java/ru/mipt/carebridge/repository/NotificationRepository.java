@@ -13,7 +13,7 @@ import java.util.UUID;
 @Repository
 public class NotificationRepository {
 
-    private static final String INBOX = "recipient_id = :recipientId AND channel = 'IN_APP'";
+    private static final String INBOX = "recipient_id = :recipientId AND channel = 'APP'";
     private static final String UNREAD = INBOX + " AND read_at IS NULL";
 
     private final JdbcClient jdbc;
