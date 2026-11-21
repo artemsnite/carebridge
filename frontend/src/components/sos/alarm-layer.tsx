@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { useState } from 'react'
 import { useListCircleMembers } from '@/api/generated'
@@ -17,13 +18,16 @@ export function AlarmLayer({ circle }: { circle: Circle }) {
   const members = useListCircleMembers(circle.id).data ?? []
   const [minimized, setMinimized] = useState<string[]>([])
   const [opened, setOpened] = useState<string>()
+  // пришли из уведомления о тревоге — экран тревоги открыт сразу, даже свою (UX-03)
+  const requested = useSearch({ strict: false }).alert
 
   // самая свежая активная тревога; сервер отдаёт сначала новые
   const alert = alerts.data?.[0]
   if (!alert) return null
 
   const isOpen =
-    opened === alert.id || (alert.createdBy.id !== me.id && !minimized.includes(alert.id))
+    opened === alert.id ||
+    (!minimized.includes(alert.id) && (alert.createdBy.id !== me.id || requested === alert.id))
 
   return (
     <>

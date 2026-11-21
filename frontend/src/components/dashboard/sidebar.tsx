@@ -2,8 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { useMe } from '@/api/me'
 import { useSignOut } from '@/api/session'
 import { Monogram } from '@/components/core'
+import { Notification03Icon } from '@/components/icons/bulk/notification-03'
 import { Logo } from '@/components/logo'
 import { useWaitingCount } from '@/components/meds/intakes'
+import { useUnreadCount } from '@/components/notifications/use-notifications'
 import { cn } from '@/lib/utils'
 import { CircleSwitcher } from './circle-switcher'
 import { SECTIONS } from './sections'
@@ -14,12 +16,24 @@ const navItem =
 const navItemActive =
   'bg-sheet font-bold text-ink before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:bg-ink'
 
-/** Боковая панель на компьютере: знак, переключатель круга, разделы, кто вошёл. */
+/** Жёлтый счётчик справа от пункта: ждущие приёмы, непрочитанные уведомления; 0 не показываем */
+function NavCount({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null
+  return (
+    <span className="ml-auto grid h-5.5 min-w-5.5 place-items-center rounded-xs bg-marker px-1.5 text-[13px] font-bold text-ink">
+      {count > 99 ? '99+' : count}
+      <span className="cb-sr"> {label}</span>
+    </span>
+  )
+}
+
+/** Боковая панель на компьютере: знак, переключатель круга, разделы, уведомления, кто вошёл. */
 export function Sidebar({ className }: { className?: string }) {
   const me = useMe()
   const signOut = useSignOut()
   const { circles, circleId, current } = useNavCircle()
   const waiting = useWaitingCount(circleId)
+  const unread = useUnreadCount() ?? 0
 
   return (
     <nav
@@ -42,11 +56,8 @@ export function Sidebar({ className }: { className?: string }) {
               >
                 <Icon size={22} className="cb-icon" />
                 <span>{label}</span>
-                {to === '/circles/$circleId/meds' && waiting > 0 && (
-                  <span className="ml-auto grid h-5.5 min-w-5.5 place-items-center rounded-xs bg-marker px-1.5 text-[13px] font-bold text-ink">
-                    {waiting}
-                    <span className="cb-sr"> ждёт отметки</span>
-                  </span>
+                {to === '/circles/$circleId/meds' && (
+                  <NavCount count={waiting} label="ждёт отметки" />
                 )}
               </Link>
             ) : (
@@ -58,6 +69,17 @@ export function Sidebar({ className }: { className?: string }) {
             )}
           </li>
         ))}
+      </ul>
+
+      {/* Уведомления — из всех кругов, поэтому отдельно от разделов круга и доступны без него */}
+      <ul className="-mt-3 flex flex-col border-t border-rule pt-3">
+        <li>
+          <Link to="/notifications" className={navItem} activeProps={{ className: navItemActive }}>
+            <Notification03Icon size={22} className="cb-icon" />
+            <span>Уведомления</span>
+            <NavCount count={unread} label="непрочитанных" />
+          </Link>
+        </li>
       </ul>
 
       <div className="mt-auto flex items-center gap-2.5 border-t border-rule px-6 pt-4 text-sm">
