@@ -3,14 +3,14 @@ package ru.mipt.carebridge.event;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-import ru.mipt.carebridge.service.TelegramBotClient;
+import ru.mipt.carebridge.notification.TelegramMessageSender;
 
 @Component
 public class TelegramLinkedEventListener {
-    private final TelegramBotClient telegramBotClient;
+    private final TelegramMessageSender telegramSender;
 
-    public TelegramLinkedEventListener(TelegramBotClient telegramBotClient) {
-        this.telegramBotClient = telegramBotClient;
+    public TelegramLinkedEventListener(TelegramMessageSender telegramSender) {
+        this.telegramSender = telegramSender;
     }
 
     private static final org.slf4j.Logger log =
@@ -19,7 +19,7 @@ public class TelegramLinkedEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleTelegramLinked(TelegramLinkedEvent event) {
         try {
-            telegramBotClient.sendMessage(
+            telegramSender.sendMessage(
                     event.chatId(),
                     "Telegram привязан"
             );
