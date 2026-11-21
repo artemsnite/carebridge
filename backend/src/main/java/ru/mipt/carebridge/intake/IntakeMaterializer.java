@@ -1,5 +1,6 @@
 package ru.mipt.carebridge.intake;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ public class IntakeMaterializer {
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
+    @Autowired
     public IntakeMaterializer(MedicationPlanSource plans, IntakeTimeCalculator timeCalculator,
                               JdbcTemplate jdbc) {
         this(plans, timeCalculator, jdbc, Clock.systemUTC());

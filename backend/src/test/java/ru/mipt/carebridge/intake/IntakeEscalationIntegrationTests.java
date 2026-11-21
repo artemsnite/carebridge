@@ -34,11 +34,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Real PostgreSQL constraints and V12/V13 migration scripts, but no real Telegram.
- * The MED-01–03 schema here is a small test fixture, NOT a substitute for the
- * upstream V11 migration (which must be tested separately after merging).
- */
 @Testcontainers
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class IntakeEscalationIntegrationTests {
@@ -83,7 +78,7 @@ class IntakeEscalationIntegrationTests {
         jdbc.execute("CREATE TABLE telegram_links (user_id UUID PRIMARY KEY REFERENCES users(id), chat_id BIGINT NOT NULL)");
         try (Connection connection = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(connection,
-                    new ClassPathResource("db/migration/V12__notifications.sql"));
+                    new ClassPathResource("db/migration/V13__notifications.sql"));
             ScriptUtils.executeSqlScript(connection,
                     new ClassPathResource("db/migration/V12__intakes.sql"));
         }
