@@ -105,7 +105,7 @@ export const getListNotificationsQueryKey = (params?: ListNotificationsParams,) 
     }
 
 
-export const getListNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
+export const getListNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
@@ -124,10 +124,10 @@ const {query: queryOptions} = options ?? {};
 }
 
 export type ListNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listNotifications>>>
-export type ListNotificationsQueryError = UnauthorizedResponse
+export type ListNotificationsQueryError = ValidationFailedResponse | UnauthorizedResponse
 
 
-export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params: undefined |  ListNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listNotifications>>,
@@ -137,7 +137,7 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listNotifications>>,
@@ -147,7 +147,7 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -155,7 +155,7 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
  * @summary Центр уведомлений
  */
 
-export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -172,7 +172,7 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
 
 
 
-export const getListNotificationsSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(params?: ListNotificationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
+export const getListNotificationsSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(params?: ListNotificationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
@@ -191,18 +191,18 @@ const {query: queryOptions} = options ?? {};
 }
 
 export type ListNotificationsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listNotifications>>>
-export type ListNotificationsSuspenseQueryError = UnauthorizedResponse
+export type ListNotificationsSuspenseQueryError = ValidationFailedResponse | UnauthorizedResponse
 
 
-export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params: undefined |  ListNotificationsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -210,7 +210,7 @@ export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof l
  * @summary Центр уведомлений
  */
 
-export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = UnauthorizedResponse>(
+export function useListNotificationsSuspense<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ValidationFailedResponse | UnauthorizedResponse>(
  params?: ListNotificationsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
