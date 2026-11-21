@@ -1,9 +1,9 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { useEffect } from 'react'
 import { z } from 'zod'
-import { useListMedications } from '@/api/generated'
+import { getGetCircleQueryOptions, useListMedications } from '@/api/generated'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
 import { buttonVariants } from '@/components/core'
 import { PageHeader } from '@/components/dashboard/page-header'
@@ -24,6 +24,15 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/circles/$circleId/today/')({
   validateSearch: searchSchema,
+  // Подопечный входит в свой режим — крупный экран без меню (SENIOR-01)
+  beforeLoad: async ({ context, params }) => {
+    const circle = await context.queryClient.ensureQueryData(
+      getGetCircleQueryOptions(params.circleId),
+    )
+    if (circle.role === 'RECIPIENT') {
+      throw redirect({ to: '/elder/$circleId', params, replace: true })
+    }
+  },
   component: TodayPage,
 })
 
