@@ -9,6 +9,7 @@ import ru.mipt.carebridge.dto.UpdateCircleRequest;
 import ru.mipt.carebridge.entity.Circle;
 import ru.mipt.carebridge.entity.CircleMember;
 import ru.mipt.carebridge.entity.CircleRole;
+import ru.mipt.carebridge.exception.CircleAccessDeniedException;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.CircleNotFoundException;
 import ru.mipt.carebridge.exception.InvalidTimeZoneException;
@@ -175,6 +176,13 @@ public class CircleService {
 
         Circle circle = circleRepository.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new);
+
+        if (request.getEscalationMinutes() != null) {
+            if (role != CircleRole.OWNER) {
+                throw new CircleAccessDeniedException();
+            }
+            circle.setEscalationMinutes(request.getEscalationMinutes());
+        }
 
         if (request.getName() != null) {
             circle.setName(request.getName());
