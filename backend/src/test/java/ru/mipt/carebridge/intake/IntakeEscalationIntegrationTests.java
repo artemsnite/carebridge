@@ -57,7 +57,7 @@ class IntakeEscalationIntegrationTests {
                 CREATE TABLE users (id UUID PRIMARY KEY, name TEXT NOT NULL)
                 """);
         jdbc.execute("""
-                CREATE TABLE circles (id UUID PRIMARY KEY, time_zone TEXT NOT NULL, care_recipient_name TEXT NOT NULL)
+                CREATE TABLE circles (id UUID PRIMARY KEY, name TEXT NOT NULL, time_zone TEXT NOT NULL, care_recipient_name TEXT NOT NULL)
                 """);
         jdbc.execute("""
                 CREATE TYPE member_role AS ENUM ('OWNER','RELATIVE','CAREGIVER','RECIPIENT')
@@ -69,7 +69,8 @@ class IntakeEscalationIntegrationTests {
                 """);
         jdbc.execute("""
                 CREATE TABLE medications (id UUID PRIMARY KEY, circle_id UUID NOT NULL REFERENCES circles(id),
-                  name TEXT NOT NULL, dosage TEXT NOT NULL)
+                  name TEXT NOT NULL, dosage TEXT NOT NULL,
+                  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), cancelled_at TIMESTAMPTZ)
                 """);
         jdbc.execute("""
                 CREATE TABLE medication_schedules (id UUID PRIMARY KEY, medication_id UUID NOT NULL REFERENCES medications(id),
@@ -80,7 +81,7 @@ class IntakeEscalationIntegrationTests {
             ScriptUtils.executeSqlScript(connection,
                     new ClassPathResource("db/migration/V13__notifications.sql"));
             ScriptUtils.executeSqlScript(connection,
-                    new ClassPathResource("db/migration/V12__intakes.sql"));
+                    new ClassPathResource("db/migration/V14__intakes.sql"));
         }
     }
 
@@ -97,9 +98,9 @@ class IntakeEscalationIntegrationTests {
         for (UUID user : List.of(recipient, owner, caregiver)) {
             jdbc.update("INSERT INTO users (id, name) VALUES (?, ?)", user, "Test user");
         }
-        jdbc.update("INSERT INTO circles (id, time_zone, care_recipient_name, escalation_minutes) VALUES (?, 'UTC', 'Мама', 30)", circle);
-        jdbc.update("INSERT INTO medications (id, circle_id, name, dosage) VALUES (?, ?, 'Sample medicine', 'As prescribed')",
-                medication, circle);
+        jdbc.update("INSERT INTO circles (id, name, time_zone, care_recipient_name, escalation_minutes) VALUES (?, 'Мама', 'UTC', 'Галина Ивановна', 30)", circle);
+        jdbc.update("INSERT INTO medications (id, circle_id, name, dosage, created_at) VALUES (?, ?, 'Метформин', 'По назначению', ?)",
+                medication, circle, Timestamp.from(at.minusSeconds(86400)));
         jdbc.update("INSERT INTO circle_members (circle_id, user_id, role) VALUES (?, ?, 'OWNER')", circle, owner);
         jdbc.update("INSERT INTO circle_members (circle_id, user_id, role) VALUES (?, ?, 'RECIPIENT')", circle, recipient);
         jdbc.update("INSERT INTO circle_members (circle_id, user_id, role) VALUES (?, ?, 'CAREGIVER')", circle, caregiver);
@@ -145,7 +146,7 @@ class IntakeEscalationIntegrationTests {
         tick(workerAt(scheduled.plusSeconds(31 * 60)));
         assertEquals(1, count("INTAKE_ESCALATION"));
         tick(workerAt(scheduled.plusSeconds(61 * 60)));
-        assertEquals(4, count("INTAKE_ESCALATION")); // owner wave 1 + three circle members wave 2
+        assertEquals(3, count("INTAKE_ESCALATION")); // owner wave 1 + owner/caregiver wave 2
     }
 
     @Test

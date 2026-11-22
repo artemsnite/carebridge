@@ -30,15 +30,12 @@ public class JdbcMedicationPlanSource implements MedicationPlanSource {
     @Override
     public List<MedicationPlan> activeSchedules() {
         return jdbc.query("""
-                SELECT m.id AS medication_id, m.circle_id, c.time_zone,
+                SELECT m.id AS medication_id, m.circle_id, c.time_zone, m.created_at,
                        to_jsonb(m) AS medication, to_jsonb(ms) AS schedule
                 FROM medication_schedules ms
                 JOIN medications m ON m.id = ms.medication_id
                 JOIN circles c ON c.id = m.circle_id
-                WHERE to_jsonb(m)->>'deleted_at' IS NULL
-                  AND coalesce(to_jsonb(m)->>'active', 'true') <> 'false'
-                  AND to_jsonb(ms)->>'deleted_at' IS NULL
-                  AND coalesce(to_jsonb(ms)->>'active', 'true') <> 'false'
+                WHERE m.cancelled_at IS NULL
                 """, (rs, i) -> {
             try {
                 JsonNode med = json.readTree(rs.getString("medication"));
@@ -71,7 +68,8 @@ public class JdbcMedicationPlanSource implements MedicationPlanSource {
                         rs.getObject("medication_id", UUID.class),
                         rs.getObject("circle_id", UUID.class),
                         ZoneId.of(rs.getString("time_zone")),
-                        asNeeded, List.copyOf(times), Set.copyOf(days), start, end
+                        asNeeded, List.copyOf(times), Set.copyOf(days), start, end,
+                        rs.getTimestamp("created_at").toInstant()
                 );
             } catch (Exception ex) {
                 throw new IllegalStateException("Unsupported MED-01–03 schedule schema; update JdbcMedicationPlanSource", ex);

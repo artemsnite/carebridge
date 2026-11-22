@@ -1,21 +1,29 @@
 package ru.mipt.carebridge.intake;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
-/** HTTP failures scoped to intake operations. */
-final class IntakeProblem {
-    private IntakeProblem() { }
+/** Domain failure handled by the shared RFC 7807 response handler. */
+public final class IntakeProblem extends RuntimeException {
+    private final HttpStatus status;
 
-    static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Приём не найден");
+    private IntakeProblem(HttpStatus status, String detail) {
+        super(detail);
+        this.status = status;
     }
 
-    static ResponseStatusException invalid(String detail) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, detail);
+    public HttpStatus status() {
+        return status;
     }
 
-    static ResponseStatusException tooEarly() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Отмечать можно не раньше чем за два часа");
+    static IntakeProblem notFound() {
+        return new IntakeProblem(HttpStatus.NOT_FOUND, "Приём не найден");
+    }
+
+    static IntakeProblem invalid(String detail) {
+        return new IntakeProblem(HttpStatus.BAD_REQUEST, detail);
+    }
+
+    static IntakeProblem tooEarly() {
+        return new IntakeProblem(HttpStatus.CONFLICT, "Отмечать можно не раньше чем за два часа");
     }
 }

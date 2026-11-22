@@ -15,7 +15,7 @@ class IntakeTimeCalculatorTests {
     private MedicationPlan plan(String zone, boolean asNeeded, String time, Set<Integer> days) {
         return new MedicationPlan(UUID.randomUUID(), UUID.randomUUID(), ZoneId.of(zone),
                 asNeeded, List.of(LocalTime.parse(time)), days,
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), Instant.EPOCH);
     }
 
     @Test
@@ -60,7 +60,7 @@ class IntakeTimeCalculatorTests {
     void doesNotCreateOutsideCourse() {
         MedicationPlan plan = new MedicationPlan(UUID.randomUUID(), UUID.randomUUID(),
                 ZoneId.of("UTC"), false, List.of(LocalTime.NOON), Set.of(),
-                LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 20));
+                LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 20), Instant.EPOCH);
         assertTrue(calculator.occurrences(plan,
                 Instant.parse("2026-11-21T00:00:00Z"),
                 Instant.parse("2026-11-22T00:00:00Z")).isEmpty());

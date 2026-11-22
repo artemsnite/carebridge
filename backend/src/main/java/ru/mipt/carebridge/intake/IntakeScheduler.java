@@ -24,7 +24,8 @@ public class IntakeScheduler {
             materializer.fillNext24Hours();
         } catch (Exception ex) {
             log.error("Failed to materialize scheduled medication intakes", ex);
-            // Existing durable intakes should still be delivered on this tick.
+            // Do not deliver stale reminders after a failed reconciliation.
+            return;
         }
         try {
             worker.processDue();

@@ -1,5 +1,5 @@
--- MED-04–06. Version 13 follows V11__medications and V12__notifications
--- in the actual shared migration history (not the stale sprint table).
+-- MED-04–06. V14 follows the already deployed V13__notifications.
+-- Do not backfill V12 on a production database already migrated to V13.
 ALTER TABLE circles
     ADD COLUMN escalation_minutes INTEGER NOT NULL DEFAULT 30
     CONSTRAINT circles_escalation_minutes_range CHECK (escalation_minutes BETWEEN 1 AND 240);

@@ -81,7 +81,7 @@ public class IntakeService {
         if (idempotencyKey == null) throw IntakeProblem.invalid("Idempotency-Key required");
         UUID actorId = authorize(circleId, actorEmail);
         Boolean exists = jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM medications WHERE id = ? AND circle_id = ?)",
+                "SELECT EXISTS(SELECT 1 FROM medications WHERE id = ? AND circle_id = ? AND cancelled_at IS NULL)",
                 Boolean.class, request.medicationId(), circleId);
         if (!Boolean.TRUE.equals(exists)) throw IntakeProblem.notFound();
         Boolean asNeeded = jdbc.query("""
@@ -90,7 +90,7 @@ public class IntakeService {
                                      to_jsonb(ms)->>'asNeeded', 'false')::boolean), false)
                 FROM medications m
                 JOIN medication_schedules ms ON ms.medication_id = m.id
-                WHERE m.id = ? AND m.circle_id = ?
+                WHERE m.id = ? AND m.circle_id = ? AND m.cancelled_at IS NULL
                 """, rs -> rs.next() ? rs.getBoolean(1) : false, request.medicationId(), circleId);
         if (!Boolean.TRUE.equals(asNeeded)) {
             throw IntakeProblem.invalid("Препарат не предназначен для приёма по необходимости");
