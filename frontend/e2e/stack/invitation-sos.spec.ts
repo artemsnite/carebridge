@@ -32,7 +32,9 @@ test('приглашение и тревога между двумя участ�
   await boris.getByRole('link', { name: 'Создать аккаунт и вступить' }).click()
   await register(boris, 'Борис', borisEmail, invite)
   await boris.goto(await linkFromMail(borisEmail, '/verify-email'))
+  await expect(boris.getByRole('heading', { name: 'Почта подтверждена' })).toBeVisible()
   await boris.goto(invite)
+  await expect(boris.getByRole('button', { name: 'Вступить в круг' })).toBeVisible()
   await boris.getByRole('button', { name: 'Вступить в круг' }).click()
   await expect(boris).toHaveURL(new RegExp(`/circles/${circleId}/today`))
 
