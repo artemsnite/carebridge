@@ -1,6 +1,8 @@
 package ru.mipt.carebridge.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import ru.mipt.carebridge.entity.SosAlert;
 
 import java.util.List;
@@ -19,6 +21,7 @@ public interface SosAlertRepository
             UUID circleId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<SosAlert> findByIdAndCircleId(
             UUID id,
             UUID circleId
