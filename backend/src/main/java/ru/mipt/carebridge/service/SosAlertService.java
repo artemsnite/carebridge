@@ -28,17 +28,20 @@ public class SosAlertService {
     private final PermissionMatrix permissionMatrix;
     private final UserRepository userRepository;
     private final SosResponseRepository sosResponseRepository;
+    private final SosDispatchService sosDispatchService;
 
     public SosAlertService(
             SosAlertRepository sosAlertRepository,
             PermissionMatrix permissionMatrix,
             UserRepository userRepository,
-            SosResponseRepository sosResponseRepository
+            SosResponseRepository sosResponseRepository,
+            SosDispatchService sosDispatchService
     ) {
         this.sosAlertRepository = sosAlertRepository;
         this.permissionMatrix = permissionMatrix;
         this.userRepository = userRepository;
         this.sosResponseRepository = sosResponseRepository;
+        this.sosDispatchService = sosDispatchService;
     }
 
     @Transactional
@@ -72,7 +75,9 @@ public class SosAlertService {
         alert.setComment(request == null ? null : request.getComment());
         alert.setCreatedAt(Instant.now());
 
-        return toResponse(sosAlertRepository.save(alert));
+        SosAlert saved = sosAlertRepository.save(alert);
+        sosDispatchService.sendInitial(saved);
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +134,7 @@ public class SosAlertService {
         alert.setStatus(SosStatus.CANCELLED);
         alert.setCancelledAt(now);
         alert.setCancelledBy(user.getId());
+        sosDispatchService.skipPendingRepeat(alertId);
 
         return toResponse(sosAlertRepository.save(alert));
     }
@@ -159,6 +165,7 @@ public class SosAlertService {
         alert.setResolvedAt(Instant.now());
         alert.setResolvedBy(user.getId());
         alert.setResolutionComment(resolutionComment);
+        sosDispatchService.skipPendingRepeat(alertId);
 
         return toResponse(sosAlertRepository.save(alert));
     }
@@ -243,6 +250,9 @@ public class SosAlertService {
         savedResponse.setRespondedAt(Instant.now());
 
         sosResponseRepository.save(savedResponse);
+        if (kind == SosResponseKind.GOING) {
+            sosDispatchService.skipPendingRepeat(alertId);
+        }
 
         return toResponse(alert);
     }

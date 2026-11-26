@@ -23,6 +23,7 @@ import ru.mipt.carebridge.repository.SosResponseRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.service.PermissionMatrix;
 import ru.mipt.carebridge.service.SosAlertService;
+import ru.mipt.carebridge.service.SosDispatchService;
 
 import java.time.Instant;
 import java.util.List;
@@ -48,6 +49,9 @@ class SosAlertServiceTests {
 
     @Mock
     private SosResponseRepository sosResponseRepository;
+
+    @Mock
+    private SosDispatchService sosDispatchService;
 
     @InjectMocks
     private SosAlertService sosAlertService;
@@ -108,6 +112,7 @@ class SosAlertServiceTests {
         assertEquals(idempotencyKey, savedAlert.getIdempotencyKey());
         assertEquals(SosStatus.ACTIVE, savedAlert.getStatus());
         assertNotNull(savedAlert.getCreatedAt());
+        verify(sosDispatchService).sendInitial(savedAlert);
     }
 
     @Test
@@ -132,6 +137,7 @@ class SosAlertServiceTests {
         assertNotNull(response);
 
         verify(sosAlertRepository, never()).save(any(SosAlert.class));
+        verifyNoInteractions(sosDispatchService);
     }
 
     @Test
