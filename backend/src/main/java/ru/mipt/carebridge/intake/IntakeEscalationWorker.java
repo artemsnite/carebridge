@@ -99,8 +99,7 @@ public class IntakeEscalationWorker {
                     ORDER BY user_id
                     """, (rs, row) -> rs.getObject(1, UUID.class), intake.circleId());
         }
-        // Use the circle's short label when it is a suitable relationship label.
-        // Otherwise avoid gendered wording and a full personal name.
+        // Временно используем имя круга, пока нет отдельного короткого имени подопечного.
         String person = intake.circleName();
         boolean isMama = person != null && person.trim().equalsIgnoreCase("Мама");
         String title = wave == 0

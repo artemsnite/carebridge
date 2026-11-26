@@ -29,10 +29,10 @@ public class IntakeService {
     @Transactional(readOnly = true)
     public List<IntakeResponse> list(UUID circleId, LocalDate requestedDate, String actorEmail) {
         authorize(circleId, actorEmail);
-        ZoneId zone = zone(circleId);
-        LocalDate date = requestedDate == null ? LocalDate.now(zone) : requestedDate;
-        Instant from = date.atStartOfDay(zone).toInstant();
-        Instant until = date.plusDays(1).atStartOfDay(zone).toInstant();
+        CircleContext context = circleContext(circleId);
+        LocalDate date = requestedDate == null ? LocalDate.now(context.zone()) : requestedDate;
+        Instant from = date.atStartOfDay(context.zone()).toInstant();
+        Instant until = date.plusDays(1).atStartOfDay(context.zone()).toInstant();
         return jdbc.query("""
                 SELECT i.*, m.name AS medication_name, m.dosage AS dosage,
                        to_jsonb(m)->>'amount' AS amount,
@@ -43,7 +43,7 @@ public class IntakeService {
                 LEFT JOIN users u ON u.id = i.marked_by
                 WHERE i.circle_id = ? AND i.scheduled_at >= ? AND i.scheduled_at < ?
                 ORDER BY i.scheduled_at, i.id
-                """, (rs, row) -> map(rs, zone), circleId, Timestamp.from(from), Timestamp.from(until));
+                """, (rs, row) -> map(rs, context), circleId, Timestamp.from(from), Timestamp.from(until));
     }
 
     @Transactional
@@ -126,6 +126,7 @@ public class IntakeService {
     }
 
     private IntakeResponse get(UUID circleId, UUID id) {
+        CircleContext context = circleContext(circleId);
         List<IntakeResponse> matches = jdbc.query("""
                 SELECT i.*, m.name AS medication_name, m.dosage AS dosage,
                        to_jsonb(m)->>'amount' AS amount,
@@ -135,14 +136,13 @@ public class IntakeService {
                 JOIN medications m ON m.id = i.medication_id
                 LEFT JOIN users u ON u.id = i.marked_by
                 WHERE i.circle_id = ? AND i.id = ?
-                """, (rs, idx) -> map(rs, zone(circleId)), circleId, id);
+                """, (rs, idx) -> map(rs, context), circleId, id);
         if (matches.isEmpty()) throw IntakeProblem.notFound();
         return matches.get(0);
     }
 
-    private IntakeResponse map(java.sql.ResultSet rs, ZoneId zone) throws java.sql.SQLException {
+    private IntakeResponse map(java.sql.ResultSet rs, CircleContext context) throws java.sql.SQLException {
         UUID id = rs.getObject("id", UUID.class);
-        UUID circleId = rs.getObject("circle_id", UUID.class);
         Instant at = rs.getTimestamp("scheduled_at").toInstant();
         IntakeStatus status = IntakeStatus.valueOf(rs.getString("status"));
         UUID markedBy = rs.getObject("marked_by", UUID.class);
@@ -150,48 +150,55 @@ public class IntakeService {
                 : new IntakeResponse.UserRef(markedBy, rs.getString("marked_by_name"));
         int lastWave = rs.getInt("last_wave");
         Timestamp marked = rs.getTimestamp("marked_at");
-        int interval = jdbc.queryForObject("SELECT escalation_minutes FROM circles WHERE id = ?",
-                Integer.class, circleId);
         List<IntakeResponse.EscalationStep> escalation = new java.util.ArrayList<>();
         if (!rs.getBoolean("as_needed")) {
             for (int wave = 0; wave <= 2; wave++) {
-                if (status == IntakeStatus.TAKEN || status == IntakeStatus.SKIPPED) {
-                    if (wave > lastWave) break; // Marking removes future planned steps.
-                }
+                if ((status == IntakeStatus.TAKEN || status == IntakeStatus.SKIPPED)
+                        && wave > lastWave) break;
                 List<IntakeResponse.UserRef> recipients = switch (wave) {
-                    case 0 -> {
-                        List<IntakeResponse.UserRef> recipient = members(circleId, "RECIPIENT");
-                        yield recipient.isEmpty() ? members(circleId, "OWNER") : recipient;
-                    }
-                    case 1 -> members(circleId, "OWNER");
-                    default -> jdbc.query("""
-                            SELECT u.id, u.name FROM circle_members cm
-                            JOIN users u ON u.id = cm.user_id WHERE cm.circle_id = ?
-                            ORDER BY u.name
-                            """, (row, index) -> new IntakeResponse.UserRef(
-                            row.getObject("id", UUID.class), row.getString("name")), circleId);
+                    case 0 -> context.reminderRecipients();
+                    case 1 -> context.owners();
+                    default -> context.escalationRecipients();
                 };
                 escalation.add(new IntakeResponse.EscalationStep(wave,
-                        at.plus((long) wave * interval, java.time.temporal.ChronoUnit.MINUTES),
+                        at.plus((long) wave * context.escalationMinutes(), java.time.temporal.ChronoUnit.MINUTES),
                         wave <= lastWave, recipients));
             }
         }
         return new IntakeResponse(id, rs.getObject("medication_id", UUID.class),
                 rs.getString("medication_name"), rs.getString("dosage"),
                 rs.getString("amount"), rs.getString("meal_relation"),
-                at, at.atZone(zone).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), status, marker,
+                at, at.atZone(context.zone()).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), status, marker,
                 marked == null ? null : marked.toInstant(), rs.getString("note"),
                 List.copyOf(escalation));
     }
 
-    private List<IntakeResponse.UserRef> members(UUID circleId, String role) {
-        return jdbc.query("""
-                SELECT u.id, u.name FROM circle_members cm
-                JOIN users u ON cm.user_id = u.id
-                WHERE cm.circle_id = ? AND cm.role::text = ?
-                ORDER BY u.name
-                """, (row, idx) -> new IntakeResponse.UserRef(
-                row.getObject("id", UUID.class), row.getString("name")), circleId, role);
+    private CircleContext circleContext(UUID circleId) {
+        CircleSettings settings = jdbc.queryForObject("""
+                SELECT time_zone, escalation_minutes FROM circles WHERE id = ?
+                """, (rs, idx) -> new CircleSettings(
+                ZoneId.of(rs.getString("time_zone")), rs.getInt("escalation_minutes")), circleId);
+        List<CircleMember> members = jdbc.query("""
+                SELECT u.id, u.name, cm.role::text AS role
+                FROM circle_members cm
+                JOIN users u ON u.id = cm.user_id
+                WHERE cm.circle_id = ?
+                ORDER BY u.name, u.id
+                """, (rs, idx) -> new CircleMember(
+                new IntakeResponse.UserRef(rs.getObject("id", UUID.class), rs.getString("name")),
+                rs.getString("role")), circleId);
+
+        List<IntakeResponse.UserRef> owners = members.stream()
+                .filter(member -> member.role().equals("OWNER"))
+                .map(CircleMember::user).toList();
+        List<IntakeResponse.UserRef> recipients = members.stream()
+                .filter(member -> member.role().equals("RECIPIENT"))
+                .map(CircleMember::user).toList();
+        List<IntakeResponse.UserRef> escalationRecipients = members.stream()
+                .filter(member -> !member.role().equals("RECIPIENT"))
+                .map(CircleMember::user).toList();
+        return new CircleContext(settings.zone(), settings.escalationMinutes(),
+                recipients.isEmpty() ? owners : recipients, owners, escalationRecipients);
     }
 
     private UUID authorize(UUID circleId, String email) {
@@ -201,11 +208,14 @@ public class IntakeService {
         return actor.getId();
     }
 
-    private ZoneId zone(UUID circleId) {
-        String timeZone = jdbc.queryForObject("SELECT time_zone FROM circles WHERE id = ?",
-                String.class, circleId);
-        return ZoneId.of(timeZone);
-    }
+    private record CircleSettings(ZoneId zone, int escalationMinutes) { }
+
+    private record CircleMember(IntakeResponse.UserRef user, String role) { }
+
+    private record CircleContext(ZoneId zone, int escalationMinutes,
+                                 List<IntakeResponse.UserRef> reminderRecipients,
+                                 List<IntakeResponse.UserRef> owners,
+                                 List<IntakeResponse.UserRef> escalationRecipients) { }
 
     private record IntakeState(Instant scheduledAt, IntakeStatus status) { }
 }

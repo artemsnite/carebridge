@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,9 +28,12 @@ import java.sql.Connection;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -147,6 +151,57 @@ class IntakeEscalationIntegrationTests {
         assertEquals(1, count("INTAKE_ESCALATION"));
         tick(workerAt(scheduled.plusSeconds(61 * 60)));
         assertEquals(3, count("INTAKE_ESCALATION")); // owner wave 1 + owner/caregiver wave 2
+    }
+
+    @Test
+    void apiEscalationMatchesRecipientsForMultipleIntakes() {
+        Instant scheduled = Instant.parse("2026-11-22T13:00:00Z");
+        var scenario = setup(scheduled);
+        jdbc.update("""
+                INSERT INTO intakes (id, circle_id, medication_id, scheduled_at)
+                VALUES (?, ?, ?, ?)
+                """, UUID.randomUUID(), scenario.circleId(), scenario.medicationId(),
+                Timestamp.from(scheduled.plusSeconds(3600)));
+
+        var repository = mock(UserRepository.class);
+        var owner = new User();
+        owner.setId(scenario.owner());
+        owner.setEmail("owner@example.test");
+        when(repository.findByEmail("owner@example.test")).thenReturn(Optional.of(owner));
+        var permissions = mock(PermissionMatrix.class);
+        when(permissions.require(scenario.circleId(), scenario.owner(),
+                PermissionMatrix.Section.CIRCLE, PermissionMatrix.Action.READ))
+                .thenReturn(CircleRole.OWNER);
+
+        var monitoredJdbc = spy(jdbc);
+        var service = new IntakeService(monitoredJdbc, repository, permissions);
+        List<IntakeResponse> intakes = service.list(scenario.circleId(),
+                LocalDate.of(2026, 11, 22), "owner@example.test");
+        assertEquals(2, intakes.size());
+        for (var intake : intakes) {
+            assertEquals(Set.of(scenario.recipient()), ids(intake.escalation().get(0)));
+            assertEquals(Set.of(scenario.owner()), ids(intake.escalation().get(1)));
+            assertEquals(Set.of(scenario.owner(), scenario.caregiver()),
+                    ids(intake.escalation().get(2)));
+        }
+        long settingsReads = mockingDetails(monitoredJdbc).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("queryForObject"))
+                .filter(call -> call.getArguments().length > 0
+                        && String.valueOf(call.getArguments()[0]).contains("FROM circles WHERE id"))
+                .count();
+        long membersReads = mockingDetails(monitoredJdbc).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("query"))
+                .filter(call -> call.getArguments().length > 1
+                        && call.getArguments()[1] instanceof RowMapper)
+                .filter(call -> String.valueOf(call.getArguments()[0]).contains("FROM circle_members cm"))
+                .count();
+        assertEquals(1L, settingsReads);
+        assertEquals(1L, membersReads);
+    }
+
+    private Set<UUID> ids(IntakeResponse.EscalationStep step) {
+        return step.recipients().stream().map(IntakeResponse.UserRef::id)
+                .collect(Collectors.toSet());
     }
 
     @Test
