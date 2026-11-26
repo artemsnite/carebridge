@@ -26,9 +26,7 @@ class TelegramEndpointTests(unittest.IsolatedAsyncioTestCase):
 
     async def post_message(self, body, token=TEST_TOKEN):
         return await self.client.post(
-            "/internal/messages",
-            json=body,
-            headers={"X-Internal-Token": token},
+            "/internal/messages", json=body, headers={"X-Internal-Token": token}
         )
 
     async def test_rejects_invalid_token(self):
@@ -45,77 +43,32 @@ class TelegramEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 401)
         self.bot.send_message.assert_not_awaited()
 
-    async def test_sends_plain_text(self):
-        response = await self.post_message(
-            {"chatId": 12345, "text": "Тестовое сообщение"}
-        )
+    async def test_sends_medication_reminder_without_changes(self):
+        text = "Маме пора принять Метформин.\nОтметьте приём в CareBridge."
+        response = await self.post_message({"chatId": 12345, "text": text})
         self.assertEqual(response.status, 202)
-        self.bot.send_message.assert_awaited_once_with(
-            chat_id=12345, text="Тестовое сообщение"
-        )
+        self.bot.send_message.assert_awaited_once_with(chat_id=12345, text=text)
 
-    async def test_sends_reminder(self):
-        response = await self.post_message({
-            "chatId": 12345,
-            "template": "INTAKE_REMINDER",
-            "parameters": {"medicationName": "Метформин", "personDative": "Маме"},
-        })
+    async def test_sends_medication_escalation_without_changes(self):
+        text = "Мама не отметила Метформин. Далее напишем Олегу."
+        response = await self.post_message({"chatId": 12345, "text": text})
         self.assertEqual(response.status, 202)
-        self.bot.send_message.assert_awaited_once_with(
-            chat_id=12345,
-            text="Маме пора принять Метформин.\nОтметьте приём в CareBridge.",
-        )
+        self.bot.send_message.assert_awaited_once_with(chat_id=12345, text=text)
 
-    async def test_sends_owner_escalation(self):
-        response = await self.post_message({
-            "chatId": -10012345,
-            "template": "INTAKE_ESCALATION_OWNER",
-            "parameters": {
-                "medicationName": "Метформин",
-                "personName": "Мама",
-                "personGender": "female",
-                "nextRecipientDative": "Олегу",
-            },
-        })
+    async def test_sends_sos_without_changes(self):
+        text = "Сигнал SOS: Галина Ивановна\nАдрес: ул. Примерная, д. 1"
+        response = await self.post_message({"chatId": -10012345, "text": text})
         self.assertEqual(response.status, 202)
-        self.bot.send_message.assert_awaited_once()
-        text = self.bot.send_message.await_args.kwargs["text"]
-        self.assertIn("Мама не отметила Метформин", text)
-        self.assertIn("напишем Олегу", text)
-        self.assertNotIn("позвоним", text)
+        self.bot.send_message.assert_awaited_once_with(chat_id=-10012345, text=text)
 
-    async def test_sends_sos_with_address(self):
-        response = await self.post_message({
-            "chatId": 45,
-            "template": "SOS_ALERT",
-            "parameters": {
-                "personName": "Галине Ивановне",
-                "address": "ул. Примерная, д. 1",
-            },
-        })
+    async def test_sends_repeat_sos_without_changes(self):
+        text = "Повторное напоминание о SOS. Пока никто не ответил «Еду»."
+        response = await self.post_message({"chatId": 45, "text": text})
         self.assertEqual(response.status, 202)
-        text = self.bot.send_message.await_args.kwargs["text"]
-        self.assertTrue(text.startswith("Сигнал SOS: Галине Ивановне нужна помощь."))
-        self.assertIn("Адрес: ул. Примерная, д. 1", text)
-        self.assertIn("«Еду»", text)
-        self.assertNotIn("позвоним", text)
-
-    async def test_sends_repeat_sos(self):
-        response = await self.post_message({
-            "chatId": 45,
-            "template": "SOS_REPEAT",
-            "parameters": {
-                "personName": "Галине Ивановне",
-                "address": "ул. Примерная, д. 1",
-            },
-        })
-        self.assertEqual(response.status, 202)
-        text = self.bot.send_message.await_args.kwargs["text"]
-        self.assertTrue(text.startswith("Напоминание о SOS"))
-        self.assertIn("Пока никто не ответил «Еду»", text)
+        self.bot.send_message.assert_awaited_once_with(chat_id=45, text=text)
 
     async def test_rejects_invalid_payload_without_sending(self):
-        cases = [
+        invalid = [
             {"chatId": 45, "text": ""},
             {"chatId": 45, "text": 42},
             {"chatId": 45, "text": "x" * 4097},
@@ -123,19 +76,18 @@ class TelegramEndpointTests(unittest.IsolatedAsyncioTestCase):
             {"chatId": True, "text": "hello"},
             {"chatId": 1.5, "text": "hello"},
             {"chatId": 45},
-            {"chatId": 45, "template": "UNKNOWN", "parameters": {}},
-            {"chatId": 45, "template": "SOS_ALERT", "parameters": {"personName": "Мама"}},
-            {"chatId": 45, "template": "SOS_ALERT", "parameters": None},
-            {"chatId": 45, "text": "hi", "template": "SOS_ALERT", "parameters": {}},
+            {"chatId": 45, "template": "SOS_ALERT", "parameters": {}},
+            {"chatId": 45, "text": "hi", "template": "SOS_ALERT"},
+            ["not", "an", "object"],
         ]
-        for payload in cases:
+        for payload in invalid:
             with self.subTest(payload=repr(payload)[:120]):
                 response = await self.post_message(payload)
                 self.assertEqual(response.status, 400)
         self.bot.send_message.assert_not_awaited()
 
     async def test_bot_failure_returns_502(self):
-        self.bot.send_message.side_effect = RuntimeError("fake telegram unavailable")
+        self.bot.send_message.side_effect = RuntimeError("Telegram unavailable")
         with patch("http_messages.LOGGER.exception"):
             response = await self.post_message({"chatId": 45, "text": "hello"})
         self.assertEqual(response.status, 502)

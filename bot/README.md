@@ -1,6 +1,6 @@
 # CareBridge — Telegram-бот
 
-Бот работает на Python 3.12, aiogram 3 и aiohttp. Получает сообщения от бэкенда через `POST /internal/messages` и отправляет их в Telegram.
+Бот работает на Python 3.12, aiogram 3 и aiohttp. Принимает сообщения от бэкенда через `POST /internal/messages` и отправляет их в Telegram.
 
 ## Запуск
 
@@ -17,31 +17,11 @@ uv run python main.py
 
 Эндпоинт требует заголовок `X-Internal-Token` со значением `INTERNAL_API_TOKEN`.
 
-Старый формат запросов остаётся доступен:
-
 ```json
 {"chatId": 123456, "text": "Маме пора принять Метформин"}
 ```
 
-Для новых сообщений можно передать шаблон:
-
-```json
-{
-  "chatId": 123456,
-  "template": "INTAKE_REMINDER",
-  "parameters": {"medicationName": "Метформин", "personDative": "Маме"}
-}
-```
-
-| Шаблон | Обязательные параметры | Дополнительные параметры |
-|---|---|---|
-| `INTAKE_REMINDER` | `medicationName` | `personDative` |
-| `INTAKE_ESCALATION_OWNER` | `medicationName` | `personName`, `personGender`, `nextRecipientDative` |
-| `INTAKE_ESCALATION_CIRCLE` | `medicationName` | `personName`, `personGender` |
-| `SOS_ALERT` | `personName`, `address` | — |
-| `SOS_REPEAT` | `personName`, `address` | — |
-
-`personDative` и `nextRecipientDative` передаются уже в нужном падеже. Для `personGender` доступны `female`, `male`, `neutral` (по умолчанию). Бот не изменяет имена и не отправляет сообщения о телефонных звонках.
+Тексты напоминаний, эскалаций и SOS формирует бэкенд. Бот отправляет их без изменений. Формат `template` / `parameters` не используется.
 
 Ответы эндпоинта: `202` — Telegram API принял сообщение, `400` — неверные данные, `401` — неверный токен, `502` — ошибка отправки.
 
@@ -49,7 +29,7 @@ uv run python main.py
 
 ```bash
 cd bot
-uv run python -m unittest discover -v
+uv run python -m unittest discover
 ```
 
-В тестах Telegram заменён на `AsyncMock`. Тексты сверены с правилами Voice, перенесёнными в `frontend/src/components/design-system/brand-section.tsx`, и сценарием `docs/sprints/sprint-4.md`. Оригинал Claude Design требует отдельной проверки. Для использования новых шаблонов бэкенду потребуется передавать `template` и `parameters`; существующий вызов с `text` продолжает работать.
+Тесты используют `AsyncMock` и не обращаются к Telegram API.

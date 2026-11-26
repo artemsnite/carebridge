@@ -1,10 +1,7 @@
 import hmac
 import logging
-from collections.abc import Mapping
 
 from aiohttp import web
-
-from message_templates import TemplateValidationError, render_message, validate_message_text
 
 
 LOGGER = logging.getLogger(__name__)
@@ -13,29 +10,23 @@ INTERNAL_TOKEN_KEY = web.AppKey("internal_token", str)
 
 
 def _read_request(data: object) -> tuple[int, str]:
-    if not isinstance(data, dict):
-        raise TemplateValidationError("Body must be an object")
+    if not isinstance(data, dict) or "template" in data or "parameters" in data:
+        raise ValueError("Invalid request")
 
     chat_id = data.get("chatId")
     if isinstance(chat_id, bool) or not isinstance(chat_id, (int, str)):
-        raise TemplateValidationError("Invalid chatId")
+        raise ValueError("Invalid chatId")
+
     try:
         parsed_id = int(chat_id)
     except ValueError as exc:
-        raise TemplateValidationError("Invalid chatId") from exc
-    if parsed_id == 0:
-        raise TemplateValidationError("Invalid chatId")
+        raise ValueError("Invalid chatId") from exc
 
-    if "text" in data:
-        if "template" in data or "parameters" in data:
-            raise TemplateValidationError("Provide text or template, not both")
-        return parsed_id, validate_message_text(data["text"])
+    text = data.get("text")
+    if parsed_id == 0 or not isinstance(text, str) or not text.strip() or len(text) > 4096:
+        raise ValueError("Invalid message")
 
-    if "template" not in data or "parameters" not in data:
-        raise TemplateValidationError("Missing message body")
-    if not isinstance(data["parameters"], Mapping):
-        raise TemplateValidationError("Parameters must be an object")
-    return parsed_id, render_message(data["template"], data["parameters"])
+    return parsed_id, text
 
 
 async def send_message_handler(request: web.Request) -> web.Response:
