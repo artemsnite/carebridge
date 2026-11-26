@@ -149,12 +149,18 @@ class SosDispatchIntegrationTests {
     }
 
     @Test
-    void otherResponsesDoNotStopRepeat() {
+    void repeatExcludesMembersWhoAlreadyResponded() {
         var alert = sos.create(circleId, UUID.randomUUID(), null, authorEmail);
         sos.respond(circleId, alert.getId(), SosResponseKind.CALLING, caregiverEmail);
+        sos.respond(circleId, alert.getId(), SosResponseKind.UNAVAILABLE, "relative@example.test");
 
         assertEquals(1, process(createdAt(alert.getId()).plusSeconds(181)));
-        assertEquals(6, telegram.messages().size());
+        assertEquals(4, telegram.messages().size());
+        assertEquals(List.of(102L), telegram.messages().stream().skip(3).map(Sent::chatId).toList());
+        assertEquals(1, count("SELECT count(*) FROM notifications WHERE channel = 'TELEGRAM' AND event_key = ?",
+                "sos:" + alert.getId() + ":repeat"));
+        assertEquals(2, count("SELECT count(*) FROM notifications WHERE channel = 'APP' AND event_key = ?",
+                "sos:" + alert.getId() + ":repeat"));
     }
 
     @Test

@@ -108,10 +108,15 @@ public class SosDispatchService {
         String key = "sos:" + alertId + (repeat ? ":repeat" : ":initial");
 
         List<UUID> recipients = jdbc.query("""
-                SELECT user_id FROM circle_members
-                WHERE circle_id = ? AND user_id <> ?
-                ORDER BY user_id
-                """, (rs, rowNum) -> rs.getObject("user_id", UUID.class), circleId, authorId);
+                SELECT cm.user_id FROM circle_members cm
+                WHERE cm.circle_id = ? AND cm.user_id <> ?
+                  AND (? = false OR NOT EXISTS (
+                      SELECT 1 FROM sos_responses r
+                      WHERE r.alert_id = ? AND r.user_id = cm.user_id
+                  ))
+                ORDER BY cm.user_id
+                """, (rs, rowNum) -> rs.getObject("user_id", UUID.class), circleId, authorId,
+                repeat, alertId);
 
         for (UUID recipient : recipients) {
             notifications.dispatch(new NotificationEvent(

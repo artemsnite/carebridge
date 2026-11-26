@@ -4,6 +4,10 @@
 # а это отключает автоподключение override-файла.
 
 services:
+  backend:
+    environment:
+      SOS_REPEAT_DELAY_MS: ${SOS_REPEAT_DELAY_MS:-30000}
+
   postgres:
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
