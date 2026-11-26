@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 import logging
 import os
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -11,6 +10,8 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 from dotenv import load_dotenv
+
+from http_messages import BOT_KEY, INTERNAL_TOKEN_KEY, send_message_handler
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -115,39 +116,14 @@ async def start_handler(message: Message):
         )
 
 
-async def send_message_handler(request: web.Request):
-    supplied_token = request.headers.get("X-Internal-Token", "")
-
-    if not hmac.compare_digest(supplied_token, INTERNAL_TOKEN):
-        raise web.HTTPUnauthorized()
-
-    try:
-        data = await request.json()
-        chat_id = int(data["chatId"])
-        text = str(data["text"])
-        if not text.strip():
-            raise ValueError("Empty message")
-    except (ValueError, KeyError, TypeError):
-        raise web.HTTPBadRequest(text="Invalid request")
-
-    bot: Bot = request.app["bot"]
-
-    try:
-        await bot.send_message(chat_id=chat_id, text=text)
-    except Exception:
-        logging.exception("Не удалось отправить сообщение Telegram")
-        raise web.HTTPBadGateway()
-
-    return web.Response(status=202)
-
-
 async def main():
     proxy_url = build_proxy_url()
     session = ProxySession(proxy_url) if proxy_url else None
     bot = Bot(token=TOKEN, session=session)
 
     app = web.Application()
-    app["bot"] = bot
+    app[BOT_KEY] = bot
+    app[INTERNAL_TOKEN_KEY] = INTERNAL_TOKEN
     app.router.add_post("/internal/messages", send_message_handler)
 
     runner = web.AppRunner(app)

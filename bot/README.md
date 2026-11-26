@@ -1,33 +1,35 @@
 # CareBridge — Telegram-бот
 
-Бот уведомлений на Python 3.12 и [aiogram](https://docs.aiogram.dev/) 3. Работает через long polling,
-отдельного порта не открывает. Подробнее об устройстве системы — в [../docs/architecture.md](../docs/architecture.md).
+Бот работает на Python 3.12, aiogram 3 и aiohttp. Принимает сообщения от бэкенда через `POST /internal/messages` и отправляет их в Telegram.
 
-## Команды
-
-Зависимости ставит [uv](https://docs.astral.sh/uv/), версия Python берётся из `.python-version`.
+## Запуск
 
 ```bash
-cp .env.example .env              # затем вписать токен бота
-uv sync                           # установка зависимостей
-uv run python bot.py              # запуск
-docker compose up --build bot     # запуск в контейнере (из корня репозитория)
+cd bot
+cp .env.example .env
+uv sync
+uv run python main.py
 ```
 
-## Настройки
+В `.env` нужны `BOT_TOKEN` и `INTERNAL_API_TOKEN`. Из корня проекта можно запустить `docker compose up --build bot`.
 
-Параметры читаются из переменных окружения или из файла `.env`:
+## Отправка сообщений
 
-| Переменная | Описание |
-|---|---|
-| `BOT_TOKEN` | токен бота от [@BotFather](https://t.me/BotFather); без него бот не запустится |
+Эндпоинт требует заголовок `X-Internal-Token` со значением `INTERNAL_API_TOKEN`.
 
-## Структура
-
+```json
+{"chatId": 123456, "text": "Маме пора принять Метформин"}
 ```
-main.py            точка входа: диспетчер, обработчики, запуск polling
-pyproject.toml    зависимости (aiogram, python-dotenv)
-uv.lock           зафиксированные версии
-Dockerfile        образ на python:3.12-slim, зависимости через uv
-.env.example      пример настроек
+
+Тексты напоминаний, эскалаций и SOS формирует бэкенд. Бот отправляет их без изменений. Формат `template` / `parameters` не используется.
+
+Ответы эндпоинта: `202` — Telegram API принял сообщение, `400` — неверные данные, `401` — неверный токен, `502` — ошибка отправки.
+
+## Тесты
+
+```bash
+cd bot
+uv run python -m unittest discover
 ```
+
+Тесты используют `AsyncMock` и не обращаются к Telegram API.
