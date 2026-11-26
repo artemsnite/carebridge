@@ -11,7 +11,9 @@ uv sync
 uv run python main.py
 ```
 
-В `.env` нужны `BOT_TOKEN` и `INTERNAL_API_TOKEN`. Из корня проекта можно запустить `docker compose up --build bot`.
+В `.env` нужны `BOT_TOKEN` и `INTERNAL_API_TOKEN`. Это `bot/.env` — только для запуска без Docker.
+
+В Docker (`docker compose up --build bot` из корня проекта) бот берёт `BOT_TOKEN`, `INTERNAL_API_TOKEN` и `PROXY_*` из корневого `.env`, а на сервере — из переменных Coolify. `bot/.env` в образ не попадает.
 
 ## Отправка сообщений
 

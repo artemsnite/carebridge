@@ -84,9 +84,16 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-GK000000000000000000000000}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       S3_BUCKET: ${S3_BUCKET:-carebridge}
+      # по умолчанию письма ловит mailpit; на сервере — настоящий SMTP с логином
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@carebridge.local}
       APP_URL: ${APP_URL:-http://localhost:8080}
+      SPRING_FLYWAY_OUT_OF_ORDER: ${SPRING_FLYWAY_OUT_OF_ORDER:-false}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN must be set}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?TELEGRAM_BOT_USERNAME must be set}
       TELEGRAM_BOT_INTERNAL_URL: http://bot:8000
@@ -112,10 +119,13 @@ services:
   # Telegram бот уведомлений
   bot:
     build: ./bot
-    env_file:
-      - path: ./bot/.env
-        required: false
+    # все настройки — из корневого .env (локально) или переменных Coolify (на сервере);
+    # bot/.env нужен только при запуске бота без Docker
     environment:
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      PROXY_URL: ${PROXY_URL:-}
+      PROXY_USER: ${PROXY_USER:-}
+      PROXY_PASSWORD: ${PROXY_PASSWORD:-}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN must be set}
       BACKEND_URL: http://backend:8080
       BOT_PORT: 8000
