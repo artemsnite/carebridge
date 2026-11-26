@@ -18,8 +18,6 @@ function moscowTime(minutes: number) {
  */
 test('приём лекарства: добавить → напоминание → отметка за подопечного', async ({ browser }) => {
   test.setTimeout(6 * 60_000)
-  const time = moscowTime(2)
-  test.skip(time < moscowTime(0), 'около полуночи приём уйдёт на завтра')
 
   const anna = await (await browser.newContext({ timezoneId: 'Europe/Moscow' })).newPage()
   const email = uniqueEmail('anna-meds')
@@ -34,6 +32,11 @@ test('приём лекарства: добавить → напоминание
   await anna.getByLabel('Через сколько напоминать семье').selectOption('1')
   await expect(anna.getByText(/через 1 мин напишем организатору/)).toBeVisible()
 
+  // время считаем прямо перед формой: приём раньше создания препарата не напоминает,
+  // а «через 2 минуты» с округлением вниз даёт запас 1–2 минуты
+  const time = moscowTime(2)
+  test.skip(time < moscowTime(0), 'около полуночи приём уйдёт на завтра')
+
   // добавить препарат через интерфейс
   await anna.goto(`/circles/${circleId}/meds/new`)
   await anna.getByLabel('Название').fill('Метформин')
@@ -47,8 +50,12 @@ test('приём лекарства: добавить → напоминание
 
   // напоминание: приём ждёт отметку, в колокольчике — уведомление
   await anna.goto(`/circles/${circleId}/today`)
-  await expect(anna.getByText('Ждём отметку')).toBeVisible({ timeout: 4 * 60_000 })
-  await expect(anna.getByRole('link', { name: /Уведомления, непрочитанных/ }).first()).toBeVisible({
+  // exact: та же фраза есть в сводке дня — «ждём отметку с 13:00»
+  await expect(anna.getByText('Ждём отметку', { exact: true })).toBeVisible({
+    timeout: 4 * 60_000,
+  })
+  // колокольчик на телефоне («Уведомления, непрочитанных: 1») или пункт в боковой панели
+  await expect(anna.getByRole('link', { name: /Уведомления.*непрочитанных/ }).first()).toBeVisible({
     timeout: 2 * 60_000,
   })
 
@@ -56,6 +63,6 @@ test('приём лекарства: добавить → напоминание
   await anna.getByRole('button', { name: 'Мама приняла' }).click()
   await expect(anna.getByText(/· вы$/)).toBeVisible()
   await anna.reload()
-  await expect(anna.getByText('Принято')).toBeVisible()
+  await expect(anna.getByText('Принято', { exact: true })).toBeVisible()
   await expect(anna.getByText('Ждём отметку')).toHaveCount(0)
 })
