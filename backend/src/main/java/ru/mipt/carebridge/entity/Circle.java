@@ -38,6 +38,9 @@ public class Circle {
     @Column(name = "photo_key", length = 500)
     private String photoKey;
 
+    @Column(name = "escalation_minutes", nullable = false)
+    private int escalationMinutes = 30;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
@@ -109,6 +112,14 @@ public class Circle {
 
     public void setPhotoKey(String photoKey) {
         this.photoKey = photoKey;
+    }
+
+    public int getEscalationMinutes() {
+        return escalationMinutes;
+    }
+
+    public void setEscalationMinutes(int escalationMinutes) {
+        this.escalationMinutes = escalationMinutes;
     }
 
     public UUID getCreatedBy() {

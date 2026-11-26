@@ -2,6 +2,8 @@ package ru.mipt.carebridge.dto;
 
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import java.time.LocalDate;
 
 public class UpdateCircleRequest {
@@ -22,6 +24,10 @@ public class UpdateCircleRequest {
 
     @Size(max = 100)
     private String timeZone;
+
+    @Min(1)
+    @Max(240)
+    private Integer escalationMinutes;
 
     private LocalDate careRecipientBirthDate;
     private boolean careRecipientBirthDateSet;
@@ -48,6 +54,14 @@ public class UpdateCircleRequest {
 
     public void setCareRecipientName(String careRecipientName) {
         this.careRecipientName = careRecipientName;
+    }
+
+    public Integer getEscalationMinutes() {
+        return escalationMinutes;
+    }
+
+    public void setEscalationMinutes(Integer escalationMinutes) {
+        this.escalationMinutes = escalationMinutes;
     }
 
     public String getTimeZone() {

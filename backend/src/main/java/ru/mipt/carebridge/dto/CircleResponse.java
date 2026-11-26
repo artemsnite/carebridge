@@ -20,6 +20,7 @@ public class CircleResponse {
     private CircleRole role;
     private boolean consentRecorded;
     private Integer membersCount;
+    private Integer escalationMinutes;
     private Instant createdAt;
 
     public CircleResponse() {
@@ -43,6 +44,7 @@ public class CircleResponse {
         response.setId(circle.getId());
         response.setName(circle.getName());
         response.setTimeZone(circle.getTimeZone());
+        response.setEscalationMinutes(circle.getEscalationMinutes());
         response.setCareRecipientName(circle.getCareRecipientName());
         response.setCareRecipientBirthDate(circle.getBirthDate());
         response.setCareRecipientAddress(circle.getAddress());
@@ -152,6 +154,14 @@ public class CircleResponse {
 
     public void setConsentRecorded(boolean consentRecorded) {
         this.consentRecorded = consentRecorded;
+    }
+
+    public Integer getEscalationMinutes() {
+        return escalationMinutes;
+    }
+
+    public void setEscalationMinutes(Integer escalationMinutes) {
+        this.escalationMinutes = escalationMinutes;
     }
 
     public Integer getMembersCount() {

@@ -20,6 +20,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
+import ru.mipt.carebridge.intake.IntakeProblem;
 import ru.mipt.carebridge.service.GarageStorageService;
 import ru.mipt.carebridge.service.ProfileService;
 import ru.mipt.carebridge.exception.TelegramLinkCodeInvalidException;
@@ -31,6 +32,19 @@ import java.util.List;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(IntakeProblem.class)
+    public ResponseEntity<ProblemResponse> handleIntakeProblem(
+            IntakeProblem exception, HttpServletRequest request) {
+        return problem(exception.status(),
+                "https://carebridge.ru/problems/intake",
+                switch (exception.status()) {
+                    case BAD_REQUEST -> "Некорректный запрос";
+                    case NOT_FOUND -> "Приём не найден";
+                    case CONFLICT -> "Действие недоступно";
+                    default -> "Ошибка приёма";
+                }, exception.getMessage(), request, List.of());
+    }
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ResponseEntity<ProblemResponse> handleEmailAlreadyRegistered(
