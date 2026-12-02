@@ -1,76 +1,60 @@
 package ru.mipt.carebridge.repository;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
-import ru.mipt.carebridge.dto.NotificationResponse;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import ru.mipt.carebridge.entity.Notification;
 
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
-@Repository
-public class NotificationRepository {
+public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
-    private static final String INBOX = "recipient_id = :recipientId AND channel = 'APP'";
-    private static final String UNREAD = INBOX + " AND read_at IS NULL";
+    List<Notification> findAllByRecipientIdAndChannel(UUID recipientId, String channel, Pageable pageable);
 
-    private final JdbcClient jdbc;
+    List<Notification> findAllByRecipientIdAndChannelAndReadAtIsNull(
+            UUID recipientId, String channel, Pageable pageable
+    );
 
-    public NotificationRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
+    long countByRecipientIdAndChannelAndReadAtIsNull(UUID recipientId, String channel);
 
-    public List<NotificationResponse> list(
-            UUID recipientId, boolean unreadOnly, Instant before, UUID beforeId, int limit
-    ) {
-        String sql = """
-                SELECT id, circle_id, type, title, body, intake_id, alert_id, created_at, read_at
-                FROM notifications
-                WHERE
-                """ + (unreadOnly ? UNREAD : INBOX);
-        if (before != null) {
-            sql += " AND (created_at, id) < (:before, :beforeId)";
-        }
-        var query = jdbc.sql(sql + " ORDER BY created_at DESC, id DESC LIMIT :limit")
-                .param("recipientId", recipientId)
-                .param("limit", limit);
-        if (before != null) {
-            query.param("before", before.atOffset(ZoneOffset.UTC)).param("beforeId", beforeId);
-        }
-        return query.query((rs, row) -> {
-            var readAt = rs.getObject("read_at", OffsetDateTime.class);
-            return new NotificationResponse(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("circle_id", UUID.class),
-                    rs.getString("type"),
-                    rs.getString("title"),
-                    rs.getString("body"),
-                    rs.getObject("intake_id", UUID.class),
-                    rs.getObject("alert_id", UUID.class),
-                    rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                    readAt == null ? null : readAt.toInstant()
-            );
-        }).list();
-    }
+    @Query("""
+        select notification
+        from Notification notification
+        where notification.recipientId = :recipientId
+          and notification.channel = 'APP'
+          and (:unreadOnly = false or notification.readAt is null)
+          and (notification.createdAt, notification.id) < (:before, :beforeId)
+        """)
+    List<Notification> findInboxBefore(
+            @Param("recipientId") UUID recipientId,
+            @Param("unreadOnly") boolean unreadOnly,
+            @Param("before") Instant before,
+            @Param("beforeId") UUID beforeId,
+            Pageable pageable
+    );
 
-    public int countUnread(UUID recipientId) {
-        return jdbc.sql("SELECT count(*) FROM notifications WHERE " + UNREAD)
-                .param("recipientId", recipientId)
-                .query(Integer.class)
-                .single();
-    }
+    @Modifying
+    @Query("""
+        update Notification notification
+        set notification.readAt = instant
+        where notification.recipientId = :recipientId
+          and notification.channel = 'APP'
+          and notification.readAt is null
+        """)
+    void markAllRead(@Param("recipientId") UUID recipientId);
 
-    public void markRead(UUID recipientId, List<UUID> ids) {
-        String sql = "UPDATE notifications SET read_at = now() WHERE " + UNREAD;
-        if (ids != null) {
-            sql += " AND id IN (:ids)";
-        }
-        var update = jdbc.sql(sql).param("recipientId", recipientId);
-        if (ids != null) {
-            update.param("ids", ids);
-        }
-        update.update();
-    }
+    @Modifying
+    @Query("""
+        update Notification notification
+        set notification.readAt = instant
+        where notification.recipientId = :recipientId
+          and notification.channel = 'APP'
+          and notification.readAt is null
+          and notification.id in :ids
+        """)
+    void markRead(@Param("recipientId") UUID recipientId, @Param("ids") List<UUID> ids);
 }
