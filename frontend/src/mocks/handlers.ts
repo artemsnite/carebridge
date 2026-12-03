@@ -7,6 +7,7 @@ import { feedHandlers } from './feed'
 import { intakeHandlers } from './intakes'
 import { medsHandlers } from './meds'
 import { notificationHandlers } from './notifications'
+import { pushHandlers } from './push'
 import { sosHandlers } from './sos'
 import { taskHandlers } from './tasks'
 
@@ -32,5 +33,6 @@ export const handlers: RequestHandler[] = [
   ...diaryHandlers,
   ...taskHandlers,
   ...feedHandlers,
+  ...pushHandlers,
   ...Object.values(generated).flatMap((getMock) => getMock()),
 ]
