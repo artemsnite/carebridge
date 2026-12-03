@@ -29,6 +29,7 @@ import { Route as ElderCircleIdIndexRouteImport } from './routes/elder/$circleId
 import { Route as InviteTokenIndexRouteImport } from './routes/invite/$token/index'
 import { Route as CirclesCircleIdCalendarIndexRouteImport } from './routes/circles/$circleId/calendar/index'
 import { Route as CirclesCircleIdDiaryIndexRouteImport } from './routes/circles/$circleId/diary/index'
+import { Route as CirclesCircleIdFeedIndexRouteImport } from './routes/circles/$circleId/feed/index'
 import { Route as CirclesCircleIdMedsIndexRouteImport } from './routes/circles/$circleId/meds/index'
 import { Route as CirclesCircleIdSettingsIndexRouteImport } from './routes/circles/$circleId/settings/index'
 import { Route as CirclesCircleIdTasksIndexRouteImport } from './routes/circles/$circleId/tasks/index'
@@ -39,6 +40,8 @@ import { Route as CirclesCircleIdDiaryEntryIdIndexRouteImport } from './routes/c
 import { Route as CirclesCircleIdDiaryNewIndexRouteImport } from './routes/circles/$circleId/diary/new/index'
 import { Route as CirclesCircleIdMedsMedicationIdIndexRouteImport } from './routes/circles/$circleId/meds/$medicationId/index'
 import { Route as CirclesCircleIdMedsNewIndexRouteImport } from './routes/circles/$circleId/meds/new/index'
+import { Route as CirclesCircleIdTasksTaskIdIndexRouteImport } from './routes/circles/$circleId/tasks/$taskId/index'
+import { Route as CirclesCircleIdTasksNewIndexRouteImport } from './routes/circles/$circleId/tasks/new/index'
 import { Route as CirclesCircleIdCalendarDutiesDutyIdIndexRouteImport } from './routes/circles/$circleId/calendar/duties/$dutyId/index'
 import { Route as CirclesCircleIdCalendarDutiesNewIndexRouteImport } from './routes/circles/$circleId/calendar/duties/new/index'
 
@@ -144,6 +147,12 @@ const CirclesCircleIdDiaryIndexRoute =
     path: '/diary/',
     getParentRoute: () => CirclesCircleIdRouteRoute,
   } as any)
+const CirclesCircleIdFeedIndexRoute =
+  CirclesCircleIdFeedIndexRouteImport.update({
+    id: '/feed/',
+    path: '/feed/',
+    getParentRoute: () => CirclesCircleIdRouteRoute,
+  } as any)
 const CirclesCircleIdMedsIndexRoute =
   CirclesCircleIdMedsIndexRouteImport.update({
     id: '/meds/',
@@ -204,6 +213,18 @@ const CirclesCircleIdMedsNewIndexRoute =
     path: '/meds/new/',
     getParentRoute: () => CirclesCircleIdRouteRoute,
   } as any)
+const CirclesCircleIdTasksTaskIdIndexRoute =
+  CirclesCircleIdTasksTaskIdIndexRouteImport.update({
+    id: '/tasks/$taskId/',
+    path: '/tasks/$taskId/',
+    getParentRoute: () => CirclesCircleIdRouteRoute,
+  } as any)
+const CirclesCircleIdTasksNewIndexRoute =
+  CirclesCircleIdTasksNewIndexRouteImport.update({
+    id: '/tasks/new/',
+    path: '/tasks/new/',
+    getParentRoute: () => CirclesCircleIdRouteRoute,
+  } as any)
 const CirclesCircleIdCalendarDutiesDutyIdIndexRoute =
   CirclesCircleIdCalendarDutiesDutyIdIndexRouteImport.update({
     id: '/calendar/duties/$dutyId/',
@@ -238,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
+  '/circles/$circleId/feed/': typeof CirclesCircleIdFeedIndexRoute
   '/circles/$circleId/meds/': typeof CirclesCircleIdMedsIndexRoute
   '/circles/$circleId/settings/': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks/': typeof CirclesCircleIdTasksIndexRoute
@@ -248,6 +270,8 @@ export interface FileRoutesByFullPath {
   '/circles/$circleId/diary/new/': typeof CirclesCircleIdDiaryNewIndexRoute
   '/circles/$circleId/meds/$medicationId/': typeof CirclesCircleIdMedsMedicationIdIndexRoute
   '/circles/$circleId/meds/new/': typeof CirclesCircleIdMedsNewIndexRoute
+  '/circles/$circleId/tasks/$taskId/': typeof CirclesCircleIdTasksTaskIdIndexRoute
+  '/circles/$circleId/tasks/new/': typeof CirclesCircleIdTasksNewIndexRoute
   '/circles/$circleId/calendar/duties/$dutyId/': typeof CirclesCircleIdCalendarDutiesDutyIdIndexRoute
   '/circles/$circleId/calendar/duties/new/': typeof CirclesCircleIdCalendarDutiesNewIndexRoute
 }
@@ -268,6 +292,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary': typeof CirclesCircleIdDiaryIndexRoute
+  '/circles/$circleId/feed': typeof CirclesCircleIdFeedIndexRoute
   '/circles/$circleId/meds': typeof CirclesCircleIdMedsIndexRoute
   '/circles/$circleId/settings': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks': typeof CirclesCircleIdTasksIndexRoute
@@ -278,6 +303,8 @@ export interface FileRoutesByTo {
   '/circles/$circleId/diary/new': typeof CirclesCircleIdDiaryNewIndexRoute
   '/circles/$circleId/meds/$medicationId': typeof CirclesCircleIdMedsMedicationIdIndexRoute
   '/circles/$circleId/meds/new': typeof CirclesCircleIdMedsNewIndexRoute
+  '/circles/$circleId/tasks/$taskId': typeof CirclesCircleIdTasksTaskIdIndexRoute
+  '/circles/$circleId/tasks/new': typeof CirclesCircleIdTasksNewIndexRoute
   '/circles/$circleId/calendar/duties/$dutyId': typeof CirclesCircleIdCalendarDutiesDutyIdIndexRoute
   '/circles/$circleId/calendar/duties/new': typeof CirclesCircleIdCalendarDutiesNewIndexRoute
 }
@@ -303,6 +330,7 @@ export interface FileRoutesById {
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/circles/$circleId/calendar/': typeof CirclesCircleIdCalendarIndexRoute
   '/circles/$circleId/diary/': typeof CirclesCircleIdDiaryIndexRoute
+  '/circles/$circleId/feed/': typeof CirclesCircleIdFeedIndexRoute
   '/circles/$circleId/meds/': typeof CirclesCircleIdMedsIndexRoute
   '/circles/$circleId/settings/': typeof CirclesCircleIdSettingsIndexRoute
   '/circles/$circleId/tasks/': typeof CirclesCircleIdTasksIndexRoute
@@ -313,6 +341,8 @@ export interface FileRoutesById {
   '/circles/$circleId/diary/new/': typeof CirclesCircleIdDiaryNewIndexRoute
   '/circles/$circleId/meds/$medicationId/': typeof CirclesCircleIdMedsMedicationIdIndexRoute
   '/circles/$circleId/meds/new/': typeof CirclesCircleIdMedsNewIndexRoute
+  '/circles/$circleId/tasks/$taskId/': typeof CirclesCircleIdTasksTaskIdIndexRoute
+  '/circles/$circleId/tasks/new/': typeof CirclesCircleIdTasksNewIndexRoute
   '/circles/$circleId/calendar/duties/$dutyId/': typeof CirclesCircleIdCalendarDutiesDutyIdIndexRoute
   '/circles/$circleId/calendar/duties/new/': typeof CirclesCircleIdCalendarDutiesNewIndexRoute
 }
@@ -339,6 +369,7 @@ export interface FileRouteTypes {
     | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
+    | '/circles/$circleId/feed/'
     | '/circles/$circleId/meds/'
     | '/circles/$circleId/settings/'
     | '/circles/$circleId/tasks/'
@@ -349,6 +380,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/diary/new/'
     | '/circles/$circleId/meds/$medicationId/'
     | '/circles/$circleId/meds/new/'
+    | '/circles/$circleId/tasks/$taskId/'
+    | '/circles/$circleId/tasks/new/'
     | '/circles/$circleId/calendar/duties/$dutyId/'
     | '/circles/$circleId/calendar/duties/new/'
   fileRoutesByTo: FileRoutesByTo
@@ -369,6 +402,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/circles/$circleId/calendar'
     | '/circles/$circleId/diary'
+    | '/circles/$circleId/feed'
     | '/circles/$circleId/meds'
     | '/circles/$circleId/settings'
     | '/circles/$circleId/tasks'
@@ -379,6 +413,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/diary/new'
     | '/circles/$circleId/meds/$medicationId'
     | '/circles/$circleId/meds/new'
+    | '/circles/$circleId/tasks/$taskId'
+    | '/circles/$circleId/tasks/new'
     | '/circles/$circleId/calendar/duties/$dutyId'
     | '/circles/$circleId/calendar/duties/new'
   id:
@@ -403,6 +439,7 @@ export interface FileRouteTypes {
     | '/invite/$token/'
     | '/circles/$circleId/calendar/'
     | '/circles/$circleId/diary/'
+    | '/circles/$circleId/feed/'
     | '/circles/$circleId/meds/'
     | '/circles/$circleId/settings/'
     | '/circles/$circleId/tasks/'
@@ -413,6 +450,8 @@ export interface FileRouteTypes {
     | '/circles/$circleId/diary/new/'
     | '/circles/$circleId/meds/$medicationId/'
     | '/circles/$circleId/meds/new/'
+    | '/circles/$circleId/tasks/$taskId/'
+    | '/circles/$circleId/tasks/new/'
     | '/circles/$circleId/calendar/duties/$dutyId/'
     | '/circles/$circleId/calendar/duties/new/'
   fileRoutesById: FileRoutesById
@@ -574,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CirclesCircleIdDiaryIndexRouteImport
       parentRoute: typeof CirclesCircleIdRouteRoute
     }
+    '/circles/$circleId/feed/': {
+      id: '/circles/$circleId/feed/'
+      path: '/feed'
+      fullPath: '/circles/$circleId/feed/'
+      preLoaderRoute: typeof CirclesCircleIdFeedIndexRouteImport
+      parentRoute: typeof CirclesCircleIdRouteRoute
+    }
     '/circles/$circleId/meds/': {
       id: '/circles/$circleId/meds/'
       path: '/meds'
@@ -644,6 +690,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CirclesCircleIdMedsNewIndexRouteImport
       parentRoute: typeof CirclesCircleIdRouteRoute
     }
+    '/circles/$circleId/tasks/$taskId/': {
+      id: '/circles/$circleId/tasks/$taskId/'
+      path: '/tasks/$taskId'
+      fullPath: '/circles/$circleId/tasks/$taskId/'
+      preLoaderRoute: typeof CirclesCircleIdTasksTaskIdIndexRouteImport
+      parentRoute: typeof CirclesCircleIdRouteRoute
+    }
+    '/circles/$circleId/tasks/new/': {
+      id: '/circles/$circleId/tasks/new/'
+      path: '/tasks/new'
+      fullPath: '/circles/$circleId/tasks/new/'
+      preLoaderRoute: typeof CirclesCircleIdTasksNewIndexRouteImport
+      parentRoute: typeof CirclesCircleIdRouteRoute
+    }
     '/circles/$circleId/calendar/duties/$dutyId/': {
       id: '/circles/$circleId/calendar/duties/$dutyId/'
       path: '/calendar/duties/$dutyId'
@@ -665,6 +725,7 @@ interface CirclesCircleIdRouteRouteChildren {
   CirclesCircleIdIndexRoute: typeof CirclesCircleIdIndexRoute
   CirclesCircleIdCalendarIndexRoute: typeof CirclesCircleIdCalendarIndexRoute
   CirclesCircleIdDiaryIndexRoute: typeof CirclesCircleIdDiaryIndexRoute
+  CirclesCircleIdFeedIndexRoute: typeof CirclesCircleIdFeedIndexRoute
   CirclesCircleIdMedsIndexRoute: typeof CirclesCircleIdMedsIndexRoute
   CirclesCircleIdSettingsIndexRoute: typeof CirclesCircleIdSettingsIndexRoute
   CirclesCircleIdTasksIndexRoute: typeof CirclesCircleIdTasksIndexRoute
@@ -675,6 +736,8 @@ interface CirclesCircleIdRouteRouteChildren {
   CirclesCircleIdDiaryNewIndexRoute: typeof CirclesCircleIdDiaryNewIndexRoute
   CirclesCircleIdMedsMedicationIdIndexRoute: typeof CirclesCircleIdMedsMedicationIdIndexRoute
   CirclesCircleIdMedsNewIndexRoute: typeof CirclesCircleIdMedsNewIndexRoute
+  CirclesCircleIdTasksTaskIdIndexRoute: typeof CirclesCircleIdTasksTaskIdIndexRoute
+  CirclesCircleIdTasksNewIndexRoute: typeof CirclesCircleIdTasksNewIndexRoute
   CirclesCircleIdCalendarDutiesDutyIdIndexRoute: typeof CirclesCircleIdCalendarDutiesDutyIdIndexRoute
   CirclesCircleIdCalendarDutiesNewIndexRoute: typeof CirclesCircleIdCalendarDutiesNewIndexRoute
 }
@@ -683,6 +746,7 @@ const CirclesCircleIdRouteRouteChildren: CirclesCircleIdRouteRouteChildren = {
   CirclesCircleIdIndexRoute: CirclesCircleIdIndexRoute,
   CirclesCircleIdCalendarIndexRoute: CirclesCircleIdCalendarIndexRoute,
   CirclesCircleIdDiaryIndexRoute: CirclesCircleIdDiaryIndexRoute,
+  CirclesCircleIdFeedIndexRoute: CirclesCircleIdFeedIndexRoute,
   CirclesCircleIdMedsIndexRoute: CirclesCircleIdMedsIndexRoute,
   CirclesCircleIdSettingsIndexRoute: CirclesCircleIdSettingsIndexRoute,
   CirclesCircleIdTasksIndexRoute: CirclesCircleIdTasksIndexRoute,
@@ -695,6 +759,8 @@ const CirclesCircleIdRouteRouteChildren: CirclesCircleIdRouteRouteChildren = {
   CirclesCircleIdMedsMedicationIdIndexRoute:
     CirclesCircleIdMedsMedicationIdIndexRoute,
   CirclesCircleIdMedsNewIndexRoute: CirclesCircleIdMedsNewIndexRoute,
+  CirclesCircleIdTasksTaskIdIndexRoute: CirclesCircleIdTasksTaskIdIndexRoute,
+  CirclesCircleIdTasksNewIndexRoute: CirclesCircleIdTasksNewIndexRoute,
   CirclesCircleIdCalendarDutiesDutyIdIndexRoute:
     CirclesCircleIdCalendarDutiesDutyIdIndexRoute,
   CirclesCircleIdCalendarDutiesNewIndexRoute:
