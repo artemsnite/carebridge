@@ -23,7 +23,7 @@ export function Tabs<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cn('cb-tabs', className)}>
+    <div role="tablist" aria-label={label} className={cn('cb-tabs shrink-0', className)}>
       {options.map((option) => (
         <button
           key={option.value}
