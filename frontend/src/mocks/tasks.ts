@@ -1,6 +1,6 @@
 import { HttpResponse, http } from 'msw'
 import type { AssignTaskRequest, Task, TaskRequest, UserRef } from '@/api/generated/model'
-import { circleFor, me, membersFor } from './circles'
+import { circleFor, me, membersFor, created as newCircles } from './circles'
 import { addDays, localDate } from './time'
 
 /**
@@ -23,6 +23,8 @@ function people(circleId: string) {
 
 export function tasksFor(circleId: string): Task[] {
   let list = tasks.get(circleId)
+  // новый круг из мастера (ONB-01) — пустой
+  if (!list && newCircles.has(circleId)) return []
   if (!list) {
     const { anna, oleg, nina } = people(circleId)
     const today = localDate(circleFor(circleId).timeZone)

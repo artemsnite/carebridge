@@ -6,7 +6,7 @@ import type {
   Vitals,
   WellbeingRequest,
 } from '@/api/generated/model'
-import { circleFor, me, membersFor } from './circles'
+import { circleFor, me, membersFor, created as newCircles } from './circles'
 
 /**
  * Дневник с памятью для dev-моков (LOG-01, LOG-02): записи сиделки, родных и подопечной, закрытая
@@ -97,6 +97,8 @@ function seed(circleId: string): DiaryEntry[] {
 
 export function diaryFor(circleId: string): DiaryEntry[] {
   let list = diaries.get(circleId)
+  // новый круг из мастера (ONB-01) — пустой
+  if (!list && newCircles.has(circleId)) return []
   if (!list) {
     list = seed(circleId)
     diaries.set(circleId, list)

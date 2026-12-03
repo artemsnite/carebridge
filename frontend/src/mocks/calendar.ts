@@ -8,7 +8,7 @@ import type {
   EventRequest,
   UserRef,
 } from '@/api/generated/model'
-import { circleFor, me, membersFor } from './circles'
+import { circleFor, me, membersFor, created as newCircles } from './circles'
 import { addDays, daysBetween, localDate, weekday, zonedInstant } from './time'
 
 /**
@@ -35,6 +35,8 @@ function idFor(circleId: string, kind: string, n: number) {
 
 export function eventsFor(circleId: string): Event[] {
   let list = events.get(circleId)
+  // новый круг из мастера (ONB-01) — пустой
+  if (!list && newCircles.has(circleId)) return []
   if (!list) {
     const { owner, oleg } = people(circleId)
     const today = localDate(circleFor(circleId).timeZone)
@@ -97,6 +99,8 @@ export function eventsFor(circleId: string): Event[] {
 
 export function dutiesFor(circleId: string): Duty[] {
   let list = duties.get(circleId)
+  // новый круг из мастера (ONB-01) — пустой
+  if (!list && newCircles.has(circleId)) return []
   if (!list) {
     const { oleg, nina } = people(circleId)
     list = [

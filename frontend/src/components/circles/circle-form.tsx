@@ -171,16 +171,8 @@ export function CircleForm({
     rememberLastCircle(created.id)
     await queryClient.invalidateQueries({ queryKey: getListCirclesQueryKey() })
 
-    try {
-      for (const invite of draft.invites) {
-        rememberInvitation(await createInvitation(created.id, invite))
-      }
-    } catch {
-      // Круг уже есть — открываем его настройки: там видно, какие приглашения не ушли
-      navigate({ to: '/circles/$circleId/settings', params: { circleId: created.id } })
-      return
-    }
-    navigate({ to: '/circles/$circleId/today', params: { circleId: created.id } })
+    // дальше мастер (ONB-01): лекарства, потом приглашение родных; каждый шаг можно пропустить
+    navigate({ to: '/circles/$circleId/setup', params: { circleId: created.id } })
   }
 
   const update = async (values: CareRecipientValues) => {
@@ -278,7 +270,7 @@ export function CircleForm({
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
-        eyebrow={isNew ? 'Новый круг' : circle.name}
+        eyebrow={isNew ? 'Новый круг · шаг 1 из 3' : circle.name}
         title={isNew ? 'О ком вы заботитесь' : 'Настройки круга'}
         onBack={cancel}
       />
@@ -411,39 +403,44 @@ export function CircleForm({
         </>
       )}
 
-      <SectionRule
-        label={`Участники · ${members.length + invitations.length + draft.invites.length}`}
-      />
+      {/* у нового круга участников зовут на шаге 3 мастера */}
+      {!isNew && (
+        <SectionRule
+          label={`Участники · ${members.length + invitations.length + draft.invites.length}`}
+        />
+      )}
       <StaleNotice query={membersQuery} />
       {!isNew && membersQuery.isPending && <SkeletonList rows={2} />}
       {!isNew && membersQuery.isError && membersQuery.data === undefined && (
         <LoadError onRetry={() => membersQuery.refetch()} retrying={membersQuery.isFetching} />
       )}
-      <MemberList
-        members={members}
-        invitations={invitations}
-        draftInvites={draft.invites}
-        meId={me.id}
-        canManage={canManage}
-        roles={draft.roles}
-        draftNote={isNew ? 'Пригласим, когда создадите круг' : 'Приглашение уйдёт после сохранения'}
-        onRoleChange={(userId, role) =>
-          setDraft((current) => ({ ...current, roles: { ...current.roles, [userId]: role } }))
-        }
-        onRemove={(userId) =>
-          setDraft((current) => ({ ...current, removed: [...current.removed, userId] }))
-        }
-        onRevoke={(invitationId) =>
-          setDraft((current) => ({ ...current, revoked: [...current.revoked, invitationId] }))
-        }
-        onDropDraft={(email) =>
-          setDraft((current) => ({
-            ...current,
-            invites: current.invites.filter((value) => value.email !== email),
-          }))
-        }
-      />
-      {canManage && (
+      {!isNew && (
+        <MemberList
+          members={members}
+          invitations={invitations}
+          draftInvites={draft.invites}
+          meId={me.id}
+          canManage={canManage}
+          roles={draft.roles}
+          draftNote="Приглашение уйдёт после сохранения"
+          onRoleChange={(userId, role) =>
+            setDraft((current) => ({ ...current, roles: { ...current.roles, [userId]: role } }))
+          }
+          onRemove={(userId) =>
+            setDraft((current) => ({ ...current, removed: [...current.removed, userId] }))
+          }
+          onRevoke={(invitationId) =>
+            setDraft((current) => ({ ...current, revoked: [...current.revoked, invitationId] }))
+          }
+          onDropDraft={(email) =>
+            setDraft((current) => ({
+              ...current,
+              invites: current.invites.filter((value) => value.email !== email),
+            }))
+          }
+        />
+      )}
+      {canManage && !isNew && (
         <>
           <InviteForm
             taken={taken}
@@ -455,9 +452,7 @@ export function CircleForm({
             }
           />
           <p className="px-(--gutter) pb-7 text-sm text-ink-2">
-            {isNew
-              ? 'Можно позже — вести тетрадь можно и одному.'
-              : 'Новый участник увидит всю тетрадь, включая прошлые записи.'}
+            Новый участник увидит всю тетрадь, включая прошлые записи.
           </p>
         </>
       )}
@@ -474,7 +469,7 @@ export function CircleForm({
             loading={save.isPending}
             disabled={!isValid || (!isNew && !isDirty && !draftChanged)}
           >
-            {isNew ? 'Создать круг' : 'Сохранить'}
+            {isNew ? 'Дальше: лекарства' : 'Сохранить'}
           </Button>
           {/* Без кругов «Отмена» возвращает на экран «Без круга» */}
           <Button variant="quiet" onClick={cancel}>

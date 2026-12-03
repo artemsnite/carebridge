@@ -7,7 +7,21 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [
     // генерирует src/routeTree.gen.ts из файлов в src/routes
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    tanstackRouter({
+      target: 'react',
+      autoCodeSplitting: true,
+      // загрузчики тоже в чанках маршрутов: иначе каждый экран добавляет свой loader и его
+      // запросы в точку входа, а её грузит и экран подопечного (PERF-03, ADR-019)
+      codeSplittingOptions: {
+        defaultBehavior: [
+          ['loader'],
+          ['component'],
+          ['pendingComponent'],
+          ['errorComponent'],
+          ['notFoundComponent'],
+        ],
+      },
+    }),
     react(),
     tailwindcss(),
   ],

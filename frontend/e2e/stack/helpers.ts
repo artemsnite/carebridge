@@ -17,12 +17,14 @@ export async function register(page: Page, name: string, email: string, redirect
   await page.getByRole('button', { name: 'Создать аккаунт' }).click()
 }
 
-/** Создать круг с экрана «Без круга»; возвращает id круга из адреса */
+/** Создать круг с экрана «Без круга», шаги мастера пропустить (ONB-01); возвращает id круга */
 export async function createCircle(page: Page, recipient: string, calledAs: string) {
   await page.getByRole('button', { name: 'Создать круг' }).click()
   await page.getByLabel('Имя и отчество').fill(recipient)
   await page.getByLabel('Как вы называете').fill(calledAs)
-  await page.getByRole('button', { name: 'Создать круг' }).click()
+  await page.getByRole('button', { name: 'Дальше: лекарства' }).click()
+  await page.getByRole('button', { name: 'Пропустить' }).click()
+  await page.getByRole('button', { name: 'Пропустить' }).click()
   await expect(page).toHaveURL(/\/circles\/[0-9a-f-]+\/today/)
   return page.url().match(/circles\/([0-9a-f-]+)/)?.[1] ?? ''
 }

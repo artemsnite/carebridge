@@ -1,11 +1,12 @@
 // PERF-03: JS экрана подопечного — не больше 150 КБ gzip.
-// Считаем всё, что браузер загрузит, открыв /elder/<круг>: точку входа, корневой маршрут и
-// чанк экрана со всеми статическими импортами. Запускать после `vite build --manifest`.
+// Считаем всё, что браузер загрузит, открыв /elder/<круг>: точку входа, корневой маршрут,
+// загрузчик и компонент экрана со всеми статическими импортами. Запускать после `pnpm build`.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const LIMIT_KB = 150
+const ELDER = 'src/routes/elder/$circleId/index.tsx'
 const dist = new URL('../dist/', import.meta.url).pathname
 const manifest = JSON.parse(readFileSync(join(dist, '.vite/manifest.json'), 'utf8'))
 
@@ -13,7 +14,8 @@ const roots = Object.keys(manifest).filter(
   (key) =>
     manifest[key].isEntry ||
     key.startsWith('src/routes/__root.tsx') ||
-    key === 'src/routes/elder/$circleId/index.tsx?tsr-split=component',
+    key === `${ELDER}?tsr-split=component` ||
+    key === `${ELDER}?tsr-split=loader`,
 )
 if (!roots.some((key) => key.includes('elder'))) {
   console.error('В manifest нет чанка экрана подопечного — проверьте путь маршрута')
