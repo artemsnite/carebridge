@@ -55,6 +55,7 @@ pnpm test         # Vitest
 pnpm size         # после pnpm build: вес экрана подопечного ≤ 150 КБ gzip (PERF-03)
 pnpm test:e2e     # Playwright на моках (сначала pnpm exec playwright install)
 E2E_BASE_URL=http://localhost:8080 pnpm test:e2e   # e2e/stack против docker compose
+PERF_RUNS=100 E2E_BASE_URL=http://localhost:8080 pnpm test:e2e --project perf   # PERF-05, см. docs/perf-05.md
 pnpm api          # генерация клиента и моков из OpenAPI
 pnpm icons <Bulk> # генерация иконок из экспорта Hugeicons, см. «Иконки»
 ```
