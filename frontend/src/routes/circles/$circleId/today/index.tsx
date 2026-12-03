@@ -7,6 +7,7 @@ import { getGetCircleQueryOptions, useListMedications } from '@/api/generated'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
 import { buttonVariants } from '@/components/core'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { WellbeingBlock } from '@/components/diary/wellbeing-block'
 import { LoadError, Skeleton, SkeletonList, StaleNotice } from '@/components/feedback'
 import { intakeSummary } from '@/components/meds/day-lines'
 import { DoseList, usePeople } from '@/components/meds/dose-list'
@@ -38,8 +39,8 @@ export const Route = createFileRoute('/circles/$circleId/today/')({
 
 /**
  * «Сегодня» (MED-04, MED-05): сводка дня словами, «День по часам» — приёмы с отметкой в одно
- * нажатие и цепочкой «кого уже предупредили», рядом — SOS. На компьютере две колонки, как в
- * макете; «Самочувствие» и «Дела» правой колонки появятся в спринте 5.
+ * нажатие и цепочкой «кого уже предупредили»; справа — «Самочувствие» из дневника (LOG-01) и SOS.
+ * На компьютере две колонки, как в макете.
  */
 function TodayPage() {
   const circle = useCurrentCircle()
@@ -105,10 +106,13 @@ function TodayPage() {
           )}
         </section>
 
-        <section aria-label="Тревога" className="md:border-l md:border-rule">
-          <SectionRule label="Если нужна помощь" />
-          <RaiseSos circleId={circle.id} />
-        </section>
+        <div className="md:border-l md:border-rule">
+          <WellbeingBlock circle={circle} />
+          <section aria-label="Тревога">
+            <SectionRule label="Если нужна помощь" />
+            <RaiseSos circleId={circle.id} />
+          </section>
+        </div>
       </div>
     </>
   )
