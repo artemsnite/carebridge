@@ -2,3 +2,5 @@
 .vscode/
 .env*
 !.env.example
+# дампы scripts/db-backup.sh
+backups/
