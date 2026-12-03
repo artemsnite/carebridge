@@ -284,7 +284,7 @@ C4Container
   Person(senior, "Подопечный", "Планшет, упрощённый режим")
 
   System_Boundary(cb, "CareBridge") {
-    Container(web, "nginx + SPA", "nginx, Vite, React", "Раздаёт SPA, проксирует /api, TLS")
+    Container(web, "nginx + SPA", "nginx, Vite, React", "Раздаёт SPA и push-sw.js, проксирует /api, TLS")
     Container(api, "Backend", "Java, Spring Boot", "REST API, права, планировщик, уведомления")
     Container(bot, "Telegram-бот", "Python, aiogram", "Привязка аккаунта, отправка сообщений")
     ContainerDb(db, "PostgreSQL", "PostgreSQL 17", "Все данные")
@@ -293,7 +293,7 @@ C4Container
   }
 
   System_Ext(tg, "Telegram Bot API")
-  System_Ext(push, "Web Push")
+  System_Ext(push, "Push-сервис браузера", "FCM, Mozilla, Apple")
 
   Rel(family, web, "Открывает SPA, вызывает API", "HTTPS")
   Rel(senior, web, "Отмечает приём, SOS", "HTTPS")
@@ -304,10 +304,11 @@ C4Container
   Rel(api, bot, "Отправить сообщение", "HTTP, JSON")
   Rel(bot, api, "Привязка, ответы кнопками", "HTTP, JSON")
   Rel(bot, tg, "Сообщения, long polling", "HTTPS")
-  Rel(api, push, "Push-уведомления", "HTTPS")
+  Rel(api, push, "Push-уведомления, подпись VAPID", "HTTPS, Web Push")
+  Rel(push, family, "Доставляет в service worker /push/", "HTTPS")
 ```
 
-Экраны обновляются опросом (тревога — раз в 2 с), один инстанс бэкенда, без Redis и SSE.
+Экраны обновляются опросом (тревога — раз в 2 с, замер — [perf-05.md](perf-05.md)), один инстанс бэкенда, без Redis и SSE. Web Push — без PWA (ADR-014, ADR-018): подписка в профиле, `push-sw.js` со scope `/push/`; на iOS push не приходит, там тревогу доносит Telegram. Бэкап базы — [ниже](#бэкап-и-восстановление).
 
 ### Конец семестра 2 (P1–P2)
 
@@ -379,7 +380,7 @@ REL-06: ежедневно, хранение 14 дней, RPO ≤ 24 ч, RTO ≤
 
 ## Открытые вопросы
 
-1. **PWA.** NOTIF-02 (Web Push на iOS) и COMP-03/04/05 предполагают PWA, а ментор советовал сделать обычное веб-приложение без лишнего. Предложение: в P0 — обычная SPA, PWA и офлайн — с P1; решить с ментором.
+1. ~~**PWA.**~~ Решено: в P0 — обычная SPA, Web Push на Android и десктопе через service worker без PWA; PWA, iOS и офлайн — с P1 (ADR-014, ADR-018). Согласовать с ментором — строка 1 в [defense.md](defense.md#отличия-от-исходного-описания-проекта).
 2. ~~**MinIO в первом семестре.**~~ Решено: файлы — в Garage с третьего спринта, MinIO заменён (ADR-009).
 3. **Распределение бэкенда** между Лизой и Машей — подтвердить.
 4. **Связь бэкенда и бота.** Бэкенд и Telegram-бот взаимодействуют по внутреннему HTTP API в обоих направлениях. Бэкенд передаёт боту запросы на отправку Telegram-уведомлений, а бот передаёт бэкенду подтверждения привязки Telegram-аккаунта и ответы пользователей на кнопки SOS. Формат обмена — JSON. Для межсервисных запросов используется отдельная сервисная авторизация. Подробный контракт взаимодействия фиксируется в документации.
