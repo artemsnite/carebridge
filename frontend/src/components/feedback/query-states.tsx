@@ -1,4 +1,3 @@
-import { format } from 'date-fns'
 import { Button } from '@/components/core'
 import { EmptyState } from './empty-state'
 import { Notice } from './notice'
@@ -21,7 +20,7 @@ export function StaleNotice({ query }: { query: StaleQuery }) {
   return (
     <Notice
       tone="error"
-      text={`Показаны данные на ${format(query.dataUpdatedAt, 'HH:mm')}`}
+      text={`Показаны данные на ${new Date(query.dataUpdatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`}
       action={
         <Button
           variant="quiet"

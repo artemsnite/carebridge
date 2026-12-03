@@ -65,7 +65,7 @@
 ## ADR-015. CSRF-защита для cookie-сессий
 **Статус:** принято.
 **Контекст:** браузер отправляет сессионную cookie автоматически, поэтому API с cookie-сессиями должен защищать изменяющие состояние запросы от CSRF.
-**Решение:** CSRF включён. Spring Security выдаёт `XSRF-TOKEN` в доступной JavaScript cookie, а клиент отправляет его в заголовке `X-XSRF-TOKEN` (стандартные имена Axios). Используется `CookieCsrfTokenRepository.withHttpOnlyFalse()` и `CsrfTokenRequestAttributeHandler` с отключённым request attribute name, чтобы токен создавался немедленно в Spring Security 6.
+**Решение:** CSRF включён. Spring Security выдаёт `XSRF-TOKEN` в доступной JavaScript cookie, а клиент отправляет его в заголовке `X-XSRF-TOKEN` (имена, принятые в Axios и Angular; с ADR-019 заголовок ставит наш `http-client.ts`). Используется `CookieCsrfTokenRepository.withHttpOnlyFalse()` и `CsrfTokenRequestAttributeHandler` с отключённым request attribute name, чтобы токен создавался немедленно в Spring Security 6.
 **Отвергнуто:** отключение CSRF — сессия хранится в cookie и используется SPA, поэтому это создало бы лишний риск.
 
 ## ADR-016. Telegram-бот — отдельный сервис на Python
@@ -84,3 +84,10 @@
 **Статус:** предложено, к спринту 5 (NOTIF-02); реализует бэкенд.
 **Решение:** бэкенд подписывает и шифрует сообщения библиотекой [`nl.martijndwars:web-push`](https://github.com/web-push-libs/webpush-java) (Java, VAPID, шифрование `aes128gcm` по RFC 8291; тянет BouncyCastle). Ключи VAPID генерируются один раз и лежат в переменных окружения сервера (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), публичный ключ фронтенд берёт из `getVapidPublicKey`. На фронтенде — стандартные `ServiceWorkerRegistration.pushManager` и service worker без сторонних библиотек; PWA-манифест и установка на экран — P1 (ADR-014), поэтому iOS в P0 не поддерживается. Push — ещё один канал общей рассылки (NOTIF-07): ключ события становится `tag` уведомления, повтор заменяет, а не дублирует его. Подписку, на которую сервис push ответил `404` или `410`, сервер удаляет.
 **Отвергнуто:** своя реализация RFC 8291 — шифрование легко сделать неправильно; Firebase Cloud Messaging — лишний внешний аккаунт и SDK, а для веба FCM всё равно работает поверх Web Push.
+
+## ADR-019. Бюджет экрана подопечного: `fetch` вместо axios, `cn` без tailwind-merge в сборке
+**Статус:** принято (спринт 5, PERF-03).
+**Контекст:** начальный JS экрана подопечного должен быть не больше 150 КБ gzip — планшет мамы и мобильный интернет. После спринта 4 было 198 КБ. Крупнее всего — React и роутер (их не трогаем), zod, попавший в точку входа через `validateSearch`, axios (18 КБ), tailwind-merge (8 КБ) и date-fns в общих модулях.
+**Решение:** транспорт к API — `fetch` в `frontend/src/api/http-client.ts` (мутатор orval): JSON, multipart, cookie `XSRF-TOKEN` → `X-XSRF-TOKEN` (ADR-015), ошибка `HttpError` со `status` и телом RFC 7807. Параметры адреса проверяются простыми функциями (`lib/search.ts`), а не zod. `cn` в сборке только склеивает классы; в разработке и тестах tailwind-merge проверяет каждый вызов, и конфликт классов роняет тест — варианты выбираются условием. Общие модули экрана подопечного обходятся без date-fns (`Intl`). Вес считает `pnpm size` (`scripts/check-elder-bundle.mjs`) по manifest сборки, CI падает при превышении. Итог — 149 КБ.
+**Отвергнуто:** ленивая загрузка экранов поверх главного — мелкие чанки дают больше накладных расходов, чем экономят; Preact вместо React — слишком большой риск в конце семестра.
+**Следствие:** запас около 1 КБ. Новое на экране подопечного — только вместе с сокращением; первые кандидаты — `validateSearch` и загрузчики маршрутов в точке входа.

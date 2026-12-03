@@ -4,9 +4,8 @@ import type { SosAlert } from '@/api/generated/model'
 import { readProblem } from '@/api/problem'
 import { Button } from '@/components/core'
 import { joinWords } from '@/components/meds/labels'
-import { CANCEL_MS } from '@/components/sos/raise-sos'
 import { SOSHoldButton } from '@/components/sos/sos-hold-button'
-import { useActiveAlerts, useNow, useRefreshAlerts } from '@/components/sos/use-sos'
+import { CANCEL_MS, useActiveAlerts, useNow, useRefreshAlerts } from '@/components/sos/use-sos'
 import { firstName } from '@/lib/names'
 
 /**

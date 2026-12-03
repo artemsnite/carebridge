@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { z } from 'zod'
 import { useListDuties } from '@/api/generated'
 import { useMe } from '@/api/me'
 import { CalendarDay } from '@/components/calendar/calendar-day'
@@ -25,13 +24,19 @@ import { ArrowRight01SharpIcon } from '@/components/icons/bulk/arrow-right-01-sh
 import { PlusSignIcon } from '@/components/icons/bulk/plus-sign'
 import { todayIn } from '@/components/meds/labels'
 import { SectionRule } from '@/components/navigation'
+import { dateParam, oneOfParam } from '@/lib/search'
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
+const VIEWS = ['week', 'month', 'duties'] as const
 
-const searchSchema = z.object({
-  view: z.enum(['week', 'month', 'duties']).optional().catch(undefined),
+export interface CalendarSearch {
+  view?: (typeof VIEWS)[number]
   /** Любой день показываемой недели или месяца; нет — сегодня у подопечного */
-  date: z.string().regex(DATE).optional().catch(undefined),
+  date?: string
+}
+
+const searchSchema = (search: Record<string, unknown>): CalendarSearch => ({
+  view: oneOfParam(search.view, VIEWS),
+  date: dateParam(search.date),
 })
 
 export const Route = createFileRoute('/circles/$circleId/calendar/')({

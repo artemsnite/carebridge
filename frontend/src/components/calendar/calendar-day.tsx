@@ -3,7 +3,7 @@ import { Fragment } from 'react'
 import type { DutyShift, EventOccurrence } from '@/api/generated/model'
 import { Mark } from '@/components/core'
 import { SectionRule } from '@/components/navigation'
-import { firstName } from '@/lib/names'
+import { eventTitle } from './kinds'
 import { dayTitle, KIND_NOTES, timeSpan } from './labels'
 
 /**
@@ -77,16 +77,4 @@ export function CalendarDay({
       )}
     </section>
   )
-}
-
-/**
- * У визита в названии пишут, кто придёт, — показываем «Придёт Олег» по участникам; если участников
- * нет, или назвали иначе («Олег с детьми») — как записали.
- */
-export function eventTitle(event: Pick<EventOccurrence, 'kind' | 'title' | 'participants'>) {
-  if (event.kind !== 'VISIT' || event.participants.length === 0) return event.title
-  const names = event.participants.map((person) => firstName(person.name))
-  if (event.title.trim() !== names.join(' и ') && event.title.trim() !== names[0])
-    return event.title
-  return `${names.length > 1 ? 'Придут' : 'Придёт'} ${names.join(' и ')}`
 }

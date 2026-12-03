@@ -8,24 +8,10 @@ import {
   startOfWeek,
 } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import type { EventKind, Recurrence } from '@/api/generated/model'
+import type { Recurrence } from '@/api/generated/model'
 import { joinWords, WEEKDAYS } from '@/components/meds/labels'
 
-/** Что за событие — как в форме (CAL-01) */
-export const KIND_LABELS: Record<EventKind, string> = {
-  VISIT: 'Визит',
-  DOCTOR_APPOINTMENT: 'Приём у врача',
-  DOCTOR_HOME_VISIT: 'Врач на дом',
-  EXAMINATION: 'Обследование',
-}
-
-/** Подпись в строке календаря: у визита название — кто придёт, поэтому пишем «придёт» */
-export const KIND_NOTES: Record<EventKind, string> = {
-  VISIT: 'визит',
-  DOCTOR_APPOINTMENT: 'приём у врача',
-  DOCTOR_HOME_VISIT: 'врач на дом',
-  EXAMINATION: 'обследование',
-}
+export { KIND_LABELS, KIND_NOTES } from './kinds'
 
 /** «ГГГГ-ММ-ДД» без часового пояса: дни календаря — дни подопечного */
 export function isoDate(date: Date) {

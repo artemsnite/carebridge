@@ -160,3 +160,81 @@ describe('Ранняя отметка', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Ещё рано — отметьте ближе к/)
   })
 })
+
+describe('Режим подопечного (SENIOR-02)', () => {
+  const recipientMe = () =>
+    http.get('*/api/v1/me', () =>
+      HttpResponse.json({
+        ...galina,
+        email: 'g@example.com',
+        emailVerified: true,
+        timeZone: 'Europe/Moscow',
+        createdAt: '2026-10-20T18:30:00Z',
+      }),
+    )
+
+  it('«Как я себя чувствую»: три лица, «Плохо» уходит в дневник', async () => {
+    const sent: { mood?: string } = {}
+    server.use(
+      recipientMe(),
+      http.get('*/api/v1/circles/:id/members', () => HttpResponse.json(members)),
+      http.get('*/api/v1/circles/:id/contacts', () => HttpResponse.json([])),
+      http.get('*/api/v1/circles/:id/intakes', () => HttpResponse.json([])),
+      http.get('*/api/v1/circles/:id/diary', () => HttpResponse.json({ items: [] })),
+      http.post('*/api/v1/circles/:id/diary/wellbeing', async ({ request }) => {
+        Object.assign(sent, await request.json())
+        return HttpResponse.json(
+          {
+            id: 'w1',
+            kind: 'WELLBEING',
+            author: galina,
+            createdAt: new Date().toISOString(),
+            wellbeing: 1,
+          },
+          { status: 201 },
+        )
+      }),
+    )
+    await renderWithProviders(<ElderScreen circle={circle} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Как я себя чувствую/ }))
+    expect(screen.getByRole('dialog', { name: 'Как вы себя чувствуете?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Плохо' }))
+
+    await waitFor(() => expect(sent.mood).toBe('BAD'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Сегодня: плохо/)).toBeInTheDocument()
+    expect(screen.getByText(/Семья увидит, что вам нехорошо/)).toBeInTheDocument()
+  })
+
+  it('сводка о визитах: «В … придёт Олег»', async () => {
+    const later = new Date(Date.now() + 2 * 60 * 60_000)
+    server.use(
+      recipientMe(),
+      http.get('*/api/v1/circles/:id/members', () => HttpResponse.json(members)),
+      http.get('*/api/v1/circles/:id/contacts', () => HttpResponse.json([])),
+      http.get('*/api/v1/circles/:id/intakes', () => HttpResponse.json([])),
+      http.get('*/api/v1/circles/:id/duty-shifts', () => HttpResponse.json([])),
+      http.get('*/api/v1/circles/:id/events', () =>
+        HttpResponse.json([
+          {
+            eventId: 'e1',
+            kind: 'VISIT',
+            title: 'Олег',
+            participants: [{ id: 'o', name: 'Олег Петров' }],
+            createdBy: anna,
+            date: '2026-12-08',
+            localStart: '15:00',
+            localEnd: '17:00',
+            startsAt: later.toISOString(),
+            endsAt: new Date(later.getTime() + 60 * 60_000).toISOString(),
+            recurring: false,
+          },
+        ]),
+      ),
+    )
+    await renderWithProviders(<ElderScreen circle={circle} />)
+
+    expect(await screen.findByText('В 15:00 придёт Олег.')).toBeInTheDocument()
+  })
+})

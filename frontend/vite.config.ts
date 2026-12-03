@@ -11,6 +11,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  build: {
+    // dist/.vite/manifest.json — по нему scripts/check-elder-bundle.mjs считает вес экрана (PERF-03)
+    manifest: true,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

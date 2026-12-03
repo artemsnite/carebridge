@@ -2,7 +2,6 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { useEffect } from 'react'
-import { z } from 'zod'
 import { getGetCircleQueryOptions, useListMedications } from '@/api/generated'
 import { useMe } from '@/api/me'
 import { presenceLines } from '@/components/calendar/presence'
@@ -21,12 +20,18 @@ import { SectionRule } from '@/components/navigation'
 import { DaySummary } from '@/components/record/day-summary'
 import { RaiseSos } from '@/components/sos/raise-sos'
 import { TasksBlock } from '@/components/tasks/tasks-block'
+import { stringParam } from '@/lib/search'
 
-const searchSchema = z.object({
+export interface TodaySearch {
   /** Приём, к которому пришли из уведомления: строка подсвечена и прокручена к середине экрана */
-  intake: z.string().optional().catch(undefined),
+  intake?: string
   /** Тревога из уведомления — её открывает AlarmLayer */
-  alert: z.string().optional().catch(undefined),
+  alert?: string
+}
+
+const searchSchema = (search: Record<string, unknown>): TodaySearch => ({
+  intake: stringParam(search.intake),
+  alert: stringParam(search.alert),
 })
 
 export const Route = createFileRoute('/circles/$circleId/today/')({

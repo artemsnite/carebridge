@@ -4,7 +4,7 @@ import type { DutyShift, EventOccurrence } from '@/api/generated/model'
 import { WEEKDAYS } from '@/components/meds/labels'
 import { firstName } from '@/lib/names'
 import { cn } from '@/lib/utils'
-import { eventTitle } from './calendar-day'
+import { eventTitle } from './kinds'
 import { daysOf, fromIso } from './labels'
 
 /**
@@ -37,8 +37,8 @@ export function MonthGrid({
           <span
             key={day.value}
             className={cn(
-              'px-1.5 pb-1.5 text-xs font-semibold text-ink-2',
-              day.value > 5 && 'text-pencil',
+              'px-1.5 pb-1.5 text-xs font-semibold',
+              day.value > 5 ? 'text-pencil' : 'text-ink-2',
             )}
           >
             {day.short}
@@ -69,9 +69,9 @@ export function MonthGrid({
               aria-current={isToday ? 'date' : undefined}
               onClick={() => onPick(date)}
               className={cn(
-                'flex min-h-16 min-w-0 cursor-pointer flex-col items-start gap-0.5 border-r border-b border-rule bg-transparent p-1.5 text-left text-ink hover:bg-band md:min-h-28',
-                outside && 'text-pencil',
-                isToday && 'bg-band',
+                'flex min-h-16 min-w-0 cursor-pointer flex-col items-start gap-0.5 border-r border-b border-rule p-1.5 text-left hover:bg-band md:min-h-28',
+                outside ? 'text-pencil' : 'text-ink',
+                isToday ? 'bg-band' : 'bg-transparent',
               )}
             >
               <span

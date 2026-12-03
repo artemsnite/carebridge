@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import { z } from 'zod'
 import { useListMedications } from '@/api/generated'
 import type { Circle, Medication } from '@/api/generated/model'
 import { useMe } from '@/api/me'
@@ -17,9 +16,10 @@ import { PARTS, partOfDay, useDayIntakes } from '@/components/meds/intakes'
 import { MedicationList } from '@/components/meds/medication-list'
 import { SectionRule } from '@/components/navigation'
 import { dative, lowerFirst } from '@/lib/names'
+import { oneOfParam } from '@/lib/search'
 
-const searchSchema = z.object({
-  view: z.enum(['today', 'list']).optional().catch(undefined),
+const searchSchema = (search: Record<string, unknown>): { view?: 'today' | 'list' } => ({
+  view: oneOfParam(search.view, ['today', 'list'] as const),
 })
 
 export const Route = createFileRoute('/circles/$circleId/meds/')({

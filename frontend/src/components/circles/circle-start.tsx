@@ -47,7 +47,7 @@ export function CircleStart({
   return (
     <div className="flex flex-col">
       {/* На компьютере знак уже есть в боковой панели */}
-      <Logo className="px-(--gutter) pt-5.5 text-[22px] md:hidden" />
+      <Logo className="px-(--gutter) pt-5.5 md:hidden" size="text-[22px]" />
       <PageHeader eyebrow="Аккаунт создан" title={`Здравствуйте, ${firstName}`} />
 
       <p className="m-0 max-w-[36em] px-(--gutter) pb-7 font-serif text-(length:--type-lead-size) leading-(--type-lead-leading) text-pretty text-ink">

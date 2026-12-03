@@ -1,15 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
 import { EventForm } from '@/components/calendar/event-form'
 import { useCurrentCircle } from '@/components/circles/use-current-circle'
 import { todayIn } from '@/components/meds/labels'
+import { dateParam } from '@/lib/search'
 
-const searchSchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional()
-    .catch(undefined),
+const searchSchema = (search: Record<string, unknown>): { date?: string } => ({
+  date: dateParam(search.date),
 })
 
 export const Route = createFileRoute('/circles/$circleId/calendar/new/')({
