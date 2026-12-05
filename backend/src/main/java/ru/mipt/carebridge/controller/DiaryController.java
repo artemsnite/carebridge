@@ -4,12 +4,14 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import ru.mipt.carebridge.dto.DiaryEntryRequest;
 import ru.mipt.carebridge.dto.DiaryEntryResponse;
+import ru.mipt.carebridge.dto.DiaryPage;
 import ru.mipt.carebridge.dto.WellbeingRequest;
 import ru.mipt.carebridge.service.DiaryService;
 
-import java.util.List;
+import java.time.DateTimeException;
 import java.util.UUID;
 
 @RestController
@@ -22,8 +24,20 @@ public class DiaryController {
     }
 
     @GetMapping
-    public List<DiaryEntryResponse> list(@PathVariable UUID circleId, Authentication auth) {
-        return service.list(circleId, auth.getName());
+    public DiaryPage list(@PathVariable UUID circleId,
+                          @RequestParam(required = false) String cursor,
+                          @RequestParam(defaultValue = "30") int limit,
+                          Authentication auth) {
+        if (limit < 1 || limit > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limit должен быть от 1 до 100");
+        }
+        DiaryService.Cursor position;
+        try {
+            position = cursor == null ? null : DiaryService.Cursor.decode(cursor);
+        } catch (IllegalArgumentException | DateTimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректный курсор", exception);
+        }
+        return service.list(circleId, auth.getName(), position, limit);
     }
 
     @GetMapping("/{entryId}")
@@ -42,6 +56,12 @@ public class DiaryController {
     public DiaryEntryResponse update(@PathVariable UUID circleId, @PathVariable UUID entryId,
                                      @Valid @RequestBody DiaryEntryRequest request, Authentication auth) {
         return service.update(circleId, entryId, auth.getName(), request);
+    }
+
+    @DeleteMapping("/{entryId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID circleId, @PathVariable UUID entryId, Authentication auth) {
+        service.delete(circleId, entryId, auth.getName());
     }
 
     @PostMapping("/wellbeing")

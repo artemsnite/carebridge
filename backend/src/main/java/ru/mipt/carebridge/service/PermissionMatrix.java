@@ -146,7 +146,9 @@ public class PermissionMatrix {
         permissions.put(Section.DIARY, Map.of(
                 Action.READ, allRoles,
                 Action.CREATE, EnumSet.of(CircleRole.OWNER, CircleRole.RELATIVE, CircleRole.CAREGIVER),
+                // править может только автор, удалять — автор или владелец: проверяет DiaryService
                 Action.UPDATE, allRoles,
+                Action.DELETE, allRoles,
                 Action.RECORD_WELLBEING, EnumSet.of(CircleRole.RECIPIENT)
         ));
 

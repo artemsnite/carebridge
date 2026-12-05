@@ -153,7 +153,7 @@ class CareBridgeApplicationTests {
         var created = mockMvc.perform(post(path).session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"text":"После визита","mood":4}
+                                {"text":"После визита","wellbeing":4}
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -162,29 +162,54 @@ class CareBridgeApplicationTests {
 
         mockMvc.perform(put(item).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"text":"После визита","mood":5,"vitals":{"systolic":146,"diastolic":90,
+                                {"text":"После визита","wellbeing":5,"vitals":{"systolic":146,"diastolic":90,
                                  "pulse":80,"temperature":36.6,"glucose":5.4,"weight":64.8,"saturation":98}}
                                 """))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get(path).session(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(entryId))
-                .andExpect(jsonPath("$[0].mood").value(5))
-                .andExpect(jsonPath("$[0].vitals.systolic").value(146))
-                .andExpect(jsonPath("$[0].vitals.temperature").value(36.6))
-                .andExpect(jsonPath("$[0].vitals.glucose").value(5.4))
-                .andExpect(jsonPath("$[0].vitals.weight").value(64.8));
+                .andExpect(jsonPath("$.items[0].id").value(entryId))
+                .andExpect(jsonPath("$.items[0].kind").value("NOTE"))
+                .andExpect(jsonPath("$.items[0].wellbeing").value(5))
+                .andExpect(jsonPath("$.items[0].vitals.systolic").value(146))
+                .andExpect(jsonPath("$.items[0].vitals.temperature").value(36.6))
+                .andExpect(jsonPath("$.items[0].vitals.glucose").value(5.4))
+                .andExpect(jsonPath("$.items[0].vitals.weight").value(64.8))
+                .andExpect(jsonPath("$.nextCursor").doesNotExist());
 
         mockMvc.perform(put(item).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"text":"После визита","mood":5}
+                                {"text":"После визита","wellbeing":5}
                                 """))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get(item).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vitals").doesNotExist());
+
+        // вторая запись: по одной на страницу, курсор ведёт к первой
+        mockMvc.perform(post(path).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text":"Вечером"}
+                                """))
+                .andExpect(status().isCreated());
+        var first = mockMvc.perform(get(path).param("limit", "1").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].text").value("Вечером"))
+                .andExpect(jsonPath("$.nextCursor").isNotEmpty())
+                .andReturn();
+        String cursor = com.jayway.jsonpath.JsonPath.read(first.getResponse().getContentAsString(), "$.nextCursor");
+        mockMvc.perform(get(path).param("limit", "1").param("cursor", cursor).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(entryId))
+                .andExpect(jsonPath("$.nextCursor").doesNotExist());
+
+        mockMvc.perform(delete(item).session(session).with(csrf()))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get(item).session(session))
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -29,7 +29,15 @@ public class DiaryEntry {
     @Column(length = 2000)
     private String text;
 
-    private Integer mood;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private DiaryEntryKind kind = DiaryEntryKind.NOTE;
+
+    private Instant updatedAt;
+
+    /** Самочувствие 1–5 (LOG-01); колонка называется mood с первой версии дневника */
+    @Column(name = "mood")
+    private Integer wellbeing;
 
     private UUID sosAlertId;
 
@@ -60,7 +68,13 @@ public class DiaryEntry {
         this.circleId = circleId;
         this.author = author;
         this.createdAt = createdAt;
-        update(request);
+        apply(request);
+    }
+
+    public static DiaryEntry wellbeing(UUID circleId, User author, Instant createdAt, int wellbeing) {
+        DiaryEntry entry = new DiaryEntry(circleId, author, createdAt, new DiaryEntryRequest(null, wellbeing, null));
+        entry.kind = DiaryEntryKind.WELLBEING;
+        return entry;
     }
 
     public static DiaryEntry fromResolvedSos(SosAlert alert, User author) {
@@ -71,12 +85,19 @@ public class DiaryEntry {
         DiaryEntry entry = new DiaryEntry(alert.getCircleId(), author, alert.getResolvedAt(),
                 new DiaryEntryRequest(text, null, null));
         entry.sosAlertId = alert.getId();
+        entry.kind = DiaryEntryKind.SOS_RESOLVED;
         return entry;
     }
 
-    public void update(DiaryEntryRequest request) {
+    /** Правка записи автором: запоминаем время правки */
+    public void update(DiaryEntryRequest request, Instant now) {
+        apply(request);
+        updatedAt = now;
+    }
+
+    private void apply(DiaryEntryRequest request) {
         text = request.text();
-        mood = request.mood();
+        wellbeing = request.wellbeing();
         VitalsDto vitals = request.vitals();
         systolic = vitals == null ? null : vitals.systolic();
         diastolic = vitals == null ? null : vitals.diastolic();
@@ -97,6 +118,8 @@ public class DiaryEntry {
     public User getAuthor() { return author; }
     public Instant getCreatedAt() { return createdAt; }
     public String getText() { return text; }
-    public Integer getMood() { return mood; }
+    public DiaryEntryKind getKind() { return kind; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public Integer getWellbeing() { return wellbeing; }
     public UUID getSosAlertId() { return sosAlertId; }
 }

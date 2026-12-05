@@ -171,7 +171,7 @@ class PermissionMatrixTests {
 
         if (section == PermissionMatrix.Section.DIARY) {
             return switch (action) {
-                case READ, UPDATE -> true;
+                case READ, UPDATE, DELETE -> true; // автор и владелец — проверяет DiaryService
                 case CREATE -> role != CircleRole.RECIPIENT;
                 case RECORD_WELLBEING -> role == CircleRole.RECIPIENT;
                 default -> false;

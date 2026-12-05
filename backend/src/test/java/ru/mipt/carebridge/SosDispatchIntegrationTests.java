@@ -21,6 +21,7 @@ import ru.mipt.carebridge.exception.SosStateConflictException;
 import ru.mipt.carebridge.notification.TelegramMessageSender;
 import ru.mipt.carebridge.notification.NotificationDispatcher;
 import ru.mipt.carebridge.service.DiaryService;
+import ru.mipt.carebridge.entity.DiaryEntryKind;
 import ru.mipt.carebridge.service.SosAlertService;
 import ru.mipt.carebridge.service.SosDispatchService;
 
@@ -173,10 +174,11 @@ class SosDispatchIntegrationTests {
         assertThrows(SosStateConflictException.class,
                 () -> sos.resolve(circleId, alert.getId(), null, caregiverEmail));
 
-        var entries = diary.list(circleId, authorEmail);
+        var entries = diary.list(circleId, authorEmail, null, 30).items();
         assertEquals(1, entries.size());
         var entry = entries.getFirst();
-        assertEquals(alert.getId(), entry.sosAlertId());
+        assertEquals(DiaryEntryKind.SOS_RESOLVED, entry.kind());
+        assertEquals(alert.getId(), entry.alertId());
         assertEquals(idOf("caregiver"), entry.author().getId());
         assertEquals("Тревога закрыта: Помощь больше не нужна", entry.text());
 

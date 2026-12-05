@@ -32,10 +32,14 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -68,7 +72,7 @@ class DiaryControllerTests {
     void rejectsBothOutOfRangeBloodPressureFields() throws Exception {
         mvc.perform(post(path).with(user(EMAIL)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"mood":4,"vitals":{"systolic":300,"diastolic":200}}
+                                {"wellbeing":4,"vitals":{"systolic":300,"diastolic":200}}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -90,16 +94,16 @@ class DiaryControllerTests {
 
         mvc.perform(put(path + "/" + id).with(user(EMAIL)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"text":"Изменённая запись","mood":1}
+                                {"text":"Изменённая запись","wellbeing":1}
                                 """))
                 .andExpect(status().isForbidden());
 
         assertEquals("После визита", entry.getText());
-        assertEquals(4, entry.getMood());
+        assertEquals(4, entry.getWellbeing());
     }
 
     @Test
-    void authorCanUpdateVitalsAndMood() throws Exception {
+    void authorCanUpdateVitalsAndWellbeing() throws Exception {
         allow(CircleRole.CAREGIVER);
         UUID id = UUID.randomUUID();
         Instant createdAt = Instant.parse("2026-12-04T10:00:00Z");
@@ -109,29 +113,85 @@ class DiaryControllerTests {
 
         mvc.perform(put(path + "/" + id).with(user(EMAIL)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"text":"После визита","mood":5,"vitals":{"systolic":146,"diastolic":90,"pulse":80}}
+                                {"text":"После визита","wellbeing":5,"vitals":{"systolic":146,"diastolic":90,"pulse":80}}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.author.id").value(currentUser.getId().toString()))
                 .andExpect(jsonPath("$.createdAt").value(createdAt.toString()))
-                .andExpect(jsonPath("$.mood").value(5))
+                .andExpect(jsonPath("$.kind").value("NOTE"))
+                .andExpect(jsonPath("$.wellbeing").value(5))
+                .andExpect(jsonPath("$.updatedAt").isNotEmpty())
                 .andExpect(jsonPath("$.vitals.systolic").value(146));
     }
 
     @ParameterizedTest
     @CsvSource({"BAD,1", "OK,3", "GOOD,5"})
-    void recordsWellbeingUnderRecipientsName(String face, int mood) throws Exception {
+    void recordsWellbeingUnderRecipientsName(String mood, int wellbeing) throws Exception {
         allow(CircleRole.RECIPIENT);
         when(entries.save(any())).thenAnswer(call -> call.getArgument(0));
 
         mvc.perform(post(path + "/wellbeing").with(user(EMAIL)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"face":"%s"}
-                                """.formatted(face)))
+                                {"mood":"%s"}
+                                """.formatted(mood)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.mood").value(mood))
+                .andExpect(jsonPath("$.kind").value("WELLBEING"))
+                .andExpect(jsonPath("$.wellbeing").value(wellbeing))
                 .andExpect(jsonPath("$.author.id").value(currentUser.getId().toString()))
                 .andExpect(jsonPath("$.author.name").value(currentUser.getName()));
+    }
+
+    @Test
+    void wellbeingEntryCannotBeEdited() throws Exception {
+        allow(CircleRole.RECIPIENT);
+        UUID id = UUID.randomUUID();
+        findEntry(id, DiaryEntry.wellbeing(circleId, currentUser, Instant.now(), 5));
+
+        mvc.perform(put(path + "/" + id).with(user(EMAIL)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text":"Правка"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ownerDeletesAnotherAuthorsNote() throws Exception {
+        allow(CircleRole.OWNER);
+        UUID id = UUID.randomUUID();
+        DiaryEntry entry = new DiaryEntry(circleId, otherAuthor(), Instant.now(),
+                new DiaryEntryRequest("После визита", null, null));
+        findEntry(id, entry);
+
+        mvc.perform(delete(path + "/" + id).with(user(EMAIL)).with(csrf()))
+                .andExpect(status().isNoContent());
+        verify(entries).delete(entry);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CircleRole.class, names = {"RELATIVE", "CAREGIVER"})
+    void othersCannotDeleteAnotherAuthorsNote(CircleRole role) throws Exception {
+        allow(role);
+        UUID id = UUID.randomUUID();
+        findEntry(id, new DiaryEntry(circleId, otherAuthor(), Instant.now(),
+                new DiaryEntryRequest("После визита", null, null)));
+
+        mvc.perform(delete(path + "/" + id).with(user(EMAIL)).with(csrf()))
+                .andExpect(status().isForbidden());
+        verify(entries, never()).delete(any(DiaryEntry.class));
+    }
+
+    @Test
+    void rejectsBadCursor() throws Exception {
+        allow(CircleRole.OWNER);
+        mvc.perform(get(path).param("cursor", "не-курсор").with(user(EMAIL)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private User otherAuthor() {
+        User author = new User();
+        author.setId(UUID.randomUUID());
+        author.setName("Олег");
+        return author;
     }
 
     private void allow(CircleRole role) {

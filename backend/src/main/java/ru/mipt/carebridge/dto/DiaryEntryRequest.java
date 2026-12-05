@@ -7,6 +7,6 @@ import jakarta.validation.constraints.Size;
 
 public record DiaryEntryRequest(
         @Size(max = 2000) String text,
-        @Min(1) @Max(5) Integer mood,
+        @Min(1) @Max(5) Integer wellbeing,
         @Valid VitalsDto vitals
 ) {}
