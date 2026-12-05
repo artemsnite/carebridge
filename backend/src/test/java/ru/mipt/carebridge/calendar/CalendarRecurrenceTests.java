@@ -83,8 +83,9 @@ class CalendarRecurrenceTests {
     ) {
         return new CalendarEventResponse(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                "Визит", CalendarEventRequest.Kind.RELATIVE_VISIT,
-                null, Instant.parse(start), Instant.parse(end), recurrence, List.of()
+                "Визит", CalendarEventRequest.Kind.VISIT,
+                null, Instant.parse(start), Instant.parse(end), recurrence, List.of(),
+                null, Instant.parse(start)
         );
     }
 }

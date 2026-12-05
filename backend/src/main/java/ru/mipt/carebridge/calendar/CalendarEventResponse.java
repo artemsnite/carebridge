@@ -14,6 +14,8 @@ public record CalendarEventResponse(
         Instant startAt,
         Instant endAt,
         CalendarEventRequest.Recurrence recurrence,
-        List<UUID> participantIds
+        List<UUID> participantIds,
+        String location,
+        Instant createdAt
 ) {
 }

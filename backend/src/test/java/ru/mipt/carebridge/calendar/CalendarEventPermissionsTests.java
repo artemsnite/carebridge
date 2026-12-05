@@ -84,10 +84,10 @@ class CalendarEventPermissionsTests {
     private void storedEvent(UUID author) {
         CalendarEventResponse event = new CalendarEventResponse(
                 eventId, circleId, author, "Визит",
-                CalendarEventRequest.Kind.CAREGIVER_VISIT,
+                CalendarEventRequest.Kind.VISIT,
                 null, Instant.parse("2026-04-01T09:00:00Z"),
                 Instant.parse("2026-04-01T10:00:00Z"),
-                null, List.of()
+                null, List.of(), null, Instant.parse("2026-03-30T09:00:00Z")
         );
         doReturn(List.of(event)).when(jdbc).query(
                 anyString(), any(RowMapper.class), eq(eventId), eq(circleId)
@@ -102,10 +102,10 @@ class CalendarEventPermissionsTests {
 
     private CalendarEventRequest request() {
         return new CalendarEventRequest(
-                "Визит", CalendarEventRequest.Kind.CAREGIVER_VISIT,
+                "Визит", CalendarEventRequest.Kind.VISIT,
                 null, Instant.parse("2026-04-01T09:00:00Z"),
                 Instant.parse("2026-04-01T10:00:00Z"),
-                null, List.of()
+                null, List.of(), null
         );
     }
 }

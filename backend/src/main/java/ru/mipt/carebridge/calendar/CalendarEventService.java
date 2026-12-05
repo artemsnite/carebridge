@@ -133,7 +133,8 @@ public class CalendarEventService {
     }
 
     private void validate(UUID circleId, CalendarEventRequest request) {
-        if (!request.endAt().isAfter(request.startAt())
+        // end = start — событие без длительности
+        if (request.endAt().isBefore(request.startAt())
                 || request.endAt().isAfter(request.startAt().plus(30, ChronoUnit.DAYS))) {
             throw badRequest("Некорректное время события");
         }
@@ -193,20 +194,20 @@ public class CalendarEventService {
             jdbc.update("""
                     INSERT INTO events
                     (id, circle_id, created_by, title, kind, description, start_at, end_at,
-                     recurrence_type, recurrence_days, recurrence_interval, recurrence_until)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     recurrence_type, recurrence_days, recurrence_interval, recurrence_until, location)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, id, circleId, creator, request.title(), request.kind().name(),
                     request.description(), Timestamp.from(request.startAt()),
-                    Timestamp.from(request.endAt()), type, days, interval, until);
+                    Timestamp.from(request.endAt()), type, days, interval, until, request.location());
         } else {
             jdbc.update("""
                     UPDATE events SET title = ?, kind = ?, description = ?, start_at = ?, end_at = ?,
                         recurrence_type = ?, recurrence_days = ?, recurrence_interval = ?,
-                        recurrence_until = ?
+                        recurrence_until = ?, location = ?
                     WHERE id = ? AND circle_id = ?
                     """, request.title(), request.kind().name(), request.description(),
                     Timestamp.from(request.startAt()), Timestamp.from(request.endAt()),
-                    type, days, interval, until, id, circleId);
+                    type, days, interval, until, request.location(), id, circleId);
         }
     }
 
@@ -246,7 +247,7 @@ public class CalendarEventService {
         List<CalendarEventResponse> events = jdbc.query("""
                 SELECT * FROM events
                 WHERE circle_id = ? AND start_at < ?
-                  AND (recurrence_type IS NOT NULL OR end_at > ?)
+                  AND (recurrence_type IS NOT NULL OR end_at >= ?)
                 ORDER BY start_at, id
                 """, (rs, rowNum) -> map(rs), circleId, Timestamp.from(to), Timestamp.from(from));
         return events.stream().map(this::withParticipants).toList();
@@ -259,7 +260,7 @@ public class CalendarEventService {
         return new CalendarEventResponse(
                 event.id(), event.circleId(), event.createdBy(), event.title(),
                 event.kind(), event.description(), event.startAt(), event.endAt(),
-                event.recurrence(), participants
+                event.recurrence(), participants, event.location(), event.createdAt()
         );
     }
 
@@ -289,7 +290,9 @@ public class CalendarEventService {
                 rs.getString("description"),
                 rs.getTimestamp("start_at").toInstant(),
                 rs.getTimestamp("end_at").toInstant(),
-                rule, List.of()
+                rule, List.of(),
+                rs.getString("location"),
+                rs.getTimestamp("created_at").toInstant()
         );
     }
 

@@ -17,10 +17,12 @@ public record CalendarEventRequest(
         @NotNull Instant startAt,
         @NotNull Instant endAt,
         @Valid Recurrence recurrence,
-        List<UUID> participantIds
+        List<UUID> participantIds,
+        @Size(max = 200) String location
 ) {
+    /** Виды событий из контракта: визит, приём у врача, врач на дом, обследование */
     public enum Kind {
-        RELATIVE_VISIT, CAREGIVER_VISIT, DOCTOR_APPOINTMENT, HOME_DOCTOR, EXAMINATION
+        VISIT, DOCTOR_APPOINTMENT, DOCTOR_HOME_VISIT, EXAMINATION
     }
 
     public record Recurrence(

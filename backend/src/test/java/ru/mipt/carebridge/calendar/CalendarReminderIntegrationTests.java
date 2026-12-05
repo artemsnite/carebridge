@@ -148,7 +148,7 @@ class CalendarReminderIntegrationTests {
         return new CalendarEventRequest(
                 "Приём у врача", CalendarEventRequest.Kind.DOCTOR_APPOINTMENT,
                 "Поликлиника", start, start.plus(1, ChronoUnit.HOURS), rule,
-                List.of(owner, relative)
+                List.of(owner, relative), "Поликлиника № 12"
         );
     }
 

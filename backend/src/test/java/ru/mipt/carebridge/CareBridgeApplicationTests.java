@@ -144,6 +144,66 @@ class CareBridgeApplicationTests {
     }
 
     @Test
+    void calendarEventsFollowContract() throws Exception {
+        var registration = register("calendar-contract@example.com");
+        var session = sessionOf(registration);
+        var circleId = createCircle(registration, "Family", "Alice");
+        String path = "/api/v1/circles/" + circleId + "/events";
+
+        // по вторникам в 15:00 по Москве — 12:00 UTC
+        var created = mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kind":"VISIT","title":"Олег","date":"2030-03-05","startTime":"15:00",
+                                 "endTime":"16:00","location":"Дома","note":"Привезёт продукты",
+                                 "recurrence":{"kind":"WEEKLY","daysOfWeek":[2]}}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.date").value("2030-03-05"))
+                .andExpect(jsonPath("$.startTime").value("15:00"))
+                .andExpect(jsonPath("$.endTime").value("16:00"))
+                .andExpect(jsonPath("$.location").value("Дома"))
+                .andExpect(jsonPath("$.note").value("Привезёт продукты"))
+                .andExpect(jsonPath("$.recurrence.kind").value("WEEKLY"))
+                .andExpect(jsonPath("$.recurrence.daysOfWeek[0]").value(2))
+                .andExpect(jsonPath("$.createdBy.name").isNotEmpty())
+                .andReturn();
+        String eventId = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+
+        // без времени окончания — событие без длительности
+        mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kind":"DOCTOR_HOME_VISIT","title":"Терапевт","date":"2030-03-06","startTime":"10:00"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.endTime").doesNotExist());
+
+        mockMvc.perform(get(path).param("from", "2030-03-04").param("to", "2030-03-17").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].eventId").value(eventId))
+                .andExpect(jsonPath("$[0].date").value("2030-03-05"))
+                .andExpect(jsonPath("$[0].startsAt").value("2030-03-05T12:00:00Z"))
+                .andExpect(jsonPath("$[0].localStart").value("15:00"))
+                .andExpect(jsonPath("$[0].localEnd").value("16:00"))
+                .andExpect(jsonPath("$[0].recurring").value(true))
+                .andExpect(jsonPath("$[1].kind").value("DOCTOR_HOME_VISIT"))
+                .andExpect(jsonPath("$[1].recurring").value(false))
+                .andExpect(jsonPath("$[1].localEnd").doesNotExist())
+                .andExpect(jsonPath("$[2].date").value("2030-03-12"));
+
+        mockMvc.perform(get(path).param("from", "2030-03-01").param("to", "2030-04-30").session(session))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kind":"VISIT","title":"Олег","date":"2030-03-05","startTime":"25:00"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void diaryPersistsAndReplacesOptionalVitals() throws Exception {
         var registration = register("diary-db@example.com");
         var session = sessionOf(registration);

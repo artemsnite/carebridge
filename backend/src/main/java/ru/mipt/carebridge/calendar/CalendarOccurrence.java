@@ -13,6 +13,8 @@ public record CalendarOccurrence(
         String description,
         Instant startAt,
         Instant endAt,
-        List<UUID> participantIds
+        List<UUID> participantIds,
+        String location,
+        boolean recurring
 ) {
 }

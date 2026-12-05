@@ -27,7 +27,7 @@ public final class CalendarRecurrence {
         }
 
         if (event.recurrence() == null) {
-            return event.endAt().isAfter(from) && event.startAt().isBefore(to)
+            return overlaps(event.startAt(), event.endAt(), from, to)
                     ? List.of(occurrence(event, event.startAt(), event.endAt()))
                     : List.of();
         }
@@ -57,11 +57,16 @@ public final class CalendarRecurrence {
             LocalDateTime localStart = LocalDateTime.of(day, initial.toLocalTime());
             Instant start = localStart.atZone(zone).toInstant();
             Instant end = localStart.plus(wallDuration).atZone(zone).toInstant();
-            if (end.isAfter(from) && start.isBefore(to)) {
+            if (overlaps(start, end, from, to)) {
                 result.add(occurrence(event, start, end));
             }
         }
         return result;
+    }
+
+    /** Попадает ли событие в период; событие без длительности — если его начало внутри периода */
+    private static boolean overlaps(Instant start, Instant end, Instant from, Instant to) {
+        return start.isBefore(to) && (end.isAfter(from) || !start.isBefore(from));
     }
 
     private static CalendarOccurrence occurrence(
@@ -70,7 +75,7 @@ public final class CalendarRecurrence {
         return new CalendarOccurrence(
                 event.id(), event.circleId(), event.createdBy(),
                 event.title(), event.kind(), event.description(),
-                start, end, event.participantIds()
+                start, end, event.participantIds(), event.location(), event.recurrence() != null
         );
     }
 }
