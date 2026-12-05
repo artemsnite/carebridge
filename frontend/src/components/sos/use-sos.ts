@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { getListSosAlertsQueryKey, useListSosAlerts } from '@/api/generated'
 import type { CircleMember, SosAlert, SosResponse } from '@/api/generated/model'
 
+export const CANCEL_MS = 10_000
+
 /** Тревога видна другому участнику не позже чем через 3 с (PERF-05): опрос раз в 2 с (ADR-005) */
 export const SOS_POLL_MS = 2000
 

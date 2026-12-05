@@ -1,5 +1,3 @@
-import { format, parseISO } from 'date-fns'
-import { ru } from 'date-fns/locale'
 import type { MealRelation, MedicationForm, MedicationSchedule } from '@/api/generated/model'
 
 /** Форма выпуска — как в подписи к полю (MED-01) */
@@ -59,6 +57,9 @@ export function describeDose(medication: {
  * Расписание одной строкой (MED-02): «Каждый день в 08:00 и 20:00 · до 20 ноября»,
  * «Пн, ср, пт в 09:00», «По необходимости». Время — в поясе подопечного, как в спеке.
  */
+/** «8 декабря»; без date-fns — модуль нужен и экрану подопечного (PERF-03) */
+const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
+
 export function describeSchedule(schedule: MedicationSchedule, today = new Date()) {
   const parts: string[] = []
   if (schedule.asNeeded) {
@@ -75,10 +76,10 @@ export function describeSchedule(schedule: MedicationSchedule, today = new Date(
     parts.push(times.length > 0 ? `${daysText} в ${joinWords(times)}` : daysText)
   }
 
-  const start = parseISO(schedule.startDate)
-  if (start > today) parts.push(`с ${format(start, 'd MMMM', { locale: ru })}`)
+  const start = new Date(`${schedule.startDate}T00:00:00`)
+  if (start > today) parts.push(`с ${DAY_MONTH.format(start)}`)
   if (schedule.endDate)
-    parts.push(`до ${format(parseISO(schedule.endDate), 'd MMMM', { locale: ru })}`)
+    parts.push(`до ${DAY_MONTH.format(new Date(`${schedule.endDate}T00:00:00`))}`)
   return parts.join(' · ')
 }
 

@@ -52,9 +52,14 @@ const KINDS: { value: ScheduleKind; label: string }[] = [
 export function MedicationForm({
   circle,
   medication,
+  onDone,
+  eyebrow,
 }: {
   circle: Circle
   medication?: Medication
+  /** Куда после «Добавить» и «Отмена»; по умолчанию — к «Лекарствам». Мастер круга (ONB-01) остаётся на своём шаге */
+  onDone?: () => void
+  eyebrow?: string
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -87,7 +92,8 @@ export function MedicationForm({
   const course = watch('course')
   const name = watch('name').trim()
 
-  const back = () => navigate({ to: '/circles/$circleId/meds', params: { circleId: circle.id } })
+  const back = () =>
+    onDone ? onDone() : navigate({ to: '/circles/$circleId/meds', params: { circleId: circle.id } })
   // сервер сразу пересоздаёт приёмы по новому расписанию — «Сегодня» и счётчик тоже перечитываем
   const refreshList = () => {
     queryClient.invalidateQueries({ queryKey: getListMedicationsQueryKey(circle.id) })
@@ -136,7 +142,7 @@ export function MedicationForm({
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
-        eyebrow={isNew ? 'Новое лекарство' : 'Лекарства'}
+        eyebrow={eyebrow ?? (isNew ? 'Новое лекарство' : 'Лекарства')}
         title={isNew ? name || 'Добавить лекарство' : medication.name}
         onBack={back}
       />

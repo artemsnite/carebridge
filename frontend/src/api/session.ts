@@ -1,9 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { useQueryClient } from '@tanstack/react-query'
 import { redirect, useNavigate } from '@tanstack/react-router'
-import { isAxiosError } from 'axios'
 import { forgetLastCircle } from '@/lib/last-circle'
 import { getGetMeQueryOptions, useLogout } from './generated'
+import { isHttpError } from './http-client'
 
 /**
  * Для `beforeLoad` защищённых роутов: кладёт профиль в кеш `GET /me` (дальше `useMe()` берёт его
@@ -13,7 +13,7 @@ export async function requireSession(queryClient: QueryClient) {
   try {
     await queryClient.ensureQueryData(getGetMeQueryOptions())
   } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 401) {
+    if (isHttpError(error) && error.response?.status === 401) {
       throw redirect({ to: '/login' })
     }
     throw error

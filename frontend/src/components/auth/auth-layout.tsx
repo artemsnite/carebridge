@@ -12,7 +12,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-dvh w-full flex-col lg:grid lg:grid-cols-2">
       <aside className="flex flex-col px-5 pt-5.5 pb-2 md:px-10 lg:self-stretch lg:p-10">
-        <Logo className="text-[22px] md:text-xl" />
+        <Logo size="text-[22px] md:text-xl" />
         <div className="my-auto max-lg:hidden">
           <h1 className="max-w-[18ch] font-serif text-3xl leading-tight font-semibold tracking-tight text-ink">
             Таблетки, визиты, давление и дела&nbsp;— в одной тетради на всю семью.

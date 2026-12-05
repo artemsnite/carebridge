@@ -1,12 +1,21 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { markIntake, useListCircleContacts, useListCircleMembers } from '@/api/generated'
-import type { Circle, ContactKind, Intake } from '@/api/generated/model'
+import {
+  markIntake,
+  useListCircleContacts,
+  useListCircleMembers,
+  useListDiaryEntries,
+  useListDutyShifts,
+  useListEvents,
+} from '@/api/generated'
+import type { Circle, ContactKind, DiaryEntry, Intake } from '@/api/generated/model'
 import { useMe } from '@/api/me'
 import { readProblem } from '@/api/problem'
+import { presenceLines } from '@/components/calendar/presence'
 import { Mark, Stamp } from '@/components/core'
 import { Alert02Icon } from '@/components/icons/bulk/alert-02'
 import { CallIcon } from '@/components/icons/bulk/call'
+import { HappyIcon } from '@/components/icons/bulk/happy'
 import { Medicine02Icon } from '@/components/icons/bulk/medicine-02'
 import { Tick02Icon } from '@/components/icons/bulk/tick-02'
 import {
@@ -16,11 +25,19 @@ import {
   useDayIntakes,
   useStoreIntake,
 } from '@/components/meds/intakes'
-import { joinWords } from '@/components/meds/labels'
+import { joinWords, todayIn } from '@/components/meds/labels'
 import { useNow } from '@/components/sos/use-sos'
 import { dative, firstName, pastTense } from '@/lib/names'
 import { ElderAction } from './elder-action'
 import { ElderSos } from './elder-sos'
+import { ElderWellbeing } from './elder-wellbeing'
+
+/** Оценка из дневника обратно словом: 4–5 — хорошо, 3 — так себе, ниже — плохо */
+export function moodWord(wellbeing: number) {
+  if (wellbeing >= 4) return 'хорошо'
+  if (wellbeing === 3) return 'так себе'
+  return 'плохо'
+}
 
 /** Сколько после отметки показываем «Таблетки выпиты», прежде чем перейти к следующему приёму */
 const DONE_SHOWN_MS = 2 * 60 * 60_000
@@ -106,10 +123,11 @@ function greeting(hour: number) {
 }
 
 /**
- * Экран подопечного (SENIOR-01, первая версия): без меню и вложенных экранов. Слева часы, дата
- * и состояние словами; справа — только действия: «Я выпила таблетки» (с 2 часов до приёма),
- * «Позвонить <имя>» и «Нужна помощь». Неактивная карточка выглядит иначе, чем кнопка.
- * «Как я себя чувствую» и сводка о визитах — спринт 5.
+ * Экран подопечного (SENIOR-01, SENIOR-02): без меню и вложенных экранов. Слева часы, дата и
+ * состояние словами — таблетки, кто сейчас рядом и кто придёт («В 15:00 придёт Олег»); справа —
+ * четыре действия: «Я выпила таблетки» (с 2 часов до приёма), «Как я себя чувствую» (три лица →
+ * дневник), «Позвонить <имя>» и «Нужна помощь». Экраны поверх закрываются одним нажатием.
+ * Неактивная карточка выглядит иначе, чем кнопка.
  */
 export function ElderScreen({ circle }: { circle: Circle }) {
   const me = useMe()
@@ -120,6 +138,23 @@ export function ElderScreen({ circle }: { circle: Circle }) {
   const store = useStoreIntake(circle.id)
   const [sos, setSos] = useState(false)
   const [fresh, setFresh] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [told, setTold] = useState<DiaryEntry>()
+
+  // Кто рядом и кто придёт сегодня — из календаря (CAL-01, CAL-03)
+  const today = todayIn(circle.timeZone)
+  const events = useListEvents(circle.id, { from: today, to: today }).data
+  const shifts = useListDutyShifts(circle.id, { from: today, to: today }).data
+  // Последняя оценка самочувствия за сегодня — из дневника
+  const diary = useListDiaryEntries(circle.id, { limit: 10 }).data
+  const lastMood =
+    told ??
+    diary?.items.find(
+      (entry) =>
+        entry.kind === 'WELLBEING' &&
+        entry.wellbeing !== undefined &&
+        todayIn(circle.timeZone, new Date(entry.createdAt)) === today,
+    )
 
   const pills = pillsNow(intakes.data ?? [], now)
   const timeZone = circle.timeZone
@@ -190,6 +225,16 @@ export function ElderScreen({ circle }: { circle: Circle }) {
               {pills.kind === 'none' && 'Сегодня таблеток по расписанию нет.'}
             </p>
           )}
+          {events &&
+            shifts &&
+            presenceLines({
+              shifts,
+              events,
+              now: new Date(now),
+              calledAs: circle.careRecipientName,
+              meId: me.id,
+              toRecipient: true,
+            }).map((line) => <p key={line}>{line}</p>)}
           {/* до приёма меньше 2 часов: подсказываем, что отметить можно уже сейчас */}
           {pills.kind === 'soon' && (
             <p className="text-(length:--elder-text-base) text-ink-2">
@@ -232,6 +277,23 @@ export function ElderScreen({ circle }: { circle: Circle }) {
           </p>
         )}
 
+        <ElderAction
+          tone={lastMood ? 'done' : 'default'}
+          icon={HappyIcon}
+          label="Как я себя чувствую"
+          sub={
+            lastMood?.wellbeing !== undefined
+              ? `Сегодня: ${moodWord(lastMood.wellbeing)}, в ${formatTime(lastMood.createdAt, timeZone)}`
+              : 'Хорошо, так себе или плохо'
+          }
+          onClick={() => setAsking(true)}
+        />
+        {told?.wellbeing !== undefined && told.wellbeing <= 2 && (
+          <p role="status" className="text-(length:--elder-text-sm) font-semibold">
+            Семья увидит, что вам нехорошо. Если нужна помощь сейчас — нажмите «Нужна помощь».
+          </p>
+        )}
+
         {callTo ? (
           <ElderAction
             icon={CallIcon}
@@ -256,6 +318,17 @@ export function ElderScreen({ circle }: { circle: Circle }) {
           onClick={() => setSos(true)}
         />
       </section>
+
+      {asking && (
+        <ElderWellbeing
+          circleId={circle.id}
+          onDone={(entry) => {
+            setTold(entry)
+            setAsking(false)
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
 
       {sos && (
         <ElderSos

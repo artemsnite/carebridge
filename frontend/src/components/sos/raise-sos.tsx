@@ -4,10 +4,9 @@ import type { SosAlert } from '@/api/generated/model'
 import { readProblem } from '@/api/problem'
 import { Button } from '@/components/core'
 import { SOSHoldButton } from './sos-hold-button'
-import { useNow, useRefreshAlerts } from './use-sos'
+import { CANCEL_MS, useNow, useRefreshAlerts } from './use-sos'
 
 /** Сколько можно отменить тревогу после отправки (SOS-01) */
-export const CANCEL_MS = 10_000
 
 /**
  * Поднять тревогу: удержание 3 с → тревога уходит → 10 секунд доступна «Отменить, всё хорошо».

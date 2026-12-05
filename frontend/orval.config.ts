@@ -14,12 +14,14 @@ export default defineConfig({
       target: './src/api/generated/carebridge.ts',
       schemas: './src/api/generated/model',
       client: 'react-query',
+      // форма вызовов как у axios ({ url, method, params, data }); сам транспорт — fetch
+      // в мутаторе src/api/http-client.ts (ADR-019), axios в зависимостях нет
       httpClient: 'axios',
       clean: true,
       // заголовки из спецификации (Idempotency-Key у SOS) становятся параметрами функций
       headers: true,
       mock: {
-        // baseUrl как у axios (src/api/http-client.ts): без него хендлеры вида */circles/:id
+        // baseUrl как у транспорта (src/api/http-client.ts): без него хендлеры вида */circles/:id
         // перехватывают в браузере и исходники Vite — /src/api/generated/circles/circles.ts
         generators: [{ type: 'msw', useExamples: true, baseUrl: '/api/v1' }],
         // index.msw.ts со всеми get<Тег>Mock() — его собирает src/mocks/handlers.ts

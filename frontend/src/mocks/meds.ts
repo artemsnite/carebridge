@@ -1,5 +1,6 @@
 import { HttpResponse, http } from 'msw'
 import type { Medication, MedicationRequest } from '@/api/generated/model'
+import { created } from './circles'
 
 /**
  * Препараты с памятью для dev-моков. Сгенерированный мок отдаёт на каждый запрос новый случайный
@@ -63,7 +64,7 @@ function seed(circleId: string): Medication[] {
 export function medicationsFor(circleId: string) {
   let list = medications.get(circleId)
   if (!list) {
-    list = seed(circleId)
+    list = created.has(circleId) ? [] : seed(circleId)
     medications.set(circleId, list)
   }
   return list

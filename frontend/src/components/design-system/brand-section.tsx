@@ -19,13 +19,13 @@ export function BrandSection() {
       >
         <div className="grid gap-3.5 sm:grid-cols-3">
           <div className="cb-paper-grid grid h-36 place-items-center border border-rule">
-            <Logo className="text-[2rem]" />
+            <Logo size="text-[2rem]" />
           </div>
           <div className="grid h-36 place-items-center border border-rule bg-(--blue-600)">
-            <Logo className="text-[2rem] text-(--paper-0)" />
+            <Logo size="text-[2rem]" color="text-(--paper-0)" />
           </div>
           <div className="dark grid h-36 place-items-center border border-rule bg-page">
-            <Logo className="text-[2rem]" />
+            <Logo size="text-[2rem]" />
           </div>
         </div>
       </DsCard>

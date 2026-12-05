@@ -1,5 +1,5 @@
-import { isAxiosError } from 'axios'
 import type { FieldError, ValidationProblem } from './generated/model'
+import { isHttpError } from './http-client'
 
 /** Ошибка запроса, разобранная до того, что можно показать человеку. */
 export interface ProblemInfo {
@@ -16,11 +16,11 @@ const SERVER_DOWN = 'Сервер не ответил. Попробуйте ещ
 const UNKNOWN = 'Не получилось. Попробуйте ещё раз.'
 
 /**
- * Достаёт из ошибки axios тело RFC 7807. Сервер пишет `title` и `detail` по-русски
+ * Достаёт из ошибки запроса тело RFC 7807. Сервер пишет `title` и `detail` по-русски
  * для людей, поэтому их показываем как есть; сеть и 5xx заменяем своими фразами.
  */
 export function readProblem(error: unknown): ProblemInfo {
-  if (!isAxiosError<ValidationProblem>(error)) {
+  if (!isHttpError<ValidationProblem>(error)) {
     return { message: UNKNOWN, fieldErrors: [] }
   }
 

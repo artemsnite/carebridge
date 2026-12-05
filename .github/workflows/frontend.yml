@@ -58,6 +58,9 @@ jobs:
       # если файл в PR устарел, падаем
       - name: Check routeTree.gen.ts is up to date
         run: git diff --exit-code -- src/routeTree.gen.ts
+      # PERF-03: начальный JS экрана подопечного — не больше 150 КБ gzip
+      - name: Elder screen bundle budget
+        run: pnpm size
 
   api-sync:
     name: Generated API is in sync
