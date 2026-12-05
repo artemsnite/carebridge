@@ -44,6 +44,9 @@ public class Duty {
     @Column(name = "valid_until")
     private LocalDate validUntil;
 
+    @Column(name = "note", length = 500)
+    private String note;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -66,5 +69,7 @@ public class Duty {
     public void setValidFrom(LocalDate validFrom) { this.validFrom = validFrom; }
     public LocalDate getValidUntil() { return validUntil; }
     public void setValidUntil(LocalDate validUntil) { this.validUntil = validUntil; }
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
     public Instant getCreatedAt() { return createdAt; }
 }

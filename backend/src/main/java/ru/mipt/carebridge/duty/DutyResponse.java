@@ -1,20 +1,19 @@
 package ru.mipt.carebridge.duty;
 
-import java.time.DayOfWeek;
+import ru.mipt.carebridge.dto.UserRef;
+
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
+/** Правило дежурства по контракту (`Duty`) */
 public record DutyResponse(
         UUID id,
-        UUID circleId,
-        UUID userId,
-        String userName,
-        UUID createdBy,
-        LocalTime startTime,
-        LocalTime endTime,
-        Set<DayOfWeek> daysOfWeek,
-        LocalDate validFrom,
-        LocalDate validUntil
+        UserRef member,
+        List<Integer> daysOfWeek,
+        LocalDate startDate,
+        LocalDate endDate,
+        String startTime,
+        String endTime,
+        String note
 ) { }

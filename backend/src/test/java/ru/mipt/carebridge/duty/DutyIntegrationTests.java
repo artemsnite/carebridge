@@ -60,7 +60,7 @@ class DutyIntegrationTests {
         });
         when(duties.saveAndFlush(any(Duty.class))).thenAnswer(inv -> inv.getArgument(0));
         resolver = new DutyResolver(duties, circles);
-        service = new DutyService(duties, members, users, permissions, resolver);
+        service = new DutyService(duties, members, users, permissions, resolver, circles);
     }
 
     private User user(UUID id) {
@@ -71,8 +71,7 @@ class DutyIntegrationTests {
     }
 
     private DutyRequest request(UUID id) {
-        return new DutyRequest(id, LocalTime.of(9, 0), LocalTime.of(18, 0),
-                Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), LocalDate.of(2026, 11, 1), null);
+        return new DutyRequest(id, List.of(1, 2), LocalDate.of(2026, 11, 1), null, "09:00", "18:00", null);
     }
 
     private Duty stored(UUID id, UUID userId) {
@@ -92,7 +91,10 @@ class DutyIntegrationTests {
     void caregiverCanCreateOnlyOwnDuty() {
         when(duties.findForCircle(eq(circle), any(UUID.class))).thenAnswer(inv ->
                 Optional.of(stored(inv.getArgument(1), caregiver)));
-        assertEquals(caregiver, service.create(circle, "actor@test.example", request(caregiver)).userId());
+        DutyResponse created = service.create(circle, "actor@test.example", request(caregiver));
+        assertEquals(caregiver, created.member().getId());
+        assertEquals(List.of(1, 2), created.daysOfWeek());
+        assertEquals("09:00", created.startTime());
         assertEquals(403, assertThrows(ResponseStatusException.class,
                 () -> service.create(circle, "actor@test.example", request(another))).getStatusCode().value());
         verify(duties, times(1)).saveAndFlush(any(Duty.class));
@@ -131,6 +133,29 @@ class DutyIntegrationTests {
         assertEquals(1, resolver.active(circle, Instant.parse("2026-11-02T08:30:00Z")).size());
         assertEquals(0, resolver.active(circle, Instant.parse("2026-11-02T07:30:00Z")).size());
         assertEquals(0, resolver.active(circle, Instant.parse("2026-11-04T08:30:00Z")).size());
+    }
+
+    @Test
+    void shiftsAreExpandedByDayInRecipientTimeZone() {
+        Circle currentCircle = new Circle();
+        currentCircle.setId(circle);
+        currentCircle.setTimeZone("Europe/Moscow");
+        when(circles.findById(circle)).thenReturn(Optional.of(currentCircle));
+        // пн и вт 09:00–18:00 с 1 ноября 2026; неделя 2–8 ноября
+        when(duties.findForCircle(circle)).thenReturn(List.of(stored(UUID.randomUUID(), caregiver)));
+
+        List<DutyShiftResponse> shifts = service.shifts(circle, "actor@test.example",
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 8));
+
+        assertEquals(2, shifts.size());
+        assertEquals(LocalDate.of(2026, 11, 2), shifts.get(0).date());
+        assertEquals(Instant.parse("2026-11-02T06:00:00Z"), shifts.get(0).startsAt());
+        assertEquals("09:00", shifts.get(0).localStart());
+        assertEquals("18:00", shifts.get(0).localEnd());
+        assertEquals(LocalDate.of(2026, 11, 3), shifts.get(1).date());
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.shifts(circle,
+                "actor@test.example", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31)))
+                .getStatusCode().value());
     }
 
     @Test

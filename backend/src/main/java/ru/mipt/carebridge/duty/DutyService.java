@@ -4,13 +4,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import ru.mipt.carebridge.calendar.CalendarTimes;
+import ru.mipt.carebridge.dto.UserRef;
 import ru.mipt.carebridge.entity.CircleRole;
+import ru.mipt.carebridge.exception.CircleNotFoundException;
 import ru.mipt.carebridge.exception.UserNotFoundException;
 import ru.mipt.carebridge.repository.CircleMemberRepository;
+import ru.mipt.carebridge.repository.CircleRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.service.PermissionMatrix;
+
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -27,14 +36,16 @@ public class DutyService {
     private final UserRepository users;
     private final PermissionMatrix permissions;
     private final DutyResolver resolver;
+    private final CircleRepository circles;
 
     public DutyService(DutyRepository duties, CircleMemberRepository members, UserRepository users,
-                       PermissionMatrix permissions, DutyResolver resolver) {
+                       PermissionMatrix permissions, DutyResolver resolver, CircleRepository circles) {
         this.duties = duties;
         this.members = members;
         this.users = users;
         this.permissions = permissions;
         this.resolver = resolver;
+        this.circles = circles;
     }
 
     public List<DutyResponse> list(UUID circleId, String email) {
@@ -45,6 +56,31 @@ public class DutyService {
     public DutyResponse get(UUID circleId, UUID dutyId, String email) {
         access(circleId, email);
         return map(load(circleId, dutyId, false));
+    }
+
+    /** Дежурства за дни from…to включительно, по дням и по времени */
+    public List<DutyShiftResponse> shifts(UUID circleId, String email, LocalDate from, LocalDate to) {
+        access(circleId, email);
+        ZoneId zone = ZoneId.of(circles.findById(circleId).orElseThrow(CircleNotFoundException::new).getTimeZone());
+        CalendarTimes.period(from, to, zone);
+        List<DutyShiftResponse> result = new ArrayList<>();
+        for (Duty duty : duties.findForCircle(circleId)) {
+            Set<DayOfWeek> weekdays = weekdays(duty);
+            LocalDate first = duty.getValidFrom().isAfter(from) ? duty.getValidFrom() : from;
+            LocalDate last = duty.getValidUntil() != null && duty.getValidUntil().isBefore(to)
+                    ? duty.getValidUntil() : to;
+            for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+                if (!weekdays.contains(day.getDayOfWeek())) {
+                    continue;
+                }
+                Instant start = day.atTime(duty.getStartTime()).atZone(zone).toInstant();
+                Instant end = day.atTime(duty.getEndTime()).atZone(zone).toInstant();
+                result.add(new DutyShiftResponse(duty.getId(), member(duty), day, start, end,
+                        CalendarTimes.format(duty.getStartTime()), CalendarTimes.format(duty.getEndTime())));
+            }
+        }
+        result.sort(Comparator.comparing(DutyShiftResponse::startsAt).thenComparing(DutyShiftResponse::dutyId));
+        return result;
     }
 
     public List<CurrentDutyResponse> current(UUID circleId, String email, Instant at) {
@@ -96,17 +132,18 @@ public class DutyService {
         if (actor.role() == CircleRole.RECIPIENT) {
             throw forbidden();
         }
-        if (actor.role() == CircleRole.CAREGIVER && !actor.id().equals(request.userId())) {
+        // сиделка ставит дежурство только себе
+        if (actor.role() == CircleRole.CAREGIVER && !actor.id().equals(request.memberId())) {
             throw forbidden();
         }
-        if (request.startTime() == null || request.endTime() == null
-                || !request.startTime().isBefore(request.endTime())
-                || request.validFrom() == null || request.daysOfWeek() == null
-                || request.daysOfWeek().isEmpty()
-                || request.validUntil() != null && request.validUntil().isBefore(request.validFrom())) {
+        LocalTime start = CalendarTimes.parse(request.startTime());
+        LocalTime end = CalendarTimes.parse(request.endTime());
+        // ночные дежурства через полночь — P1
+        if (!start.isBefore(end)
+                || request.endDate() != null && request.endDate().isBefore(request.startDate())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректное расписание дежурства");
         }
-        var member = members.findByCircleIdAndUserId(circleId, request.userId());
+        var member = members.findByCircleIdAndUserId(circleId, request.memberId());
         if (member.isEmpty() || member.get().getRole() == CircleRole.RECIPIENT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Дежурный должен быть участником круга");
         }
@@ -129,22 +166,35 @@ public class DutyService {
     }
 
     private void assign(Duty duty, DutyRequest request) {
-        duty.setUser(users.getReferenceById(request.userId()));
-        duty.setStartTime(request.startTime());
-        duty.setEndTime(request.endTime());
-        duty.setDaysOfWeek(request.daysOfWeek().stream().sorted(Comparator.naturalOrder())
-                .map(day -> Integer.toString(day.getValue())).collect(Collectors.joining(",", "", ",")));
-        duty.setValidFrom(request.validFrom());
-        duty.setValidUntil(request.validUntil());
+        duty.setUser(users.getReferenceById(request.memberId()));
+        duty.setStartTime(CalendarTimes.parse(request.startTime()));
+        duty.setEndTime(CalendarTimes.parse(request.endTime()));
+        // дни не указаны — каждый день
+        List<Integer> days = request.daysOfWeek() == null || request.daysOfWeek().isEmpty()
+                ? List.of(1, 2, 3, 4, 5, 6, 7) : request.daysOfWeek();
+        duty.setDaysOfWeek(days.stream().distinct().sorted()
+                .map(day -> Integer.toString(day)).collect(Collectors.joining(",", "", ",")));
+        duty.setValidFrom(request.startDate());
+        duty.setValidUntil(request.endDate());
+        duty.setNote(request.note());
     }
 
     private DutyResponse map(Duty duty) {
-        Set<DayOfWeek> weekdays = Arrays.stream(duty.getDaysOfWeek().split(","))
+        return new DutyResponse(duty.getId(), member(duty),
+                weekdays(duty).stream().map(DayOfWeek::getValue).toList(),
+                duty.getValidFrom(), duty.getValidUntil(),
+                CalendarTimes.format(duty.getStartTime()), CalendarTimes.format(duty.getEndTime()),
+                duty.getNote());
+    }
+
+    private UserRef member(Duty duty) {
+        return new UserRef(duty.getUserId(), duty.getUser().getName());
+    }
+
+    private Set<DayOfWeek> weekdays(Duty duty) {
+        return Arrays.stream(duty.getDaysOfWeek().split(","))
                 .filter(s -> !s.isBlank()).map(s -> DayOfWeek.of(Integer.parseInt(s)))
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(DayOfWeek.class)));
-        return new DutyResponse(duty.getId(), duty.getCircleId(), duty.getUserId(), duty.getUser().getName(),
-                duty.getCreatedBy(), duty.getStartTime(), duty.getEndTime(), weekdays,
-                duty.getValidFrom(), duty.getValidUntil());
     }
 
     private record Actor(UUID id, CircleRole role) { }

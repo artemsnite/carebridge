@@ -204,6 +204,43 @@ class CareBridgeApplicationTests {
     }
 
     @Test
+    void dutiesAndShiftsFollowContract() throws Exception {
+        var registration = register("duties-contract@example.com");
+        var session = sessionOf(registration);
+        var circleId = createCircle(registration, "Family", "Alice");
+        var membersResult = mockMvc.perform(get("/api/v1/circles/" + circleId + "/members").session(session))
+                .andExpect(status().isOk())
+                .andReturn();
+        String me = com.jayway.jsonpath.JsonPath.read(membersResult.getResponse().getContentAsString(), "$[0].userId");
+        String path = "/api/v1/circles/" + circleId + "/duties";
+
+        // по будням 09:00–18:00 по Москве — 06:00–15:00 UTC
+        mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"memberId":"%s","daysOfWeek":[1,2,3,4,5],"startDate":"2030-03-04",
+                                 "startTime":"09:00","endTime":"18:00","note":"Ключи у соседки"}
+                                """.formatted(me)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.member.id").value(me))
+                .andExpect(jsonPath("$.member.name").isNotEmpty())
+                .andExpect(jsonPath("$.daysOfWeek.length()").value(5))
+                .andExpect(jsonPath("$.startDate").value("2030-03-04"))
+                .andExpect(jsonPath("$.startTime").value("09:00"))
+                .andExpect(jsonPath("$.note").value("Ключи у соседки"));
+
+        mockMvc.perform(get("/api/v1/circles/" + circleId + "/duty-shifts")
+                        .param("from", "2030-03-04").param("to", "2030-03-10").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].date").value("2030-03-04"))
+                .andExpect(jsonPath("$[0].startsAt").value("2030-03-04T06:00:00Z"))
+                .andExpect(jsonPath("$[0].localStart").value("09:00"))
+                .andExpect(jsonPath("$[0].localEnd").value("18:00"))
+                .andExpect(jsonPath("$[0].member.id").value(me));
+    }
+
+    @Test
     void diaryPersistsAndReplacesOptionalVitals() throws Exception {
         var registration = register("diary-db@example.com");
         var session = sessionOf(registration);
