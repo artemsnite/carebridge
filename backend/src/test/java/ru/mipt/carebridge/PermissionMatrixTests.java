@@ -169,6 +169,15 @@ class PermissionMatrixTests {
                     && (role == CircleRole.OWNER || role == CircleRole.RELATIVE));
         }
 
+        if (section == PermissionMatrix.Section.DIARY) {
+            return switch (action) {
+                case READ, UPDATE -> true;
+                case CREATE -> role != CircleRole.RECIPIENT;
+                case RECORD_WELLBEING -> role == CircleRole.RECIPIENT;
+                default -> false;
+            };
+        }
+
         return false;
     }
 }

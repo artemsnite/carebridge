@@ -279,7 +279,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler({CircleNotFoundException.class, MedicationNotFoundException.class})
+    @ExceptionHandler({
+            CircleNotFoundException.class, MedicationNotFoundException.class, DiaryEntryNotFoundException.class
+    })
     public ResponseEntity<ProblemResponse> handleCircleResourceNotFound(
             RuntimeException exception,
             HttpServletRequest request

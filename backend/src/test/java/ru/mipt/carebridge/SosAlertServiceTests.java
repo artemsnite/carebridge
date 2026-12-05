@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
 import ru.mipt.carebridge.dto.SosAlertResponse;
+import ru.mipt.carebridge.entity.DiaryEntry;
 import ru.mipt.carebridge.entity.CircleRole;
 import ru.mipt.carebridge.entity.SosAlert;
 import ru.mipt.carebridge.entity.SosResponse;
@@ -18,6 +19,7 @@ import ru.mipt.carebridge.entity.SosResponseKind;
 import ru.mipt.carebridge.entity.SosStatus;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.SosStateConflictException;
+import ru.mipt.carebridge.repository.DiaryEntryRepository;
 import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.SosResponseRepository;
 import ru.mipt.carebridge.repository.UserRepository;
@@ -52,6 +54,9 @@ class SosAlertServiceTests {
 
     @Mock
     private SosDispatchService sosDispatchService;
+
+    @Mock
+    private DiaryEntryRepository diaryEntryRepository;
 
     @InjectMocks
     private SosAlertService sosAlertService;
@@ -197,6 +202,13 @@ class SosAlertServiceTests {
         assertEquals(userId, alert.getResolvedBy());
 
         verify(sosAlertRepository).save(alert);
+        ArgumentCaptor<DiaryEntry> entry = ArgumentCaptor.forClass(DiaryEntry.class);
+        verify(diaryEntryRepository).save(entry.capture());
+        assertEquals(alert.getId(), entry.getValue().getSosAlertId());
+        assertEquals(circleId, entry.getValue().getCircleId());
+        assertEquals(user, entry.getValue().getAuthor());
+        assertEquals(alert.getResolvedAt(), entry.getValue().getCreatedAt());
+        assertEquals("Тревога закрыта: Помощь больше не нужна", entry.getValue().getText());
     }
 
     @Test
