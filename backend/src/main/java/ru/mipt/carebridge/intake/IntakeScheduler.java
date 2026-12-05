@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Generates the next-day rows and dispatches due reminders every 30 seconds. */
 @Component
 public class IntakeScheduler {
     private static final Logger log = LoggerFactory.getLogger(IntakeScheduler.class);
@@ -24,7 +23,6 @@ public class IntakeScheduler {
             materializer.fillNext24Hours();
         } catch (Exception ex) {
             log.error("Failed to materialize scheduled medication intakes", ex);
-            // Do not deliver stale reminders after a failed reconciliation.
             return;
         }
         try {

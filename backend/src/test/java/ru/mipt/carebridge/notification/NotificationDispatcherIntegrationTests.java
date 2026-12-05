@@ -28,7 +28,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** REL-03: uniqueness and recovery checked against PostgreSQL, never real Telegram. */
 @SpringBootTest
 @Testcontainers
 @TestPropertySource(properties = "notifications.initial-delay-ms=3600000")
@@ -60,7 +59,6 @@ class NotificationDispatcherIntegrationTests {
 
     @BeforeEach
     void setUp() {
-        // Tests share one isolated Postgres container; no external bot is used.
         jdbc.update("DELETE FROM notifications");
         jdbc.update("DELETE FROM telegram_links");
         jdbc.update("DELETE FROM circles");
@@ -229,7 +227,6 @@ class NotificationDispatcherIntegrationTests {
         dispatcher.dispatch(event);
         assertEquals(1, count("SELECT count(*) FROM notifications WHERE delivery_status = 'PENDING'"));
 
-        // Simulate time passing: the next retry uses the existing persisted row.
         jdbc.update("UPDATE notifications SET next_attempt_at = now() - interval '1 second' WHERE channel='TELEGRAM'");
         deliveryService.deliverPending();
         dispatcher.dispatch(event);
@@ -242,7 +239,6 @@ class NotificationDispatcherIntegrationTests {
 
     @Test
     void previouslyPersistedPendingRecordIsRecoveredByWorker() {
-        // A row committed before a restart remains available to a subsequent worker run.
         NotificationEvent event = event("sos:alert-89:wave-1", recipientId);
         jdbc.update("""
                 INSERT INTO notifications (
@@ -268,7 +264,6 @@ class NotificationDispatcherIntegrationTests {
 
     private record SentMessage(Long chatId, String text) {}
 
-    /** Test-only recording stub: guarantees that no real Telegram endpoint is contacted. */
     static class RecordingTelegramSender implements TelegramMessageSender {
         private final List<SentMessage> messages = new ArrayList<>();
         private int attempts;

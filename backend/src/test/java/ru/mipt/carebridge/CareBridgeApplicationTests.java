@@ -52,7 +52,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.ArgumentCaptor;
 
-/** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
@@ -142,6 +141,50 @@ class CareBridgeApplicationTests {
         mockMvc.perform(delete(item).session(session).with(csrf())).andExpect(status().isNoContent());
         mockMvc.perform(get(item).session(session)).andExpect(status().isNotFound());
         mockMvc.perform(get(path).session(session)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void diaryPersistsAndReplacesOptionalVitals() throws Exception {
+        var registration = register("diary-db@example.com");
+        var session = sessionOf(registration);
+        var circleId = createCircle(registration, "Family", "Alice");
+        String path = "/api/v1/circles/" + circleId + "/diary";
+
+        var created = mockMvc.perform(post(path).session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text":"После визита","mood":4}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String entryId = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        String item = path + "/" + entryId;
+
+        mockMvc.perform(put(item).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text":"После визита","mood":5,"vitals":{"systolic":146,"diastolic":90,
+                                 "pulse":80,"temperature":36.6,"glucose":5.4,"weight":64.8,"saturation":98}}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(path).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(entryId))
+                .andExpect(jsonPath("$[0].mood").value(5))
+                .andExpect(jsonPath("$[0].vitals.systolic").value(146))
+                .andExpect(jsonPath("$[0].vitals.temperature").value(36.6))
+                .andExpect(jsonPath("$[0].vitals.glucose").value(5.4))
+                .andExpect(jsonPath("$[0].vitals.weight").value(64.8));
+
+        mockMvc.perform(put(item).session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text":"После визита","mood":5}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(item).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vitals").doesNotExist());
     }
 
     @Test

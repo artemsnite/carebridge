@@ -5,11 +5,13 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.mipt.carebridge.dto.CreateSosAlertRequest;
 import ru.mipt.carebridge.dto.SosAlertResponse;
 import ru.mipt.carebridge.dto.UserRef;
+import ru.mipt.carebridge.entity.DiaryEntry;
 import ru.mipt.carebridge.entity.SosAlert;
 import ru.mipt.carebridge.entity.SosStatus;
 import ru.mipt.carebridge.entity.User;
 import ru.mipt.carebridge.exception.SosAlertNotFoundException;
 import ru.mipt.carebridge.exception.SosStateConflictException;
+import ru.mipt.carebridge.repository.DiaryEntryRepository;
 import ru.mipt.carebridge.repository.SosAlertRepository;
 import ru.mipt.carebridge.repository.UserRepository;
 import ru.mipt.carebridge.entity.SosResponse;
@@ -29,19 +31,22 @@ public class SosAlertService {
     private final UserRepository userRepository;
     private final SosResponseRepository sosResponseRepository;
     private final SosDispatchService sosDispatchService;
+    private final DiaryEntryRepository diaryEntryRepository;
 
     public SosAlertService(
             SosAlertRepository sosAlertRepository,
             PermissionMatrix permissionMatrix,
             UserRepository userRepository,
             SosResponseRepository sosResponseRepository,
-            SosDispatchService sosDispatchService
+            SosDispatchService sosDispatchService,
+            DiaryEntryRepository diaryEntryRepository
     ) {
         this.sosAlertRepository = sosAlertRepository;
         this.permissionMatrix = permissionMatrix;
         this.userRepository = userRepository;
         this.sosResponseRepository = sosResponseRepository;
         this.sosDispatchService = sosDispatchService;
+        this.diaryEntryRepository = diaryEntryRepository;
     }
 
     @Transactional
@@ -165,6 +170,7 @@ public class SosAlertService {
         alert.setResolvedAt(Instant.now());
         alert.setResolvedBy(user.getId());
         alert.setResolutionComment(resolutionComment);
+        diaryEntryRepository.save(DiaryEntry.fromResolvedSos(alert, user));
         sosDispatchService.skipPendingRepeat(alertId);
 
         return toResponse(sosAlertRepository.save(alert));
