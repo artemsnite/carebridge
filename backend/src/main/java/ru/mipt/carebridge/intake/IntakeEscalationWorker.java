@@ -18,7 +18,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
-/** Claims due intake rows with PostgreSQL row locks; all wave inserts are idempotent. */
 @Service
 public class IntakeEscalationWorker {
     private static final int BATCH = 100;
@@ -91,7 +90,6 @@ public class IntakeEscalationWorker {
         List<UUID> recipients;
         if (wave == 0) {
             recipients = members(intake.circleId(), "RECIPIENT");
-            // Not all circles have a user account for the care recipient yet.
             if (recipients.isEmpty()) recipients = members(intake.circleId(), "OWNER");
         } else if (wave == 1) {
             recipients = duties.active(intake.circleId(), dueAt).stream()
@@ -104,7 +102,6 @@ public class IntakeEscalationWorker {
                     ORDER BY user_id
                     """, (rs, row) -> rs.getObject(1, UUID.class), intake.circleId());
         }
-        // Временно используем имя круга, пока нет отдельного короткого имени подопечного.
         String person = intake.circleName();
         boolean isMama = person != null && person.trim().equalsIgnoreCase("Мама");
         String title = wave == 0
@@ -115,7 +112,6 @@ public class IntakeEscalationWorker {
                 .atZone(intake.timeZone()).format(LOCAL_TIME);
         NotificationType type = wave == 0
                 ? NotificationType.INTAKE_REMINDER : NotificationType.INTAKE_ESCALATION;
-        // A stable event key is critical: retry/restart never inserts the same wave twice.
         String key = "intake:" + intake.id() + ":wave-" + wave;
         for (UUID recipient : recipients) {
             notifications.dispatch(new NotificationEvent(key, intake.circleId(), recipient,

@@ -28,7 +28,8 @@ public class PermissionMatrix {
         SOS,
         INVITATION,
         CONSENT,
-        MEDICATION
+        MEDICATION,
+        DIARY
     }
 
     public enum Action {
@@ -38,7 +39,8 @@ public class PermissionMatrix {
         DELETE,
         LEAVE,
         CANCEL,
-        RESOLVE
+        RESOLVE,
+        RECORD_WELLBEING
     }
 
     private static final Map<Section, Map<Action, Set<CircleRole>>> PERMISSIONS =
@@ -139,6 +141,13 @@ public class PermissionMatrix {
                 Action.CREATE, medicationEditors,
                 Action.UPDATE, medicationEditors,
                 Action.DELETE, medicationEditors
+        ));
+
+        permissions.put(Section.DIARY, Map.of(
+                Action.READ, allRoles,
+                Action.CREATE, EnumSet.of(CircleRole.OWNER, CircleRole.RELATIVE, CircleRole.CAREGIVER),
+                Action.UPDATE, allRoles,
+                Action.RECORD_WELLBEING, EnumSet.of(CircleRole.RECIPIENT)
         ));
 
         return Map.copyOf(permissions);

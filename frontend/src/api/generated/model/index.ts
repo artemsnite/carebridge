@@ -6,6 +6,8 @@
  *
  * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
  *
+ * Что добавилось в 0.5.0 (к спринту 5): календарь — события с повторениями (CAL-01, CAL-02), дежурства (CAL-03) и напоминания о событиях в уведомлениях (CAL-06); дневник с показателями (LOG-01, LOG-02) и «Как я себя чувствую» от подопечного; дела с исполнителем, «Беру на себя» и фото результата (TASK-01–03); лента круга (FEED-01); подписка на Web Push (NOTIF-02).
+ *
  * Что добавилось в 0.4.0 (черновик к спринту 4): препараты с расписанием (MED-01–03), приёмы и отметки «Принял» / «Пропустил» с эскалацией (MED-04–06), центр уведомлений (NOTIF-01), интервал эскалации у круга, удаление круга (`deleteCircle`).
  *
  * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
@@ -20,10 +22,11 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.4.0
+ * OpenAPI spec version: 0.5.0
  */
 
 export * from './asNeededIntakeRequest';
+export * from './assignTaskRequest';
 export * from './bloodType';
 export * from './circle';
 export * from './circleMember';
@@ -39,7 +42,21 @@ export * from './createCircleRequest';
 export * from './createInvitationRequest';
 export * from './createSosAlertHeaders';
 export * from './createSosAlertRequest';
+export * from './diaryEntry';
+export * from './diaryEntryKind';
+export * from './diaryEntryRequest';
+export * from './diaryPage';
+export * from './duty';
+export * from './dutyRequest';
+export * from './dutyShift';
 export * from './escalationStep';
+export * from './event';
+export * from './eventKind';
+export * from './eventOccurrence';
+export * from './eventRequest';
+export * from './feedItem';
+export * from './feedItemType';
+export * from './feedPage';
 export * from './fieldError';
 export * from './forbiddenResponse';
 export * from './forgotPasswordRequest';
@@ -50,10 +67,15 @@ export * from './invitableRole';
 export * from './invitation';
 export * from './invitationPreview';
 export * from './invitationStatus';
+export * from './listDiaryEntriesParams';
+export * from './listDutyShiftsParams';
+export * from './listEventsParams';
+export * from './listFeedParams';
 export * from './listIntakesParams';
 export * from './listInvitationsParams';
 export * from './listNotificationsParams';
 export * from './listSosAlertsParams';
+export * from './listTasksParams';
 export * from './loginRequest';
 export * from './markIntakeRequest';
 export * from './markIntakeRequestStatus';
@@ -65,14 +87,21 @@ export * from './medication';
 export * from './medicationForm';
 export * from './medicationRequest';
 export * from './medicationSchedule';
+export * from './mood';
 export * from './notFoundResponse';
 export * from './notification';
 export * from './notificationPage';
 export * from './notificationType';
 export * from './photoUpload';
 export * from './problem';
+export * from './pushPayload';
+export * from './pushSubscriptionRequest';
+export * from './pushSubscriptionRequestKeys';
+export * from './pushUnsubscribeRequest';
 export * from './recordAsNeededIntakeHeaders';
 export * from './recordConsentRequest';
+export * from './recurrence';
+export * from './recurrenceKind';
 export * from './registerRequest';
 export * from './resetPasswordRequest';
 export * from './resolveSosAlertRequest';
@@ -81,6 +110,12 @@ export * from './sosAlert';
 export * from './sosResponse';
 export * from './sosResponseKind';
 export * from './sosStatus';
+export * from './task';
+export * from './taskCategory';
+export * from './taskRequest';
+export * from './taskStatus';
+export * from './taskTakenProblem';
+export * from './taskTakenResponse';
 export * from './telegramLink';
 export * from './telegramLinkCode';
 export * from './tokenRequest';
@@ -95,3 +130,6 @@ export * from './userProfile';
 export * from './userRef';
 export * from './validationFailedResponse';
 export * from './validationProblem';
+export * from './vapidPublicKey';
+export * from './vitals';
+export * from './wellbeingRequest';

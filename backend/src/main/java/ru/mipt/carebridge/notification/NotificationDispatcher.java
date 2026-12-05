@@ -10,11 +10,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.util.UUID;
 
-/**
- * Writes both channels into a single table. PostgreSQL's uniqueness constraint
- * (rather than a read-before-write check) makes duplicate/concurrent scheduling
- * safe. Telegram delivery happens only after the rows are committed.
- */
 @Service
 public class NotificationDispatcher {
 
@@ -40,25 +35,20 @@ public class NotificationDispatcher {
 
     @Transactional
     public void dispatch(NotificationEvent event) {
-        // An in-app notification is available as soon as the transaction commits.
         UUID appId = insert(event, "APP", "SENT", "now()", "");
         if (appId == null) {
-            // An old event replayed after Telegram linking must not send late.
             return;
         }
 
-        // Do not enqueue Telegram for users who have not linked their account.
         UUID telegramId = insert(event, "TELEGRAM", "PENDING", "NULL",
                 "WHERE EXISTS (SELECT 1 FROM telegram_links WHERE user_id = ?)");
         if (telegramId != null) {
-            // A caller may have an outer transaction: never call Telegram before commit.
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+           TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     try {
                         deliveryService.deliverOne(telegramId);
                     } catch (Exception ex) {
-                        // The committed PENDING row will be processed by the retry worker.
                         log.warn("Immediate Telegram delivery failed; retry worker will pick it up", ex);
                     }
                 }

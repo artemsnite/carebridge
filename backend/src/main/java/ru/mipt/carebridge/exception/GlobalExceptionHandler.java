@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +27,7 @@ import ru.mipt.carebridge.service.ProfileService;
 import ru.mipt.carebridge.exception.TelegramLinkCodeInvalidException;
 import ru.mipt.carebridge.exception.TelegramAlreadyLinkedException;
 
+import java.net.URI;
 import java.util.List;
 
 @RestControllerAdvice
@@ -44,6 +46,24 @@ public class GlobalExceptionHandler {
                     case CONFLICT -> "Действие недоступно";
                     default -> "Ошибка приёма";
                 }, exception.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(TaskProblem.class)
+    public ResponseEntity<ProblemDetail> handleTaskProblem(TaskProblem exception, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.status(), exception.getMessage());
+        problem.setType(URI.create("https://carebridge.ru/problems/task"));
+        problem.setTitle(switch (exception.status()) {
+            case BAD_REQUEST -> "Некорректный запрос";
+            case FORBIDDEN -> "Доступ запрещён";
+            case NOT_FOUND -> "Задача не найдена";
+            case CONFLICT -> "Действие недоступно";
+            default -> "Ошибка задачи";
+        });
+        problem.setInstance(URI.create(request.getRequestURI()));
+        if (exception.assignee() != null) {
+            problem.setProperty("assignee", exception.assignee());
+        }
+        return ResponseEntity.status(exception.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
@@ -279,7 +299,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler({CircleNotFoundException.class, MedicationNotFoundException.class})
+    @ExceptionHandler({
+            CircleNotFoundException.class, MedicationNotFoundException.class, DiaryEntryNotFoundException.class
+    })
     public ResponseEntity<ProblemResponse> handleCircleResourceNotFound(
             RuntimeException exception,
             HttpServletRequest request

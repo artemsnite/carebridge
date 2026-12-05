@@ -2,7 +2,6 @@ package ru.mipt.carebridge.intake;
 
 import org.springframework.http.HttpStatus;
 
-/** Domain failure handled by the shared RFC 7807 response handler. */
 public final class IntakeProblem extends RuntimeException {
     private final HttpStatus status;
 
