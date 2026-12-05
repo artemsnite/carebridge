@@ -2,11 +2,14 @@ package ru.mipt.carebridge.notification;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import ru.mipt.carebridge.push.PushDeliveryService;
 
 import java.util.UUID;
 
@@ -27,10 +30,25 @@ public class NotificationDispatcher {
 
     private final JdbcTemplate jdbc;
     private final NotificationDeliveryService deliveryService;
+    private final PushDeliveryService pushDeliveryService;
+    private final boolean pushEnabled;
+
+    @Autowired
+    public NotificationDispatcher(JdbcTemplate jdbc, NotificationDeliveryService deliveryService,
+                                  PushDeliveryService pushDeliveryService,
+                                  @Value("${push.vapid.public-key:}") String vapidPublicKey,
+                                  @Value("${push.vapid.private-key:}") String vapidPrivateKey) {
+        this.jdbc = jdbc;
+        this.deliveryService = deliveryService;
+        this.pushDeliveryService = pushDeliveryService;
+        this.pushEnabled = !vapidPublicKey.isBlank() && !vapidPrivateKey.isBlank();
+    }
 
     public NotificationDispatcher(JdbcTemplate jdbc, NotificationDeliveryService deliveryService) {
         this.jdbc = jdbc;
         this.deliveryService = deliveryService;
+        this.pushDeliveryService = null;
+        this.pushEnabled = false;
     }
 
     @Transactional
@@ -42,14 +60,25 @@ public class NotificationDispatcher {
 
         UUID telegramId = insert(event, "TELEGRAM", "PENDING", "NULL",
                 "WHERE EXISTS (SELECT 1 FROM telegram_links WHERE user_id = ?)");
-        if (telegramId != null) {
-           TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        UUID pushId = pushEnabled ? insert(event, "PUSH", "PENDING", "NULL",
+                "WHERE EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = ?)") : null;
+        if (telegramId != null || pushId != null) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    try {
-                        deliveryService.deliverOne(telegramId);
-                    } catch (Exception ex) {
-                        log.warn("Immediate Telegram delivery failed; retry worker will pick it up", ex);
+                    if (telegramId != null) {
+                        try {
+                            deliveryService.deliverOne(telegramId);
+                        } catch (Exception ex) {
+                            log.warn("Immediate Telegram delivery failed; retry worker will pick it up", ex);
+                        }
+                    }
+                    if (pushId != null) {
+                        try {
+                            pushDeliveryService.deliverOne(pushId);
+                        } catch (Exception ex) {
+                            log.warn("Immediate Push delivery failed; retry worker will pick it up", ex);
+                        }
                     }
                 }
             });
@@ -65,7 +94,7 @@ public class NotificationDispatcher {
                 channel, event.type().name(), event.title(), event.body(),
                 event.intakeId(), event.alertId(), status
         };
-        if ("TELEGRAM".equals(channel)) {
+        if (!"APP".equals(channel)) {
             Object[] telegramArgs = java.util.Arrays.copyOf(args, args.length + 1);
             telegramArgs[args.length] = event.recipientId();
             return jdbc.update(sql, telegramArgs) == 1 ? id : null;
