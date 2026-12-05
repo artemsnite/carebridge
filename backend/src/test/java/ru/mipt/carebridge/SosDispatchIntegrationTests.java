@@ -17,8 +17,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mipt.carebridge.entity.SosResponseKind;
+import ru.mipt.carebridge.exception.SosStateConflictException;
 import ru.mipt.carebridge.notification.TelegramMessageSender;
 import ru.mipt.carebridge.notification.NotificationDispatcher;
+import ru.mipt.carebridge.service.DiaryService;
 import ru.mipt.carebridge.service.SosAlertService;
 import ru.mipt.carebridge.service.SosDispatchService;
 
@@ -45,6 +47,7 @@ class SosDispatchIntegrationTests {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired SosAlertService sos;
+    @Autowired DiaryService diary;
     @Autowired SosDispatchService dispatch;
     @Autowired NotificationDispatcher notifications;
     @Autowired PlatformTransactionManager transactions;
@@ -164,9 +167,18 @@ class SosDispatchIntegrationTests {
     }
 
     @Test
-    void resolvedAlertDoesNotRepeat() {
+    void resolvedAlertWrittenToDiaryOnceAndDoesNotRepeat() {
         var alert = sos.create(circleId, UUID.randomUUID(), null, authorEmail);
-        sos.resolve(circleId, alert.getId(), null, caregiverEmail);
+        sos.resolve(circleId, alert.getId(), "Помощь больше не нужна", caregiverEmail);
+        assertThrows(SosStateConflictException.class,
+                () -> sos.resolve(circleId, alert.getId(), null, caregiverEmail));
+
+        var entries = diary.list(circleId, authorEmail);
+        assertEquals(1, entries.size());
+        var entry = entries.getFirst();
+        assertEquals(alert.getId(), entry.sosAlertId());
+        assertEquals(idOf("caregiver"), entry.author().getId());
+        assertEquals("Тревога закрыта: Помощь больше не нужна", entry.text());
 
         assertEquals(0, process(createdAt(alert.getId()).plusSeconds(181)));
         assertEquals(3, telegram.messages().size());
