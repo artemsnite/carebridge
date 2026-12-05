@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Routes conform to docs/openapi.json 0.4.0. */
 @RestController
 @RequestMapping("/api/v1/circles/{circleId}/intakes")
 public class IntakeController {

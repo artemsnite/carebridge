@@ -6,7 +6,6 @@ import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Generates one occurrence per local date+clock time, resolving DST gaps/overlaps consistently. */
 @Component
 public class IntakeTimeCalculator {
     public List<Instant> occurrences(MedicationPlan plan, Instant from, Instant to) {
@@ -19,8 +18,6 @@ public class IntakeTimeCalculator {
             if (plan.endDate() != null && day.isAfter(plan.endDate())) continue;
             if (!plan.daysOfWeek().isEmpty() && !plan.daysOfWeek().contains(day.getDayOfWeek().getValue())) continue;
             for (LocalTime time : plan.times()) {
-                // atZone moves nonexistent spring-forward times into the valid time range,
-                // and chooses the earlier offset for a fall-back overlap.
                 Instant instant = day.atTime(time).atZone(plan.zone()).toInstant();
                 if (!instant.isBefore(from) && instant.isBefore(to)) result.add(instant);
             }

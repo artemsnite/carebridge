@@ -10,13 +10,6 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 
-/**
- * MED-01–03 adapter. Source migration V11__medications is maintained in another
- * branch; prefer a JSON projection to avoid coupling to its optional columns.
- * Required columns: medications.id/circle_id and medication_schedules.medication_id.
- * Schedules can store one time per row or an array of times per row.
- * Confirm JSON field names against the merged V11 before approving a PR.
- */
 @Repository
 public class JdbcMedicationPlanSource implements MedicationPlanSource {
     private final JdbcTemplate jdbc;
