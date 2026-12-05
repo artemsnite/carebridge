@@ -11,15 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Drains committed Telegram messages. Locked rows prevent competing workers from
- * delivering the same notification concurrently; failed calls retain PENDING
- * status so that the next scheduler run can retry them.
- */
 @Service
 public class NotificationDeliveryService {
     private static final Logger log = LoggerFactory.getLogger(NotificationDeliveryService.class);
-    private static final int BATCH_SIZE = 50;
+    private static final int BATCH_SIZE = 30;
 
     private final JdbcTemplate jdbc;
     private final TelegramMessageSender telegramSender;
@@ -38,7 +33,6 @@ public class NotificationDeliveryService {
         deliverBatch(null, BATCH_SIZE);
     }
 
-    /** Fast path after commit: send only the newly queued notification, not old backlog. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void deliverOne(UUID notificationId) {
         deliverBatch(java.util.Objects.requireNonNull(notificationId, "notificationId"), 1);
@@ -64,7 +58,6 @@ public class NotificationDeliveryService {
 
         for (PendingMessage pending : batch) {
             if (pending.chatId() == null) {
-                // User unlinked between enqueue and delivery.
                 jdbc.update("""
                         UPDATE notifications SET delivery_status = 'SKIPPED'
                         WHERE id = ?

@@ -13,7 +13,6 @@ import java.time.*;
 import java.util.List;
 import java.util.UUID;
 
-/** MED-05: auditable marking; MED-04: read endpoint; PRN entries are never scheduled. */
 @Service
 public class IntakeService {
     private final JdbcTemplate jdbc;
@@ -59,13 +58,11 @@ public class IntakeService {
                     WHERE id = ?
                     """, request.status().name(), actorId, request.note(), intakeId);
         } else if (found.status() != request.status()) {
-            // The OpenAPI contract permits correcting a previous mark.
             jdbc.update("""
                     UPDATE intakes SET status = ?, marked_by = ?, marked_at = now(), note = ?
                     WHERE id = ?
                     """, request.status().name(), actorId, request.note(), intakeId);
         }
-        // An undelivered Telegram message from an old wave must not fire after marking.
         jdbc.update("""
                 UPDATE notifications SET delivery_status = 'SKIPPED'
                 WHERE intake_id = ? AND channel = 'TELEGRAM'
@@ -96,7 +93,6 @@ public class IntakeService {
             throw IntakeProblem.invalid("Препарат не предназначен для приёма по необходимости");
         }
         Instant time = request.takenAt() == null ? Instant.now() : request.takenAt();
-        // Also prevents accidental recording in the distant future.
         if (time.isAfter(Instant.now().plus(2, java.time.temporal.ChronoUnit.MINUTES))) {
             throw IntakeProblem.invalid("takenAt не может быть в будущем");
         }

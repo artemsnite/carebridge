@@ -56,7 +56,6 @@ class IntakeEscalationIntegrationTests {
         jdbc = new JdbcTemplate(dataSource);
         transactions = new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource);
         tx = new TransactionTemplate(transactions);
-        // Minimal fixture of base tables. Apply actual SQL for V12 + V13.
         jdbc.execute("""
                 CREATE TABLE users (id UUID PRIMARY KEY, name TEXT NOT NULL)
                 """);
@@ -142,7 +141,6 @@ class IntakeEscalationIntegrationTests {
         setup(scheduled);
         tick(workerAt(scheduled.plusSeconds(30)));
         assertEquals(1, count("INTAKE_REMINDER"));
-        // Simulate a new backend worker after restart against the same durable DB.
         tick(workerAt(scheduled.plusSeconds(40)));
         assertEquals(1, count("INTAKE_REMINDER"));
         tick(workerAt(scheduled.plusSeconds(31 * 60)));
@@ -150,7 +148,7 @@ class IntakeEscalationIntegrationTests {
         tick(workerAt(scheduled.plusSeconds(31 * 60)));
         assertEquals(1, count("INTAKE_ESCALATION"));
         tick(workerAt(scheduled.plusSeconds(61 * 60)));
-        assertEquals(3, count("INTAKE_ESCALATION")); // owner wave 1 + owner/caregiver wave 2
+        assertEquals(3, count("INTAKE_ESCALATION"));
     }
 
     @Test
@@ -210,7 +208,6 @@ class IntakeEscalationIntegrationTests {
         var s = setup(scheduled);
         tick(workerAt(scheduled.plusSeconds(30)));
 
-        // A caregiver is allowed to mark on behalf of the recipient.
         var repo = mock(UserRepository.class);
         var user = new User();
         user.setId(s.caregiver());

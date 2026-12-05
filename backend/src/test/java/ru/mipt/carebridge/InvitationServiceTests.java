@@ -228,7 +228,6 @@ class InvitationServiceTests {
         circle.setId(circleId);
         circle.setName("Test Circle");
 
-        // Приглашение со статусом PENDING
         Invitation pendingInvitation = new Invitation();
         pendingInvitation.setId(UUID.randomUUID());
         pendingInvitation.setCircle(circle);
@@ -238,7 +237,6 @@ class InvitationServiceTests {
         pendingInvitation.setCreatedAt(Instant.now());
         pendingInvitation.setExpiresAt(Instant.now().plusSeconds(3600));
 
-        // Приглашение со статусом REVOKED
         Invitation revokedInvitation = new Invitation();
         revokedInvitation.setId(UUID.randomUUID());
         revokedInvitation.setCircle(circle);

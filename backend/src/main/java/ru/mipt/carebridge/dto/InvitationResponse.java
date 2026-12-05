@@ -68,7 +68,6 @@ public class InvitationResponse {
         return InvitationStatus.PENDING;
     }
 
-    // Getters and setters
 
     public UUID getId() {
         return id;

@@ -3,10 +3,6 @@ package ru.mipt.carebridge.notification;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * One logical notification to one user. Reuse eventKey for repeats of the SAME
- * occurrence; use another key for each escalation wave or recurring intake.
- */
 public record NotificationEvent(
         String eventKey,
         UUID circleId,
