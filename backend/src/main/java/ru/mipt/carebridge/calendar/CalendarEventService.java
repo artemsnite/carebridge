@@ -114,7 +114,7 @@ public class CalendarEventService {
         return new Actor(userId, role);
     }
 
-    private ZoneId zone(UUID circleId) {
+    ZoneId zone(UUID circleId) {
         return ZoneId.of(circles.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new).getTimeZone());
     }
