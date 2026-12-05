@@ -15,6 +15,8 @@ CREATE TABLE medications (
 CREATE INDEX medications_active_circle_idx
     ON medications (circle_id, name, id) WHERE cancelled_at IS NULL;
 
+-- Recurring rules use the circle's calendar. A specific occurrence is an
+-- instant in UTC, calculated with the offset in effect on its local date.
 CREATE TABLE medication_schedules (
     medication_id UUID PRIMARY KEY REFERENCES medications(id) ON DELETE CASCADE,
     as_needed BOOLEAN NOT NULL,

@@ -1,3 +1,5 @@
+-- NOTIF-07: a durable notification/outbox per event, recipient and channel.
+-- The event key includes the wave/occurrence when an event produces several notices.
 CREATE TABLE notifications (
     id UUID PRIMARY KEY,
     event_key VARCHAR(200) NOT NULL,
