@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.mipt.carebridge.notification.NotificationDispatcher;
 import ru.mipt.carebridge.notification.NotificationEvent;
 import ru.mipt.carebridge.notification.NotificationType;
+import ru.mipt.carebridge.duty.DutyResolver;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -24,16 +25,18 @@ public class IntakeEscalationWorker {
     private final JdbcTemplate jdbc;
     private final NotificationDispatcher notifications;
     private final Clock clock;
+    private final DutyResolver duties;
 
     @Autowired
-    public IntakeEscalationWorker(JdbcTemplate jdbc, NotificationDispatcher notifications) {
-        this(jdbc, notifications, Clock.systemUTC());
+    public IntakeEscalationWorker(JdbcTemplate jdbc, NotificationDispatcher notifications, DutyResolver duties) {
+        this(jdbc, notifications, Clock.systemUTC(), duties);
     }
 
-    IntakeEscalationWorker(JdbcTemplate jdbc, NotificationDispatcher notifications, Clock clock) {
+    IntakeEscalationWorker(JdbcTemplate jdbc, NotificationDispatcher notifications, Clock clock, DutyResolver duties) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.clock = clock;
+        this.duties = duties;
     }
 
     @Transactional
@@ -70,7 +73,7 @@ public class IntakeEscalationWorker {
             for (int wave = intake.lastWave() + 1; wave <= 2; wave++) {
                 Instant dueAt = intake.scheduledAt().plus((long) wave * intake.escalationMinutes(), ChronoUnit.MINUTES);
                 if (dueAt.isAfter(now)) break;
-                sendWave(intake, wave);
+                sendWave(intake, wave, dueAt);
                 highest = wave;
             }
             if (highest != intake.lastWave()) {
@@ -83,13 +86,15 @@ public class IntakeEscalationWorker {
         return batch.size();
     }
 
-    private void sendWave(Due intake, int wave) {
+    private void sendWave(Due intake, int wave, Instant dueAt) {
         List<UUID> recipients;
         if (wave == 0) {
             recipients = members(intake.circleId(), "RECIPIENT");
             if (recipients.isEmpty()) recipients = members(intake.circleId(), "OWNER");
         } else if (wave == 1) {
-            recipients = members(intake.circleId(), "OWNER");
+            recipients = duties.active(intake.circleId(), dueAt).stream()
+                    .map(DutyResolver.ActiveDuty::userId).distinct().toList();
+            if (recipients.isEmpty()) recipients = members(intake.circleId(), "OWNER");
         } else {
             recipients = jdbc.query("""
                     SELECT user_id FROM circle_members WHERE circle_id = ?

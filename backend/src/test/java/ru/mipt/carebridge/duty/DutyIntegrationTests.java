@@ -1,0 +1,144 @@
+package ru.mipt.carebridge.duty;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.server.ResponseStatusException;
+import ru.mipt.carebridge.entity.Circle;
+import ru.mipt.carebridge.entity.CircleMember;
+import ru.mipt.carebridge.entity.CircleRole;
+import ru.mipt.carebridge.entity.User;
+import ru.mipt.carebridge.exception.CircleNotFoundException;
+import ru.mipt.carebridge.repository.CircleMemberRepository;
+import ru.mipt.carebridge.repository.CircleRepository;
+import ru.mipt.carebridge.repository.UserRepository;
+import ru.mipt.carebridge.service.PermissionMatrix;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+class DutyIntegrationTests {
+    private DutyRepository duties;
+    private CircleMemberRepository members;
+    private UserRepository users;
+    private CircleRepository circles;
+    private PermissionMatrix permissions;
+    private DutyResolver resolver;
+    private DutyService service;
+    private UUID circle;
+    private UUID caregiver;
+    private UUID another;
+
+    @BeforeEach
+    void setup() {
+        duties = mock(DutyRepository.class);
+        members = mock(CircleMemberRepository.class);
+        users = mock(UserRepository.class);
+        circles = mock(CircleRepository.class);
+        permissions = mock(PermissionMatrix.class);
+        circle = UUID.randomUUID();
+        caregiver = UUID.randomUUID();
+        another = UUID.randomUUID();
+        User actor = user(caregiver);
+        when(users.findByEmail("actor@test.example")).thenReturn(Optional.of(actor));
+        when(users.getReferenceById(any(UUID.class))).thenAnswer(inv -> user(inv.getArgument(0)));
+        when(permissions.require(eq(circle), eq(caregiver), eq(PermissionMatrix.Section.CIRCLE),
+                eq(PermissionMatrix.Action.READ))).thenReturn(CircleRole.CAREGIVER);
+        when(members.findByCircleIdAndUserId(eq(circle), any(UUID.class))).thenAnswer(inv -> {
+            CircleMember member = new CircleMember();
+            member.setCircleId(circle);
+            member.setUserId(inv.getArgument(1));
+            member.setRole(CircleRole.CAREGIVER);
+            return Optional.of(member);
+        });
+        when(duties.saveAndFlush(any(Duty.class))).thenAnswer(inv -> inv.getArgument(0));
+        resolver = new DutyResolver(duties, circles);
+        service = new DutyService(duties, members, users, permissions, resolver);
+    }
+
+    private User user(UUID id) {
+        User user = new User();
+        user.setId(id);
+        user.setName("User");
+        return user;
+    }
+
+    private DutyRequest request(UUID id) {
+        return new DutyRequest(id, LocalTime.of(9, 0), LocalTime.of(18, 0),
+                Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), LocalDate.of(2026, 11, 1), null);
+    }
+
+    private Duty stored(UUID id, UUID userId) {
+        Duty duty = new Duty();
+        duty.setId(id);
+        duty.setCircleId(circle);
+        duty.setUser(user(userId));
+        duty.setCreatedBy(caregiver);
+        duty.setStartTime(LocalTime.of(9, 0));
+        duty.setEndTime(LocalTime.of(18, 0));
+        duty.setDaysOfWeek("1,2,");
+        duty.setValidFrom(LocalDate.of(2026, 11, 1));
+        return duty;
+    }
+
+    @Test
+    void caregiverCanCreateOnlyOwnDuty() {
+        when(duties.findForCircle(eq(circle), any(UUID.class))).thenAnswer(inv ->
+                Optional.of(stored(inv.getArgument(1), caregiver)));
+        assertEquals(caregiver, service.create(circle, "actor@test.example", request(caregiver)).userId());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.create(circle, "actor@test.example", request(another))).getStatusCode().value());
+        verify(duties, times(1)).saveAndFlush(any(Duty.class));
+    }
+
+    @Test
+    void caregiverCannotEditAnotherPersonsDuty() {
+        UUID dutyId = UUID.randomUUID();
+        when(duties.lockForCircle(circle, dutyId)).thenReturn(Optional.of(stored(dutyId, another)));
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.update(circle, dutyId, "actor@test.example", request(caregiver)))
+                .getStatusCode().value());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.delete(circle, dutyId, "actor@test.example")).getStatusCode().value());
+        verify(duties, never()).delete(any());
+    }
+
+    @Test
+    void recipientHasReadOnlyAccess() {
+        when(permissions.require(eq(circle), eq(caregiver), eq(PermissionMatrix.Section.CIRCLE),
+                eq(PermissionMatrix.Action.READ))).thenReturn(CircleRole.RECIPIENT);
+        assertTrue(service.list(circle, "actor@test.example").isEmpty());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.create(circle, "actor@test.example", request(caregiver)))
+                .getStatusCode().value());
+    }
+
+    @Test
+    void currentDutyUsesLocalTimeAndWeekdays() {
+        Circle currentCircle = new Circle();
+        currentCircle.setId(circle);
+        currentCircle.setTimeZone("Europe/Amsterdam");
+        when(circles.findById(circle)).thenReturn(Optional.of(currentCircle));
+        when(duties.candidates(eq(circle), any(LocalDate.class)))
+                .thenReturn(List.of(stored(UUID.randomUUID(), caregiver)));
+        assertEquals(1, resolver.active(circle, Instant.parse("2026-11-02T08:30:00Z")).size());
+        assertEquals(0, resolver.active(circle, Instant.parse("2026-11-02T07:30:00Z")).size());
+        assertEquals(0, resolver.active(circle, Instant.parse("2026-11-04T08:30:00Z")).size());
+    }
+
+    @Test
+    void foreignCircleIsRejectedBeforeDutyLookup() {
+        UUID foreign = UUID.randomUUID();
+        when(permissions.require(eq(foreign), eq(caregiver), eq(PermissionMatrix.Section.CIRCLE),
+                eq(PermissionMatrix.Action.READ))).thenThrow(new CircleNotFoundException());
+        assertThrows(CircleNotFoundException.class, () -> service.list(foreign, "actor@test.example"));
+        verifyNoInteractions(duties);
+    }
+}

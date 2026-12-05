@@ -56,6 +56,7 @@ class IntakeEscalationIntegrationTests {
         jdbc = new JdbcTemplate(dataSource);
         transactions = new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource);
         tx = new TransactionTemplate(transactions);
+
         jdbc.execute("""
                 CREATE TABLE users (id UUID PRIMARY KEY, name TEXT NOT NULL)
                 """);
@@ -85,6 +86,8 @@ class IntakeEscalationIntegrationTests {
                     new ClassPathResource("db/migration/V13__notifications.sql"));
             ScriptUtils.executeSqlScript(connection,
                     new ClassPathResource("db/migration/V14__intakes.sql"));
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V19__duties.sql"));
         }
     }
 
@@ -117,7 +120,27 @@ class IntakeEscalationIntegrationTests {
         TelegramMessageSender fakeSender = (chat, text) -> telegramMessages.add(chat + ":" + text);
         var delivery = new NotificationDeliveryService(jdbc, fakeSender);
         var dispatcher = new NotificationDispatcher(jdbc, delivery);
-        return new IntakeEscalationWorker(jdbc, dispatcher, Clock.fixed(now, ZoneOffset.UTC));
+        var resolver = mock(ru.mipt.carebridge.duty.DutyResolver.class);
+        when(resolver.active(any(UUID.class), any(Instant.class))).thenAnswer(inv -> {
+            UUID circleId = inv.getArgument(0);
+            Instant at = inv.getArgument(1);
+            var local = at.atZone(ZoneOffset.UTC);
+            return jdbc.query("""
+                    SELECT d.id, d.user_id, u.name, d.end_time
+                    FROM duties d JOIN users u ON u.id = d.user_id
+                    WHERE d.circle_id = ? AND d.valid_from <= ?
+                      AND (d.valid_until IS NULL OR d.valid_until >= ?)
+                      AND d.start_time <= ? AND d.end_time > ?
+                      AND position(',' || ? || ',' in ',' || trim(both ',' from d.days_of_week) || ',') > 0
+                    """, (rs, row) -> new ru.mipt.carebridge.duty.DutyResolver.ActiveDuty(
+                    rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+                    rs.getTime(4).toLocalTime().atDate(local.toLocalDate()).toInstant(ZoneOffset.UTC)),
+                    circleId, java.sql.Date.valueOf(local.toLocalDate()),
+                    java.sql.Date.valueOf(local.toLocalDate()),
+                    java.sql.Time.valueOf(local.toLocalTime()), java.sql.Time.valueOf(local.toLocalTime()),
+                    Integer.toString(local.getDayOfWeek().getValue()));
+        });
+        return new IntakeEscalationWorker(jdbc, dispatcher, Clock.fixed(now, ZoneOffset.UTC), resolver);
     }
 
     private int tick(IntakeEscalationWorker worker) {
@@ -141,6 +164,7 @@ class IntakeEscalationIntegrationTests {
         setup(scheduled);
         tick(workerAt(scheduled.plusSeconds(30)));
         assertEquals(1, count("INTAKE_REMINDER"));
+
         tick(workerAt(scheduled.plusSeconds(40)));
         assertEquals(1, count("INTAKE_REMINDER"));
         tick(workerAt(scheduled.plusSeconds(31 * 60)));
@@ -208,6 +232,7 @@ class IntakeEscalationIntegrationTests {
         var s = setup(scheduled);
         tick(workerAt(scheduled.plusSeconds(30)));
 
+
         var repo = mock(UserRepository.class);
         var user = new User();
         user.setId(s.caregiver());
@@ -240,6 +265,35 @@ class IntakeEscalationIntegrationTests {
                 Timestamp.from(scheduled), s.caregiver());
         tick(workerAt(scheduled.plusSeconds(61 * 60)));
         assertEquals(0, count("INTAKE_REMINDER"));
+    }
+
+    @Test
+    void firstEscalationGoesToOnDutyCaregiver() {
+        Instant scheduled = Instant.parse("2026-11-23T09:00:00Z");
+        var scenario = setup(scheduled);
+        jdbc.update("""
+                INSERT INTO duties (id, circle_id, user_id, created_by, start_time, end_time,
+                                    days_of_week, valid_from)
+                VALUES (?, ?, ?, ?, '09:00', '18:00', ',1,2,3,4,5,', '2026-11-01')
+                """, UUID.randomUUID(), scenario.circleId(), scenario.caregiver(), scenario.owner());
+        tick(workerAt(scheduled.plusSeconds(31 * 60)));
+        Set<UUID> firstWave = Set.copyOf(jdbc.query("""
+                SELECT recipient_id FROM notifications WHERE event_key = ?
+                """, (rs, row) -> rs.getObject(1, UUID.class),
+                "intake:" + scenario.intakeId() + ":wave-1"));
+        assertEquals(Set.of(scenario.caregiver()), firstWave);
+    }
+
+    @Test
+    void withoutDutyFirstEscalationGoesToOwner() {
+        Instant scheduled = Instant.parse("2026-11-23T09:00:00Z");
+        var scenario = setup(scheduled);
+        tick(workerAt(scheduled.plusSeconds(31 * 60)));
+        Set<UUID> firstWave = Set.copyOf(jdbc.query("""
+                SELECT recipient_id FROM notifications WHERE event_key = ?
+                """, (rs, row) -> rs.getObject(1, UUID.class),
+                "intake:" + scenario.intakeId() + ":wave-1"));
+        assertEquals(Set.of(scenario.owner()), firstWave);
     }
 
     private int count(String type) {

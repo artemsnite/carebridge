@@ -13,6 +13,7 @@ import java.time.*;
 import java.util.List;
 import java.util.UUID;
 
+/** MED-05: auditable marking; MED-04: read endpoint; PRN entries are never scheduled. */
 @Service
 public class IntakeService {
     private final JdbcTemplate jdbc;
@@ -58,11 +59,13 @@ public class IntakeService {
                     WHERE id = ?
                     """, request.status().name(), actorId, request.note(), intakeId);
         } else if (found.status() != request.status()) {
+
             jdbc.update("""
                     UPDATE intakes SET status = ?, marked_by = ?, marked_at = now(), note = ?
                     WHERE id = ?
                     """, request.status().name(), actorId, request.note(), intakeId);
         }
+
         jdbc.update("""
                 UPDATE notifications SET delivery_status = 'SKIPPED'
                 WHERE intake_id = ? AND channel = 'TELEGRAM'
@@ -93,6 +96,7 @@ public class IntakeService {
             throw IntakeProblem.invalid("Препарат не предназначен для приёма по необходимости");
         }
         Instant time = request.takenAt() == null ? Instant.now() : request.takenAt();
+        // Also prevents accidental recording in the distant future.
         if (time.isAfter(Instant.now().plus(2, java.time.temporal.ChronoUnit.MINUTES))) {
             throw IntakeProblem.invalid("takenAt не может быть в будущем");
         }
@@ -153,7 +157,18 @@ public class IntakeService {
                         && wave > lastWave) break;
                 List<IntakeResponse.UserRef> recipients = switch (wave) {
                     case 0 -> context.reminderRecipients();
-                    case 1 -> context.owners();
+                    case 1 -> {
+                        var local = at.plus(context.escalationMinutes(), java.time.temporal.ChronoUnit.MINUTES)
+                                .atZone(context.zone());
+                        var active = context.duties().stream()
+                                .filter(d -> !local.toLocalDate().isBefore(d.from())
+                                        && (d.until() == null || !local.toLocalDate().isAfter(d.until()))
+                                        && d.days().contains(local.getDayOfWeek().getValue())
+                                        && !local.toLocalTime().isBefore(d.start())
+                                        && local.toLocalTime().isBefore(d.end()))
+                                .map(DutySlot::user).distinct().toList();
+                        yield active.isEmpty() ? context.owners() : active;
+                    }
                     default -> context.escalationRecipients();
                 };
                 escalation.add(new IntakeResponse.EscalationStep(wave,
@@ -193,8 +208,24 @@ public class IntakeService {
         List<IntakeResponse.UserRef> escalationRecipients = members.stream()
                 .filter(member -> !member.role().equals("RECIPIENT"))
                 .map(CircleMember::user).toList();
+        List<DutySlot> duties = jdbc.query("""
+                SELECT d.user_id, u.name, d.start_time, d.end_time, d.days_of_week,
+                       d.valid_from, d.valid_until
+                FROM duties d
+                JOIN users u ON u.id = d.user_id
+                JOIN circle_members cm ON cm.circle_id = d.circle_id AND cm.user_id = d.user_id
+                WHERE d.circle_id = ?
+                ORDER BY d.created_at, d.id
+                """, (rs, row) -> new DutySlot(
+                new IntakeResponse.UserRef(rs.getObject("user_id", UUID.class), rs.getString("name")),
+                rs.getTime("start_time").toLocalTime(), rs.getTime("end_time").toLocalTime(),
+                java.util.Arrays.stream(rs.getString("days_of_week").split(","))
+                        .filter(day -> !day.isBlank()).map(Integer::parseInt).collect(java.util.stream.Collectors.toSet()),
+                rs.getDate("valid_from").toLocalDate(),
+                rs.getDate("valid_until") == null ? null : rs.getDate("valid_until").toLocalDate()
+        ), circleId);
         return new CircleContext(settings.zone(), settings.escalationMinutes(),
-                recipients.isEmpty() ? owners : recipients, owners, escalationRecipients);
+                recipients.isEmpty() ? owners : recipients, owners, escalationRecipients, duties);
     }
 
     private UUID authorize(UUID circleId, String email) {
@@ -211,7 +242,12 @@ public class IntakeService {
     private record CircleContext(ZoneId zone, int escalationMinutes,
                                  List<IntakeResponse.UserRef> reminderRecipients,
                                  List<IntakeResponse.UserRef> owners,
-                                 List<IntakeResponse.UserRef> escalationRecipients) { }
+                                 List<IntakeResponse.UserRef> escalationRecipients,
+                                 List<DutySlot> duties) { }
+
+    private record DutySlot(IntakeResponse.UserRef user, java.time.LocalTime start,
+                            java.time.LocalTime end, java.util.Set<Integer> days,
+                            LocalDate from, LocalDate until) { }
 
     private record IntakeState(Instant scheduledAt, IntakeStatus status) { }
 }
