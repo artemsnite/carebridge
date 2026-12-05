@@ -6,5 +6,6 @@ public enum NotificationType {
     SOS_ALERT,
     SOS_RESPONSE,
     SOS_RESOLVED,
-    MEMBER_JOINED
+    MEMBER_JOINED,
+    EVENT_REMINDER
 }

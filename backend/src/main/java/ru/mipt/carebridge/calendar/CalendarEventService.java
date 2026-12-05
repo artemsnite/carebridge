@@ -82,6 +82,7 @@ public class CalendarEventService {
         CalendarEventResponse old = loadLocked(circleId, eventId);
         canEdit(actor, old);
         validate(circleId, request);
+        cancelPendingReminders(eventId);
         write(eventId, circleId, old.createdBy(), request, false);
         replaceParticipants(eventId, request.participantIds());
         return load(circleId, eventId);
@@ -92,7 +93,16 @@ public class CalendarEventService {
         Actor actor = access(circleId, email);
         CalendarEventResponse old = loadLocked(circleId, eventId);
         canEdit(actor, old);
+        cancelPendingReminders(eventId);
         jdbc.update("DELETE FROM events WHERE id = ? AND circle_id = ?", eventId, circleId);
+    }
+
+    private void cancelPendingReminders(UUID eventId) {
+        jdbc.update("""
+                UPDATE notifications SET delivery_status = 'SKIPPED'
+                WHERE channel = 'TELEGRAM' AND delivery_status = 'PENDING'
+                  AND event_key LIKE ?
+                """, "calendar:" + eventId + ":%");
     }
 
     private Actor access(UUID circleId, String email) {
@@ -104,7 +114,7 @@ public class CalendarEventService {
         return new Actor(userId, role);
     }
 
-    private ZoneId zone(UUID circleId) {
+    ZoneId zone(UUID circleId) {
         return ZoneId.of(circles.findById(circleId)
                 .orElseThrow(CircleNotFoundException::new).getTimeZone());
     }
@@ -222,7 +232,7 @@ public class CalendarEventService {
         return withParticipants(events.get(0));
     }
 
-    private CalendarEventResponse load(UUID circleId, UUID id) {
+    CalendarEventResponse load(UUID circleId, UUID id) {
         List<CalendarEventResponse> events = jdbc.query("""
                 SELECT * FROM events WHERE id = ? AND circle_id = ?
                 """, (rs, rowNum) -> map(rs), id, circleId);
