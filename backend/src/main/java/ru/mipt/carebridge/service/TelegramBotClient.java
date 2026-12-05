@@ -18,7 +18,6 @@ public class TelegramBotClient {
             @Value("${telegram.bot.internal-url}") String botUrl,
             @Value("${internal.api.token}") String internalToken
     ) {
-        // The internal HTTP contract requires a five-second connection and response timeout.
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));

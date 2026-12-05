@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Reconciles, rather than merely appends, pending intakes in the rolling 24-hour window. */
 @Service
 public class IntakeMaterializer {
     private final MedicationPlanSource plans;
@@ -51,14 +50,11 @@ public class IntakeMaterializer {
             circles.put(plan.medicationId(), plan.circleId());
             Set<Instant> times = expected.computeIfAbsent(plan.medicationId(), unused -> new HashSet<>());
             for (Instant at : timeCalculator.occurrences(plan, grace, until)) {
-                // No historical reminders for a medicine that was created later.
                 if (plan.createdAt() != null && at.isBefore(plan.createdAt())) continue;
                 times.add(at);
             }
         }
 
-        // Lock pending rows so the escalation worker cannot claim a row while it is
-        // being removed for a changed/cancelled schedule. Historical marks survive.
         List<FutureIntake> future = jdbc.query("""
                 SELECT id, medication_id, scheduled_at FROM intakes
                 WHERE as_needed = FALSE AND status IN ('SCHEDULED','DUE')
@@ -71,7 +67,6 @@ public class IntakeMaterializer {
                 Timestamp.from(now), Timestamp.from(until));
         for (FutureIntake old : future) {
             if (expected.getOrDefault(old.medicationId(), Set.of()).contains(old.scheduledAt())) continue;
-            // Unsent Telegram notices of superseded intakes must not be retried.
             jdbc.update("""
                     UPDATE notifications SET delivery_status = 'SKIPPED'
                     WHERE intake_id = ? AND channel = 'TELEGRAM'
@@ -81,8 +76,6 @@ public class IntakeMaterializer {
             jdbc.update("DELETE FROM intakes WHERE id = ?", old.id());
         }
 
-        // Even a cancelled dose already due is not allowed to keep sending
-        // previously queued Telegram waves. Sent APP entries remain audit history.
         jdbc.update("""
                 UPDATE notifications n SET delivery_status = 'SKIPPED'
                 FROM intakes i JOIN medications m ON m.id = i.medication_id

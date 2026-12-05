@@ -28,7 +28,6 @@ class IntakeTimeCalculatorTests {
 
     @Test
     void weekdayAndCareRecipientTimeZoneDetermineOccurrence() {
-        // 2026-11-23 is Monday. 13:00 in Moscow is 10:00 UTC.
         MedicationPlan plan = plan("Europe/Moscow", false, "13:00", Set.of(1));
         assertEquals(List.of(Instant.parse("2026-11-23T10:00:00Z")),
                 calculator.occurrences(plan,
@@ -39,7 +38,6 @@ class IntakeTimeCalculatorTests {
     @Test
     void springDstGapResolvesNonexistentLocalTime() {
         MedicationPlan plan = plan("Europe/Berlin", false, "02:30", Set.of());
-        // On 2026-03-29 02:30 local does not exist; Java shifts to 03:30 CEST.
         assertEquals(List.of(Instant.parse("2026-03-29T01:30:00Z")),
                 calculator.occurrences(plan,
                         Instant.parse("2026-03-29T00:00:00Z"),
@@ -49,7 +47,6 @@ class IntakeTimeCalculatorTests {
     @Test
     void autumnDstOverlapMakesExactlyOneIntake() {
         MedicationPlan plan = plan("Europe/Berlin", false, "02:30", Set.of());
-        // Chooses the earlier offset (CEST) once, not two notifications.
         assertEquals(List.of(Instant.parse("2026-10-25T00:30:00Z")),
                 calculator.occurrences(plan,
                         Instant.parse("2026-10-25T00:00:00Z"),

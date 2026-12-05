@@ -52,7 +52,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.ArgumentCaptor;
 
-/** Проверяет, что контекст поднимается и Flyway применяет миграции к настоящему Postgres. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
