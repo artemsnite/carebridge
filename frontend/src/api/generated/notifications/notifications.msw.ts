@@ -6,6 +6,8 @@
  *
  * Объём версии 0.3.0 — аккаунты, круг, роли, согласие (AUTH-01, AUTH-03, AUTH-05, CIRCLE-01, CIRCLE-02, CIRCLE-03, CIRCLE-05, CIRCLE-08, LEGAL-01, LEGAL-03), профиль подопечного с медкарточкой и контактами (PROFILE-01–03), тревога с ответами участников и закрытием с комментарием (SOS-01, SOS-05, SOS-07) и привязка Telegram для уведомлений (ADR-008).
  *
+ * Что добавилось в 0.5.0 (к спринту 5): календарь — события с повторениями (CAL-01, CAL-02), дежурства (CAL-03) и напоминания о событиях в уведомлениях (CAL-06); дневник с показателями (LOG-01, LOG-02) и «Как я себя чувствую» от подопечного; дела с исполнителем, «Беру на себя» и фото результата (TASK-01–03); лента круга (FEED-01); подписка на Web Push (NOTIF-02).
+ *
  * Что добавилось в 0.4.0 (черновик к спринту 4): препараты с расписанием (MED-01–03), приёмы и отметки «Принял» / «Пропустил» с эскалацией (MED-04–06), центр уведомлений (NOTIF-01), интервал эскалации у круга, удаление круга (`deleteCircle`).
  *
  * Что добавилось в 0.3.0 по сравнению с 0.2.0: профиль подопечного в `Circle` и фото подопечного; медкарточка; контакты; ответы на тревогу (`respondToSosAlert`, `SosAlert.responses`) и комментарий при закрытии (`resolveSosAlert` с телом); привязка Telegram. Изменять круг теперь может и родственник.
@@ -20,7 +22,7 @@
  * - права проверяет сервер при каждом запросе (CIRCLE-05). В описании каждой операции указано, кому она доступна; это и есть матрица «роль × раздел × действие», которую нужно собрать в одном месте кода и покрыть тестами, включая тест на доступ к чужому кругу (IDOR).
  *
  * Этот файл — источник правды: сначала правим его, потом реализуем. Клиент и типы для фронтенда генерируются из него orval, реализация сверяется со springdoc.
- * OpenAPI spec version: 0.4.0
+ * OpenAPI spec version: 0.5.0
  */
 import {
   faker
@@ -40,7 +42,7 @@ import type {
 } from '../model';
 
 
-export const getListNotificationsResponseMock = (overrideResponse: Partial<Extract<NotificationPage, object>> = {}): NotificationPage => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), circleId: faker.string.uuid(), type: "INTAKE_ESCALATION", title: "Мама не отметила Метформин", body: "Приём в 13:00. Напомнили маме на планшете.", intakeId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), alertId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), createdAt: "2026-10-23T10:30:00Z", readAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), nextCursor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), unreadCount: 3, ...overrideResponse})
+export const getListNotificationsResponseMock = (overrideResponse: Partial<Extract<NotificationPage, object>> = {}): NotificationPage => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), circleId: faker.string.uuid(), type: "INTAKE_ESCALATION", title: "Мама не отметила Метформин", body: "Приём в 13:00. Напомнили маме на планшете.", intakeId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), alertId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), eventId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), taskId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), createdAt: "2026-10-23T10:30:00Z", readAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), nextCursor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), unreadCount: 3, ...overrideResponse})
 
 export const getGetUnreadNotificationCountResponseMock = (overrideResponse: Partial<Extract<UnreadCount, object>> = {}): UnreadCount => ({count: 3, ...overrideResponse})
 

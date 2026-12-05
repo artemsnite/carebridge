@@ -15,6 +15,8 @@ const ACTION: Record<NotificationType, string> = {
   SOS_RESPONSE: 'Открыть тревогу',
   SOS_RESOLVED: 'Открыть «Сегодня»',
   MEMBER_JOINED: 'Участники круга',
+  EVENT_REMINDER: 'Открыть календарь',
+  TASK_ASSIGNED: 'Открыть дела',
 }
 
 /** «Сегодня», «Вчера», «18 ноября» — раздел по дню, как в дневнике */
@@ -71,6 +73,12 @@ export function NotificationList({
         return
       case 'MEMBER_JOINED':
         navigate({ to: '/circles/$circleId/settings', params })
+        return
+      case 'EVENT_REMINDER':
+        navigate({ to: '/circles/$circleId/calendar', params })
+        return
+      case 'TASK_ASSIGNED':
+        navigate({ to: '/circles/$circleId/tasks', params })
         return
       default:
         navigate({ to: '/circles/$circleId/today', params })
