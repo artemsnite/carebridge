@@ -29,7 +29,8 @@ public class PermissionMatrix {
         INVITATION,
         CONSENT,
         MEDICATION,
-        DIARY
+        DIARY,
+        FEED
     }
 
     public enum Action {
@@ -151,6 +152,8 @@ public class PermissionMatrix {
                 Action.DELETE, allRoles,
                 Action.RECORD_WELLBEING, EnumSet.of(CircleRole.RECIPIENT)
         ));
+
+        permissions.put(Section.FEED, Map.of(Action.READ, allRoles));
 
         return Map.copyOf(permissions);
     }

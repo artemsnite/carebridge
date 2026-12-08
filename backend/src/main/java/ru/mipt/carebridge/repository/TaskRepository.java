@@ -21,7 +21,7 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     @Modifying
     @Query(value = """
-            UPDATE tasks SET assignee_id = :userId, status = 'IN_PROGRESS'
+            UPDATE tasks SET assignee_id = :userId, status = 'IN_PROGRESS', taken_at = statement_timestamp()
             WHERE id = :taskId AND circle_id = :circleId
               AND status = 'OPEN' AND assignee_id IS NULL
             """, nativeQuery = true)

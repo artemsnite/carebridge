@@ -169,6 +169,10 @@ class PermissionMatrixTests {
                     && (role == CircleRole.OWNER || role == CircleRole.RELATIVE));
         }
 
+        if (section == PermissionMatrix.Section.FEED) {
+            return action == PermissionMatrix.Action.READ;
+        }
+
         if (section == PermissionMatrix.Section.DIARY) {
             return switch (action) {
                 case READ, UPDATE, DELETE -> true; // автор и владелец — проверяет DiaryService
