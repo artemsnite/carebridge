@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
@@ -74,12 +75,12 @@ class TaskControllerIntegrationTests {
     }
 
     @Test
-    void concurrentClaimsReturnOneWinnerAndIdentifyThatWinnerInConflict() throws Exception {
+    void concurrentTakesReturnOneWinnerAndIdentifyThatWinnerInConflict() throws Exception {
         String taskUrl = createTask("null");
         CyclicBarrier start = new CyclicBarrier(2);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> claim(start, taskUrl, ownerEmail));
-            var second = executor.submit(() -> claim(start, taskUrl, relativeEmail));
+            var first = executor.submit(() -> take(start, taskUrl, ownerEmail));
+            var second = executor.submit(() -> take(start, taskUrl, relativeEmail));
             var ownerResponse = first.get(15, TimeUnit.SECONDS).getResponse();
             var relativeResponse = second.get(15, TimeUnit.SECONDS).getResponse();
 
@@ -92,6 +93,8 @@ class TaskControllerIntegrationTests {
             JsonNode task = mapper.readTree(winner.getContentAsByteArray());
             JsonNode problem = mapper.readTree(loser.getContentAsByteArray());
             assertEquals("IN_PROGRESS", task.path("status").asText());
+            assertEquals(task.path("assignee"), task.path("assignedBy"));
+            assertFalse(task.path("takenAt").isMissingNode());
             assertEquals(ownerWon ? "Анна" : "Олег", task.path("assignee").path("name").asText());
             assertEquals(task.path("assignee"), problem.path("assignee"));
             assertTrue(problem.path("detail").asText().contains(task.path("assignee").path("name").asText()));
@@ -104,7 +107,7 @@ class TaskControllerIntegrationTests {
     @Test
     void onlyAssigneeCanCompleteAndAttachResultPhoto() throws Exception {
         String taskUrl = createTask("\"" + relativeId + "\"");
-        mvc.perform(post(taskUrl + "/claim").with(user(ownerEmail)).with(csrf()))
+        mvc.perform(post(taskUrl + "/take").with(user(ownerEmail)).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.assignee.id").value(relativeId.toString()));
         mvc.perform(post(taskUrl + "/complete").with(user(ownerEmail)).with(csrf()))
@@ -113,20 +116,93 @@ class TaskControllerIntegrationTests {
         byte[] content = {1, 2, 3};
         var file = new MockMultipartFile("file", "receipt.png", "image/png", content);
         when(storage.signedUrl(anyString())).thenReturn("https://storage.example.test/receipt.png");
-        mvc.perform(multipart(taskUrl + "/complete").file(file).with(user(relativeEmail)).with(csrf()))
+        mvc.perform(multipart(HttpMethod.PUT, taskUrl + "/photo").file(file).with(user(ownerEmail)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart(HttpMethod.PUT, taskUrl + "/photo").file(file).with(user(relativeEmail)).with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("COMPLETED"))
-                .andExpect(jsonPath("$.completedAt").isNotEmpty())
-                .andExpect(jsonPath("$.photoUrl").value("https://storage.example.test/receipt.png"));
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.resultPhotoUrl").value("https://storage.example.test/receipt.png"));
         verify(storage).put(startsWith(taskUrl.substring("/api/v1/".length()) + "/"), eq(content), eq("image/png"));
+        mvc.perform(post(taskUrl + "/complete").with(user(relativeEmail)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.completedAt").isNotEmpty())
+                .andExpect(jsonPath("$.resultPhotoUrl").value("https://storage.example.test/receipt.png"));
 
         mvc.perform(post(taskUrl + "/complete").with(user(relativeEmail)).with(csrf()))
                 .andExpect(status().isConflict());
     }
 
-    private MvcResult claim(CyclicBarrier start, String taskUrl, String email) throws Exception {
+    @Test
+    void assignedTaskNotifiesAssigneeAndCanBeReleased() throws Exception {
+        String taskUrl = createTask("\"" + relativeId + "\"");
+        mvc.perform(get(taskUrl).with(user(ownerEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.dueDate").value("2027-01-15"))
+                .andExpect(jsonPath("$.assignee.name").value("Олег"))
+                .andExpect(jsonPath("$.assignedBy.name").value("Анна"))
+                .andExpect(jsonPath("$.createdBy.name").value("Анна"));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT count(*) FROM notifications
+                WHERE recipient_id = ? AND type = 'TASK_ASSIGNED' AND channel = 'APP'
+                """, Integer.class, relativeId));
+
+        // отказаться может только исполнитель; открытую задачу нельзя отметить выполненной
+        mvc.perform(post(taskUrl + "/release").with(user(ownerEmail)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(taskUrl + "/release").with(user(relativeEmail)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.assignee").doesNotExist());
+        mvc.perform(post(taskUrl + "/complete").with(user(relativeEmail)).with(csrf()))
+                .andExpect(status().isConflict());
+
+        // владелец назначает снова, потом снимает исполнителя
+        mvc.perform(post(taskUrl + "/assign").with(user(ownerEmail)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assigneeId\":\"" + relativeId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+        mvc.perform(post(taskUrl + "/assign").with(user(ownerEmail)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OPEN"));
+    }
+
+    @Test
+    void onlyAuthorOrOwnerEditsAndListFiltersByStatus() throws Exception {
+        String taskUrl = createTask("null");
+        String change = """
+                {"title":"Купить лекарства","category":"MEDICAL","dueDate":"2027-01-20"}
+                """;
+        mvc.perform(put(taskUrl).with(user(relativeEmail)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(taskUrl).with(user(ownerEmail)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Купить лекарства"))
+                .andExpect(jsonPath("$.dueDate").value("2027-01-20"));
+
+        mvc.perform(get(tasksUrl).param("status", "OPEN").with(user(relativeEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(tasksUrl).param("status", "DONE").with(user(relativeEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mvc.perform(delete(taskUrl).with(user(relativeEmail)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(taskUrl).with(user(ownerEmail)).with(csrf()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(taskUrl).with(user(ownerEmail)))
+                .andExpect(status().isNotFound());
+    }
+
+    private MvcResult take(CyclicBarrier start, String taskUrl, String email) throws Exception {
         start.await(5, TimeUnit.SECONDS);
-        return mvc.perform(post(taskUrl + "/claim").with(user(email)).with(csrf())).andReturn();
+        return mvc.perform(post(taskUrl + "/take").with(user(email)).with(csrf())).andReturn();
     }
 
     private String createTask(String assigneeId) throws Exception {
@@ -136,7 +212,7 @@ class TaskControllerIntegrationTests {
                                 {
                                   "title": "Купить продукты",
                                   "description": "Сохранить чек",
-                                  "dueAt": "2027-01-15T16:00:00Z",
+                                  "dueDate": "2027-01-15",
                                   "category": "SHOPPING",
                                   "assigneeId": %s
                                 }

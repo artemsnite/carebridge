@@ -57,7 +57,7 @@ class FeedControllerIntegrationTests {
         createEvents(createCircle(foreignOwner), foreignOwner);
 
         String taskUrl = "/api/v1/circles/" + circleId + "/tasks/" + ids.task();
-        mvc.perform(post(taskUrl + "/claim").with(user(ownerEmail)).with(csrf()))
+        mvc.perform(post(taskUrl + "/take").with(user(ownerEmail)).with(csrf()))
                 .andExpect(status().isOk());
         mvc.perform(post(taskUrl + "/complete").with(user(ownerEmail)).with(csrf()))
                 .andExpect(status().isOk());

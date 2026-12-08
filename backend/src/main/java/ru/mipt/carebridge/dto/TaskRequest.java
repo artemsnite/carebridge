@@ -5,14 +5,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import ru.mipt.carebridge.entity.TaskCategory;
 
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
+/** Задача по контракту: срок — день в поясе подопечного; assigneeId учитывается только при создании */
 public record TaskRequest(
-        @NotBlank @Size(max = 150) String title,
-        @Size(max = 1000) String description,
-        Instant dueAt,
+        @NotBlank @Size(max = 120) String title,
+        @Size(max = 2000) String description,
         @NotNull TaskCategory category,
+        LocalDate dueDate,
         UUID assigneeId
 ) {
 }
