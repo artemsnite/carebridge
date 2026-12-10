@@ -42,6 +42,12 @@ public class Notification {
     @Column(name = "alert_id")
     private UUID alertId;
 
+    @Column(name = "event_id")
+    private UUID eventId;
+
+    @Column(name = "task_id")
+    private UUID taskId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -89,6 +95,14 @@ public class Notification {
 
     public UUID getAlertId() {
         return alertId;
+    }
+
+    public UUID getEventId() {
+        return eventId;
+    }
+
+    public UUID getTaskId() {
+        return taskId;
     }
 
     public Instant getCreatedAt() {

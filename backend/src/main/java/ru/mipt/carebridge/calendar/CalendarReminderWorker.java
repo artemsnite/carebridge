@@ -11,11 +11,16 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class CalendarReminderWorker {
+    /** «11 декабря в 10:30» — время в поясе подопечного */
+    private static final DateTimeFormatter START =
+            DateTimeFormatter.ofPattern("d MMMM 'в' HH:mm", Locale.forLanguageTag("ru"));
     private static final Duration GRACE = Duration.ofMinutes(5);
     private static final List<Duration> OFFSETS = List.of(Duration.ofHours(24), Duration.ofHours(2));
 
@@ -65,11 +70,11 @@ public class CalendarReminderWorker {
                     String title = offset.toHours() == 24
                             ? "Событие завтра: " + event.title()
                             : "Событие через 2 часа: " + event.title();
-                    String body = "Начало: " + occurrence.startAt().atZone(zone);
+                    String body = "Начало: " + START.format(occurrence.startAt().atZone(zone));
                     for (UUID participant : event.participantIds()) {
                         notifications.dispatch(new NotificationEvent(
                                 key, candidate.circleId(), participant,
-                                NotificationType.EVENT_REMINDER, title, body, null, null
+                                NotificationType.EVENT_REMINDER, title, body, null, null, event.id(), null
                         ));
                         dispatched++;
                     }

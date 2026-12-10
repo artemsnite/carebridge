@@ -1,5 +1,6 @@
 package ru.mipt.carebridge.push;
 
+import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -35,6 +36,7 @@ public class VapidWebPushSender implements WebPushSender {
                 .setPrivateKey(privateKey)
                 .setSubject(subject);
         Notification notification = new Notification(endpoint, p256dh, auth, message);
-        return service.send(notification).getStatusLine().getStatusCode();
+        // RFC 8291 (aes128gcm): по умолчанию библиотека шлёт черновой aesgcm, и FCM отвечает 403
+        return service.send(notification, Encoding.AES128GCM).getStatusLine().getStatusCode();
     }
 }

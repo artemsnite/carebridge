@@ -243,7 +243,7 @@ public class TaskService {
                 task.getCircleId(), assignee.getId(), NotificationType.TASK_ASSIGNED,
                 actor.user().getName() + " поручает вам: " + task.getTitle(),
                 task.getDueDate() == null ? null : "Срок — " + task.getDueDate(),
-                null, null
+                null, null, null, task.getId()
         ));
     }
 
