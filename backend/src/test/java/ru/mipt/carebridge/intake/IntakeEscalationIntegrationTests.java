@@ -88,6 +88,8 @@ class IntakeEscalationIntegrationTests {
                     new ClassPathResource("db/migration/V14__intakes.sql"));
             ScriptUtils.executeSqlScript(connection,
                     new ClassPathResource("db/migration/V19__duties.sql"));
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V27__notification_targets.sql"));
         }
     }
 

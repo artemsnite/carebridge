@@ -141,7 +141,7 @@ class PushDeliveryIntegrationTests {
         byte[] auth = new byte[16];
         return new PushSubscriptionRequest(endpoint,
                 new PushSubscriptionRequest.Keys(Base64.getUrlEncoder().withoutPadding().encodeToString(key),
-                        Base64.getUrlEncoder().withoutPadding().encodeToString(auth)));
+                        Base64.getUrlEncoder().withoutPadding().encodeToString(auth)), null);
     }
 
     private NotificationEvent event(String key, NotificationType type) {

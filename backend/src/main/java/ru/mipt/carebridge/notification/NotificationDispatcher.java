@@ -21,9 +21,9 @@ public class NotificationDispatcher {
     private static final String INSERT = """
             INSERT INTO notifications (
                 id, event_key, circle_id, recipient_id, channel, type,
-                title, body, intake_id, alert_id, delivery_status, delivered_at
+                title, body, intake_id, alert_id, event_id, task_id, delivery_status, delivered_at
             )
-            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, %s
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, %s
             %s
             ON CONFLICT (event_key, recipient_id, channel) DO NOTHING
             """;
@@ -92,7 +92,7 @@ public class NotificationDispatcher {
         Object[] args = {
                 id, event.eventKey(), event.circleId(), event.recipientId(),
                 channel, event.type().name(), event.title(), event.body(),
-                event.intakeId(), event.alertId(), status
+                event.intakeId(), event.alertId(), event.eventId(), event.taskId(), status
         };
         if (!"APP".equals(channel)) {
             Object[] telegramArgs = java.util.Arrays.copyOf(args, args.length + 1);

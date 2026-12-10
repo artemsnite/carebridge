@@ -14,6 +14,8 @@ public record NotificationResponse(
         String body,
         UUID intakeId,
         UUID alertId,
+        UUID eventId,
+        UUID taskId,
         Instant createdAt,
         Instant readAt
 ) {}

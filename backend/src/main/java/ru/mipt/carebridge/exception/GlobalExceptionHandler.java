@@ -18,6 +18,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.server.ResponseStatusException;
 
 import ru.mipt.carebridge.dto.FieldErrorResponse;
 import ru.mipt.carebridge.dto.ProblemResponse;
@@ -180,6 +182,44 @@ public class GlobalExceptionHandler {
                 "Некоторые поля заполнены неверно",
                 request,
                 errors
+        );
+    }
+
+    /** Ошибки, брошенные через ResponseStatusException, отдаём в формате контракта (`Problem`) */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ProblemResponse> handleResponseStatus(
+            ResponseStatusException exception,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = HttpStatus.resolve(exception.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String reason = exception.getReason();
+        return switch (status) {
+            case BAD_REQUEST -> problem(status, "https://carebridge.ru/problems/validation-failed", "Проверьте поля",
+                    reason == null ? "Некоторые поля заполнены неверно" : reason, request, List.of());
+            case FORBIDDEN -> problem(status, "https://carebridge.ru/problems/forbidden", "Доступ запрещён",
+                    reason == null ? "Недостаточно прав" : reason, request, List.of());
+            case NOT_FOUND -> problem(status, "https://carebridge.ru/problems/not-found", "Не найдено",
+                    reason == null ? "Ресурс не найден" : reason, request, List.of());
+            default -> problem(status, "about:blank", status.getReasonPhrase(), reason, request, List.of());
+        };
+    }
+
+    /** Не передан обязательный query-параметр, например `to` у календаря */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ProblemResponse> handleMissingParameter(
+            MissingServletRequestParameterException exception,
+            HttpServletRequest request
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "https://carebridge.ru/problems/validation-failed",
+                "Проверьте поля",
+                "Не указан параметр " + exception.getParameterName(),
+                request,
+                List.of(new FieldErrorResponse(exception.getParameterName(), "Обязательный параметр"))
         );
     }
 

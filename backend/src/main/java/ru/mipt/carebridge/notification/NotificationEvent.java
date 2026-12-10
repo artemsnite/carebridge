@@ -11,8 +11,16 @@ public record NotificationEvent(
         String title,
         String body,
         UUID intakeId,
-        UUID alertId
+        UUID alertId,
+        UUID eventId,
+        UUID taskId
 ) {
+    /** Уведомление о приёме или тревоге: без ссылки на событие и задачу */
+    public NotificationEvent(String eventKey, UUID circleId, UUID recipientId, NotificationType type,
+                             String title, String body, UUID intakeId, UUID alertId) {
+        this(eventKey, circleId, recipientId, type, title, body, intakeId, alertId, null, null);
+    }
+
     public NotificationEvent {
         Objects.requireNonNull(eventKey, "eventKey");
         Objects.requireNonNull(circleId, "circleId");

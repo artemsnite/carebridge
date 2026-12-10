@@ -39,7 +39,7 @@ public class NotificationService {
         var responses = items.stream()
                 .map(item -> new NotificationResponse(
                         item.getId(), item.getCircleId(), item.getType(), item.getTitle(), item.getBody(),
-                        item.getIntakeId(), item.getAlertId(), item.getCreatedAt(), item.getReadAt()
+                        item.getIntakeId(), item.getAlertId(), item.getEventId(), item.getTaskId(), item.getCreatedAt(), item.getReadAt()
                 ))
                 .toList();
         return new NotificationPage(responses, nextCursor, countUnread(recipientId));
